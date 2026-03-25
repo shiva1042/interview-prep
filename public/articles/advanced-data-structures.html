@@ -1,0 +1,629 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Advanced Data Structures</h1>
+
+  <p>Advanced data structures are the secret weapons for solving complex algorithmic problems efficiently. While they appear less frequently in standard coding interviews, understanding segment trees, Fenwick trees, disjoint set union (Union-Find), and LRU caches can give you a significant edge, especially at companies that ask harder questions or for senior-level positions.</p>
+
+  <h2>Disjoint Set Union (Union-Find)</h2>
+
+  <p>Union-Find tracks a collection of disjoint (non-overlapping) sets and supports two operations: <strong>find</strong> (which set does an element belong to?) and <strong>union</strong> (merge two sets). With path compression and union by rank, both operations run in nearly O(1) amortized time.</p>
+
+  <h3>Operations</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Without Optimization</th>
+        <th>With Path Compression + Union by Rank</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Find</td><td>O(n)</td><td>O(&alpha;(n)) &asymp; O(1)</td></tr>
+      <tr><td>Union</td><td>O(n)</td><td>O(&alpha;(n)) &asymp; O(1)</td></tr>
+    </tbody>
+  </table>
+  <p>&alpha;(n) is the inverse Ackermann function, which grows so slowly it is effectively constant for all practical inputs.</p>
+
+  <h3>Implementation</h3>
+  <pre>
+// JavaScript: Union-Find with path compression and union by rank
+class UnionFind {
+    constructor(n) {
+        this.parent = Array.from({ length: n }, (_, i) =&gt; i);
+        this.rank = new Array(n).fill(0);
+        this.count = n; // Number of connected components
+    }
+
+    find(x) {
+        if (this.parent[x] !== x) {
+            this.parent[x] = this.find(this.parent[x]); // Path compression
+        }
+        return this.parent[x];
+    }
+
+    union(x, y) {
+        const rootX = this.find(x);
+        const rootY = this.find(y);
+
+        if (rootX === rootY) return false; // Already in same set
+
+        // Union by rank
+        if (this.rank[rootX] &lt; this.rank[rootY]) {
+            this.parent[rootX] = rootY;
+        } else if (this.rank[rootX] &gt; this.rank[rootY]) {
+            this.parent[rootY] = rootX;
+        } else {
+            this.parent[rootY] = rootX;
+            this.rank[rootX]++;
+        }
+
+        this.count--;
+        return true;
+    }
+
+    connected(x, y) {
+        return this.find(x) === this.find(y);
+    }
+
+    getCount() {
+        return this.count;
+    }
+}</pre>
+
+  <pre>
+# Python: Union-Find
+class UnionFind:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.rank = [0] * n
+        self.count = n
+
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])  # Path compression
+        return self.parent[x]
+
+    def union(self, x, y):
+        root_x = self.find(x)
+        root_y = self.find(y)
+
+        if root_x == root_y:
+            return False
+
+        if self.rank[root_x] &lt; self.rank[root_y]:
+            self.parent[root_x] = root_y
+        elif self.rank[root_x] &gt; self.rank[root_y]:
+            self.parent[root_y] = root_x
+        else:
+            self.parent[root_y] = root_x
+            self.rank[root_x] += 1
+
+        self.count -= 1
+        return True</pre>
+
+  <h3>Union-Find Problem: Number of Connected Components</h3>
+  <pre>
+// JavaScript
+function countComponents(n, edges) {
+    const uf = new UnionFind(n);
+    for (const [u, v] of edges) {
+        uf.union(u, v);
+    }
+    return uf.getCount();
+}
+
+// countComponents(5, [[0,1],[1,2],[3,4]]) => 2
+// Components: {0,1,2} and {3,4}</pre>
+
+  <h3>Union-Find Problem: Redundant Connection</h3>
+  <pre>
+# Python: Find the edge that creates a cycle in an undirected graph
+def find_redundant_connection(edges):
+    uf = UnionFind(len(edges) + 1)
+
+    for u, v in edges:
+        if not uf.union(u, v):
+            return [u, v]  # This edge creates a cycle
+
+    return []
+
+# find_redundant_connection([[1,2],[1,3],[2,3]]) => [2,3]</pre>
+
+  <h2>Fenwick Tree (Binary Indexed Tree)</h2>
+
+  <p>A Fenwick tree supports prefix sum queries and point updates in O(log n) time. It is simpler to implement than a segment tree and uses less memory, making it ideal for problems requiring frequent updates and range queries.</p>
+
+  <h3>Operations</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Array</th>
+        <th>Prefix Sum Array</th>
+        <th>Fenwick Tree</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Point update</td><td>O(1)</td><td>O(n)</td><td>O(log n)</td></tr>
+      <tr><td>Prefix sum query</td><td>O(n)</td><td>O(1)</td><td>O(log n)</td></tr>
+      <tr><td>Range sum query</td><td>O(n)</td><td>O(1)</td><td>O(log n)</td></tr>
+      <tr><td>Build</td><td>O(n)</td><td>O(n)</td><td>O(n log n)</td></tr>
+    </tbody>
+  </table>
+
+  <pre>
+// JavaScript: Fenwick Tree (1-indexed)
+class FenwickTree {
+    constructor(n) {
+        this.n = n;
+        this.tree = new Array(n + 1).fill(0);
+    }
+
+    // Add delta to index i (1-indexed)
+    update(i, delta) {
+        while (i &lt;= this.n) {
+            this.tree[i] += delta;
+            i += i &amp; (-i); // Add lowest set bit
+        }
+    }
+
+    // Sum from index 1 to i (inclusive)
+    query(i) {
+        let sum = 0;
+        while (i &gt; 0) {
+            sum += this.tree[i];
+            i -= i &amp; (-i); // Remove lowest set bit
+        }
+        return sum;
+    }
+
+    // Sum from index l to r (inclusive)
+    rangeQuery(l, r) {
+        return this.query(r) - this.query(l - 1);
+    }
+}
+
+// Example: Count inversions
+function countInversions(arr) {
+    const sorted = [...new Set(arr)].sort((a, b) =&gt; a - b);
+    const rank = {};
+    sorted.forEach((val, idx) =&gt; rank[val] = idx + 1);
+
+    const ft = new FenwickTree(sorted.length);
+    let inversions = 0;
+
+    for (let i = arr.length - 1; i &gt;= 0; i--) {
+        inversions += ft.query(rank[arr[i]] - 1); // Count smaller elements to the right
+        ft.update(rank[arr[i]], 1);
+    }
+    return inversions;
+}</pre>
+
+  <pre>
+# Python: Fenwick Tree
+class FenwickTree:
+    def __init__(self, n):
+        self.n = n
+        self.tree = [0] * (n + 1)
+
+    def update(self, i, delta):
+        while i &lt;= self.n:
+            self.tree[i] += delta
+            i += i &amp; (-i)
+
+    def query(self, i):
+        total = 0
+        while i &gt; 0:
+            total += self.tree[i]
+            i -= i &amp; (-i)
+        return total
+
+    def range_query(self, l, r):
+        return self.query(r) - self.query(l - 1)</pre>
+
+  <div class="example">
+    <strong>How does <code>i &amp; (-i)</code> work?</strong><br>
+    This operation isolates the lowest set bit of i. For example:<br>
+    - i = 6 (110 in binary): i &amp; (-i) = 2 (010)<br>
+    - i = 12 (1100 in binary): i &amp; (-i) = 4 (0100)<br>
+    This bit manipulation is the key to Fenwick tree's efficiency, determining which ranges each node is responsible for.
+  </div>
+
+  <h2>Segment Tree</h2>
+
+  <p>A segment tree is a more powerful structure than a Fenwick tree. It supports range queries and range updates on arbitrary operations (sum, min, max, GCD, etc.).</p>
+
+  <h3>Operations</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Build</td><td>O(n)</td></tr>
+      <tr><td>Point update</td><td>O(log n)</td></tr>
+      <tr><td>Range query</td><td>O(log n)</td></tr>
+      <tr><td>Range update (lazy propagation)</td><td>O(log n)</td></tr>
+    </tbody>
+  </table>
+
+  <pre>
+# Python: Segment Tree for range sum queries
+class SegmentTree:
+    def __init__(self, nums):
+        self.n = len(nums)
+        self.tree = [0] * (4 * self.n)
+        if self.n &gt; 0:
+            self._build(nums, 1, 0, self.n - 1)
+
+    def _build(self, nums, node, start, end):
+        if start == end:
+            self.tree[node] = nums[start]
+        else:
+            mid = (start + end) // 2
+            self._build(nums, 2 * node, start, mid)
+            self._build(nums, 2 * node + 1, mid + 1, end)
+            self.tree[node] = self.tree[2 * node] + self.tree[2 * node + 1]
+
+    def update(self, index, val):
+        self._update(1, 0, self.n - 1, index, val)
+
+    def _update(self, node, start, end, index, val):
+        if start == end:
+            self.tree[node] = val
+        else:
+            mid = (start + end) // 2
+            if index &lt;= mid:
+                self._update(2 * node, start, mid, index, val)
+            else:
+                self._update(2 * node + 1, mid + 1, end, index, val)
+            self.tree[node] = self.tree[2 * node] + self.tree[2 * node + 1]
+
+    def query(self, left, right):
+        return self._query(1, 0, self.n - 1, left, right)
+
+    def _query(self, node, start, end, left, right):
+        if right &lt; start or end &lt; left:
+            return 0  # Out of range
+        if left &lt;= start and end &lt;= right:
+            return self.tree[node]  # Fully in range
+
+        mid = (start + end) // 2
+        left_sum = self._query(2 * node, start, mid, left, right)
+        right_sum = self._query(2 * node + 1, mid + 1, end, left, right)
+        return left_sum + right_sum
+
+# Usage:
+# st = SegmentTree([1, 3, 5, 7, 9, 11])
+# st.query(1, 3)  => 15 (3 + 5 + 7)
+# st.update(2, 10) # Change index 2 from 5 to 10
+# st.query(1, 3)  => 20 (3 + 10 + 7)</pre>
+
+  <pre>
+// JavaScript: Segment Tree
+class SegmentTree {
+    constructor(nums) {
+        this.n = nums.length;
+        this.tree = new Array(4 * this.n).fill(0);
+        if (this.n &gt; 0) this._build(nums, 1, 0, this.n - 1);
+    }
+
+    _build(nums, node, start, end) {
+        if (start === end) {
+            this.tree[node] = nums[start];
+            return;
+        }
+        const mid = Math.floor((start + end) / 2);
+        this._build(nums, 2 * node, start, mid);
+        this._build(nums, 2 * node + 1, mid + 1, end);
+        this.tree[node] = this.tree[2 * node] + this.tree[2 * node + 1];
+    }
+
+    update(index, val) {
+        this._update(1, 0, this.n - 1, index, val);
+    }
+
+    _update(node, start, end, index, val) {
+        if (start === end) {
+            this.tree[node] = val;
+            return;
+        }
+        const mid = Math.floor((start + end) / 2);
+        if (index &lt;= mid) this._update(2 * node, start, mid, index, val);
+        else this._update(2 * node + 1, mid + 1, end, index, val);
+        this.tree[node] = this.tree[2 * node] + this.tree[2 * node + 1];
+    }
+
+    query(left, right) {
+        return this._query(1, 0, this.n - 1, left, right);
+    }
+
+    _query(node, start, end, left, right) {
+        if (right &lt; start || end &lt; left) return 0;
+        if (left &lt;= start &amp;&amp; end &lt;= right) return this.tree[node];
+        const mid = Math.floor((start + end) / 2);
+        return this._query(2 * node, start, mid, left, right) +
+               this._query(2 * node + 1, mid + 1, end, left, right);
+    }
+}</pre>
+
+  <h2>LRU Cache</h2>
+
+  <p>An LRU (Least Recently Used) cache evicts the least recently accessed item when the cache is full. This is one of the most popular interview questions, combining a hash map with a doubly linked list for O(1) operations.</p>
+
+  <h3>Implementation with Doubly Linked List + Hash Map</h3>
+  <pre>
+// JavaScript: LRU Cache - O(1) get and put
+class DLLNode {
+    constructor(key = 0, val = 0) {
+        this.key = key;
+        this.val = val;
+        this.prev = null;
+        this.next = null;
+    }
+}
+
+class LRUCache {
+    constructor(capacity) {
+        this.capacity = capacity;
+        this.map = new Map();
+
+        // Sentinel nodes
+        this.head = new DLLNode();
+        this.tail = new DLLNode();
+        this.head.next = this.tail;
+        this.tail.prev = this.head;
+    }
+
+    _addToFront(node) {
+        node.next = this.head.next;
+        node.prev = this.head;
+        this.head.next.prev = node;
+        this.head.next = node;
+    }
+
+    _removeNode(node) {
+        node.prev.next = node.next;
+        node.next.prev = node.prev;
+    }
+
+    _moveToFront(node) {
+        this._removeNode(node);
+        this._addToFront(node);
+    }
+
+    get(key) {
+        if (!this.map.has(key)) return -1;
+
+        const node = this.map.get(key);
+        this._moveToFront(node);
+        return node.val;
+    }
+
+    put(key, value) {
+        if (this.map.has(key)) {
+            const node = this.map.get(key);
+            node.val = value;
+            this._moveToFront(node);
+        } else {
+            const newNode = new DLLNode(key, value);
+            this.map.set(key, newNode);
+            this._addToFront(newNode);
+
+            if (this.map.size &gt; this.capacity) {
+                // Evict LRU (node before tail sentinel)
+                const lru = this.tail.prev;
+                this._removeNode(lru);
+                this.map.delete(lru.key);
+            }
+        }
+    }
+}
+
+// const cache = new LRUCache(2);
+// cache.put(1, 1);    // cache: {1=1}
+// cache.put(2, 2);    // cache: {1=1, 2=2}
+// cache.get(1);       // returns 1, cache: {2=2, 1=1}
+// cache.put(3, 3);    // evicts key 2, cache: {1=1, 3=3}
+// cache.get(2);       // returns -1 (not found)</pre>
+
+  <pre>
+# Python: LRU Cache using OrderedDict
+from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.cache = OrderedDict()
+
+    def get(self, key):
+        if key not in self.cache:
+            return -1
+        self.cache.move_to_end(key)  # Mark as recently used
+        return self.cache[key]
+
+    def put(self, key, value):
+        if key in self.cache:
+            self.cache.move_to_end(key)
+        self.cache[key] = value
+        if len(self.cache) &gt; self.capacity:
+            self.cache.popitem(last=False)  # Remove least recently used</pre>
+
+  <h2>LFU Cache</h2>
+  <pre>
+# Python: LFU (Least Frequently Used) Cache
+from collections import defaultdict, OrderedDict
+
+class LFUCache:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.key_to_val = {}
+        self.key_to_freq = {}
+        self.freq_to_keys = defaultdict(OrderedDict)
+        self.min_freq = 0
+
+    def get(self, key):
+        if key not in self.key_to_val:
+            return -1
+
+        self._increment_freq(key)
+        return self.key_to_val[key]
+
+    def put(self, key, value):
+        if self.capacity &lt;= 0:
+            return
+
+        if key in self.key_to_val:
+            self.key_to_val[key] = value
+            self._increment_freq(key)
+            return
+
+        if len(self.key_to_val) &gt;= self.capacity:
+            # Evict LFU key (LRU among ties)
+            evict_key, _ = self.freq_to_keys[self.min_freq].popitem(last=False)
+            del self.key_to_val[evict_key]
+            del self.key_to_freq[evict_key]
+
+        self.key_to_val[key] = value
+        self.key_to_freq[key] = 1
+        self.freq_to_keys[1][key] = None
+        self.min_freq = 1
+
+    def _increment_freq(self, key):
+        freq = self.key_to_freq[key]
+        self.key_to_freq[key] = freq + 1
+        del self.freq_to_keys[freq][key]
+
+        if not self.freq_to_keys[freq] and self.min_freq == freq:
+            self.min_freq += 1
+
+        self.freq_to_keys[freq + 1][key] = None</pre>
+
+  <h2>When to Use Each Structure</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Data Structure</th>
+        <th>Best For</th>
+        <th>Interview Frequency</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Union-Find</td>
+        <td>Connected components, cycle detection, grouping</td>
+        <td>High (common at FAANG)</td>
+      </tr>
+      <tr>
+        <td>Fenwick Tree</td>
+        <td>Prefix sums with updates, counting inversions</td>
+        <td>Medium (competitive programming)</td>
+      </tr>
+      <tr>
+        <td>Segment Tree</td>
+        <td>Range queries with updates (sum, min, max)</td>
+        <td>Medium (harder interviews)</td>
+      </tr>
+      <tr>
+        <td>LRU Cache</td>
+        <td>Caching with eviction, system design</td>
+        <td>Very High (top 10 question)</td>
+      </tr>
+      <tr>
+        <td>LFU Cache</td>
+        <td>Frequency-based caching</td>
+        <td>Medium (harder variant)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> For Union-Find problems, look for keywords like "connected," "groups," "components," "merge," or "union." For segment tree problems, look for "range query" combined with "update." For LRU cache, the problem statement will usually explicitly mention it.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Advanced Data Structures Quiz",
+    "questions": [
+      {
+        "question": "What two optimizations make Union-Find nearly O(1) per operation?",
+        "options": [
+          "Sorting and caching",
+          "Path compression and union by rank",
+          "Hash maps and arrays",
+          "Recursion and memoization"
+        ],
+        "answer": 1,
+        "explanation": "Path compression flattens the tree during find operations, and union by rank ensures the shorter tree is attached under the taller one. Together, they achieve O(alpha(n)) amortized time per operation."
+      },
+      {
+        "question": "What operation does i & (-i) perform in a Fenwick tree?",
+        "options": [
+          "Finds the parent node",
+          "Isolates the lowest set bit of i",
+          "Divides i by 2",
+          "Computes the complement of i"
+        ],
+        "answer": 1,
+        "explanation": "i & (-i) isolates the lowest set bit. For example, 12 (1100) & -12 (0100) = 4. This determines the range that each node in the Fenwick tree is responsible for."
+      },
+      {
+        "question": "What two data structures are combined to implement an O(1) LRU cache?",
+        "options": [
+          "Array and stack",
+          "Hash map and doubly linked list",
+          "BST and queue",
+          "Trie and heap"
+        ],
+        "answer": 1,
+        "explanation": "A hash map provides O(1) lookup by key, and a doubly linked list maintains access order with O(1) insertion, deletion, and move-to-front operations."
+      },
+      {
+        "question": "When should you use a Fenwick tree instead of a segment tree?",
+        "options": [
+          "When you need range minimum queries",
+          "When you need range updates",
+          "When you only need prefix sum queries and point updates",
+          "When the data is sorted"
+        ],
+        "answer": 2,
+        "explanation": "Fenwick trees are simpler and more memory-efficient but only support prefix-based operations (like prefix sums). For more complex operations like range minimum or range updates with lazy propagation, use a segment tree."
+      },
+      {
+        "question": "In Union-Find, what does path compression do?",
+        "options": [
+          "Sorts the elements",
+          "Makes every node point directly to the root during find operations",
+          "Removes duplicate elements",
+          "Balances the tree by rotating nodes"
+        ],
+        "answer": 1,
+        "explanation": "Path compression updates each node along the find path to point directly to the root. This flattens the tree structure, making subsequent find operations nearly O(1)."
+      },
+      {
+        "question": "What is the space complexity of a segment tree for an array of n elements?",
+        "options": ["O(n)", "O(2n)", "O(4n)", "O(n log n)"],
+        "answer": 2,
+        "explanation": "A segment tree requires O(4n) space in the worst case when using array-based representation. This accounts for the tree not being perfectly filled at all levels."
+      }
+    ]
+  }
+  </script>
+</article>

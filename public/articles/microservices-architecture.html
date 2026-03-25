@@ -1,0 +1,331 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Microservices Architecture</h1>
+
+  <p>Microservices architecture structures an application as a collection of small, independently deployable services, each running in its own process and communicating via lightweight protocols. This is the dominant architecture for large-scale systems at companies like Netflix, Amazon, and Uber.</p>
+
+  <h2>Monolith vs. Microservices</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  subgraph "Monolithic Architecture"
+    M["Single Deployable Unit"]
+    M --- MU["User Module"]
+    M --- MO["Order Module"]
+    M --- MP["Payment Module"]
+    M --- MN["Notification Module"]
+    M --- MDB["Single Database"]
+  end
+  subgraph "Microservices Architecture"
+    GW["API Gateway"]
+    GW --> US["User Service"]
+    GW --> OS["Order Service"]
+    GW --> PS["Payment Service"]
+    GW --> NS["Notification Service"]
+    US --> UDB["User DB"]
+    OS --> ODB["Order DB"]
+    PS --> PDB["Payment DB"]
+    NS --> NDB["Notification DB"]
+  end
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Aspect</th><th>Monolith</th><th>Microservices</th></tr>
+    <tr><td><strong>Deployment</strong></td><td>Single unit; deploy everything together</td><td>Independent deployment per service</td></tr>
+    <tr><td><strong>Scaling</strong></td><td>Scale the entire application</td><td>Scale individual services independently</td></tr>
+    <tr><td><strong>Technology</strong></td><td>One tech stack for the whole app</td><td>Each service can use different languages/frameworks</td></tr>
+    <tr><td><strong>Data</strong></td><td>Shared database</td><td>Each service owns its data (database per service)</td></tr>
+    <tr><td><strong>Complexity</strong></td><td>Simple initially; grows complex over time</td><td>Complex from the start (networking, observability)</td></tr>
+    <tr><td><strong>Team Structure</strong></td><td>One large team or tightly coupled teams</td><td>Small autonomous teams per service</td></tr>
+    <tr><td><strong>Failure</strong></td><td>One bug can bring down everything</td><td>Failure is isolated to individual services</td></tr>
+    <tr><td><strong>Testing</strong></td><td>Easier end-to-end testing</td><td>Requires contract testing, integration testing</td></tr>
+    <tr><td><strong>Best For</strong></td><td>Small teams, MVPs, simple applications</td><td>Large teams, complex domains, high scale</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Don't start with microservices!</strong> Start with a well-structured monolith and extract services when you have clear reasons: independent scaling needs, team autonomy, different deployment cadences. Premature microservices add complexity without benefits.
+  </div>
+
+  <h2>Service Communication Patterns</h2>
+
+  <h3>Synchronous Communication</h3>
+
+  <div class="mermaid">
+    <pre>
+sequenceDiagram
+    participant Client
+    participant OrderService as Order Service
+    participant PaymentService as Payment Service
+    participant InventoryService as Inventory Service
+
+    Client->>OrderService: POST /orders
+    OrderService->>InventoryService: GET /inventory/item/123
+    InventoryService-->>OrderService: {available: true}
+    OrderService->>PaymentService: POST /payments
+    PaymentService-->>OrderService: {status: "success"}
+    OrderService-->>Client: {order_id: "456", status: "confirmed"}
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Protocol</th><th>Format</th><th>Performance</th><th>Best For</th></tr>
+    <tr><td><strong>REST (HTTP/JSON)</strong></td><td>JSON (text-based)</td><td>Good; cacheable</td><td>Public APIs, CRUD, simplicity</td></tr>
+    <tr><td><strong>gRPC (HTTP/2 + Protobuf)</strong></td><td>Protocol Buffers (binary)</td><td>Excellent; 2-10x faster than REST</td><td>Internal service-to-service calls</td></tr>
+    <tr><td><strong>GraphQL</strong></td><td>JSON with query language</td><td>Flexible; avoids over/under-fetching</td><td>Client-facing APIs with varied data needs</td></tr>
+  </table>
+
+  <pre>
+// gRPC service definition (Protocol Buffers)
+syntax = "proto3";
+
+service PaymentService {
+    rpc ProcessPayment(PaymentRequest) returns (PaymentResponse);
+    rpc GetPayment(GetPaymentRequest) returns (Payment);
+    rpc StreamPaymentUpdates(PaymentId) returns (stream PaymentEvent);
+}
+
+message PaymentRequest {
+    string order_id = 1;
+    double amount = 2;
+    string currency = 3;
+    string payment_method_id = 4;
+}
+
+message PaymentResponse {
+    string payment_id = 1;
+    string status = 2;  // "success", "failed", "pending"
+}
+  </pre>
+
+  <h3>Asynchronous Communication (Message Queues)</h3>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  OS["Order Service"] -->|"OrderCreated<br/>event"| MQ["Message Broker<br/>(Kafka / RabbitMQ)"]
+  MQ -->|"subscribe"| PS["Payment Service"]
+  MQ -->|"subscribe"| IS["Inventory Service"]
+  MQ -->|"subscribe"| NS["Notification Service"]
+  MQ -->|"subscribe"| AS["Analytics Service"]
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Broker</th><th>Model</th><th>Ordering</th><th>Best For</th></tr>
+    <tr><td><strong>Apache Kafka</strong></td><td>Distributed log; pull-based consumers</td><td>Per-partition ordering</td><td>Event streaming, high throughput, event sourcing</td></tr>
+    <tr><td><strong>RabbitMQ</strong></td><td>Traditional queue; push-based</td><td>Per-queue FIFO</td><td>Task queues, RPC-style async, routing</td></tr>
+    <tr><td><strong>AWS SQS</strong></td><td>Managed queue; pull-based</td><td>Best-effort (FIFO available)</td><td>Simple async tasks, serverless integration</td></tr>
+    <tr><td><strong>AWS SNS</strong></td><td>Pub/Sub fan-out</td><td>No ordering guarantee</td><td>Fan-out notifications to multiple subscribers</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>When to use sync vs. async:</strong>
+    <ul>
+      <li><strong>Synchronous:</strong> When the client needs an immediate response (e.g., "Is this item in stock?")</li>
+      <li><strong>Asynchronous:</strong> When you can process later (e.g., send email confirmation, update analytics)</li>
+    </ul>
+  </div>
+
+  <h2>API Gateway</h2>
+
+  <p>The API Gateway is the single entry point for all client requests. It routes to the appropriate microservice and handles cross-cutting concerns.</p>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  Client["Clients<br/>(Web, Mobile, IoT)"] --> GW["API Gateway"]
+  GW -->|"/api/users"| US["User Service"]
+  GW -->|"/api/orders"| OS["Order Service"]
+  GW -->|"/api/payments"| PS["Payment Service"]
+  GW -->|"Cross-cutting concerns:"| CC["Authentication<br/>Rate Limiting<br/>SSL Termination<br/>Request Logging<br/>Response Caching<br/>Load Balancing<br/>Circuit Breaking"]
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Responsibility</th><th>Description</th></tr>
+    <tr><td><strong>Routing</strong></td><td>Route requests to appropriate backend service based on URL path, headers</td></tr>
+    <tr><td><strong>Authentication</strong></td><td>Validate JWT tokens, API keys before forwarding to services</td></tr>
+    <tr><td><strong>Rate Limiting</strong></td><td>Protect services from abuse (e.g., 100 requests/minute per user)</td></tr>
+    <tr><td><strong>SSL Termination</strong></td><td>Handle HTTPS at the gateway; internal traffic can be plain HTTP</td></tr>
+    <tr><td><strong>Response Aggregation</strong></td><td>Combine responses from multiple services into a single response</td></tr>
+    <tr><td><strong>Protocol Translation</strong></td><td>Accept REST from clients, convert to gRPC for internal services</td></tr>
+    <tr><td><strong>Caching</strong></td><td>Cache common responses to reduce load on backend services</td></tr>
+  </table>
+
+  <h2>Service Discovery</h2>
+
+  <p>In a dynamic microservices environment, services scale up/down and IP addresses change. Service discovery allows services to find each other.</p>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  subgraph "Client-Side Discovery"
+    SC["Service Consumer"] -->|"1. Query"| SR1["Service Registry<br/>(Consul, Eureka)"]
+    SR1 -->|"2. Return addresses"| SC
+    SC -->|"3. Direct call to<br/>chosen instance"| SI1["Service Instance 1"]
+    SC -.->|"or"| SI2["Service Instance 2"]
+  end
+
+  subgraph "Server-Side Discovery"
+    SC2["Service Consumer"] -->|"1. Request"| LB2["Load Balancer"]
+    LB2 -->|"2. Query"| SR2["Service Registry"]
+    SR2 -->|"3. Return addresses"| LB2
+    LB2 -->|"4. Forward to instance"| SI3["Service Instance"]
+  end
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Approach</th><th>How</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>Client-Side Discovery</strong></td><td>Client queries registry and chooses an instance</td><td>No extra hop; client can do smart load balancing</td><td>Couples client to registry; each client language needs library</td></tr>
+    <tr><td><strong>Server-Side Discovery</strong></td><td>Client calls LB; LB queries registry and forwards</td><td>Client is simpler; language-agnostic</td><td>Extra network hop; LB can be bottleneck</td></tr>
+    <tr><td><strong>DNS-Based</strong></td><td>Services register DNS records; resolved on lookup</td><td>Standard protocol; no special client code</td><td>DNS caching can return stale results</td></tr>
+    <tr><td><strong>Service Mesh (Sidecar)</strong></td><td>Sidecar proxy (Envoy) handles discovery transparently</td><td>No code changes; rich features (mTLS, retries)</td><td>Resource overhead; operational complexity</td></tr>
+  </table>
+
+  <h2>Circuit Breaker Pattern</h2>
+
+  <p>The circuit breaker prevents cascading failures when a downstream service is unhealthy. It "trips" after repeated failures, rejecting requests immediately instead of waiting for timeouts.</p>
+
+  <div class="mermaid">
+    <pre>
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: Failure threshold<br/>exceeded (e.g., 5 failures)
+    Open --> HalfOpen: Timeout period<br/>expires (e.g., 30s)
+    HalfOpen --> Closed: Test request<br/>succeeds
+    HalfOpen --> Open: Test request<br/>fails
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>State</th><th>Behavior</th></tr>
+    <tr><td><strong>Closed</strong> (normal)</td><td>Requests flow through normally. Failures are counted. If failure count exceeds threshold, transition to Open.</td></tr>
+    <tr><td><strong>Open</strong> (tripped)</td><td>All requests are immediately rejected with a fallback response. After a timeout period, transition to Half-Open.</td></tr>
+    <tr><td><strong>Half-Open</strong> (testing)</td><td>A limited number of test requests are allowed through. If they succeed, go back to Closed. If they fail, go back to Open.</td></tr>
+  </table>
+
+  <pre>
+# Python: Circuit breaker example (simplified)
+class CircuitBreaker:
+    def __init__(self, failure_threshold=5, recovery_timeout=30):
+        self.failure_threshold = failure_threshold
+        self.recovery_timeout = recovery_timeout
+        self.failure_count = 0
+        self.state = "CLOSED"
+        self.last_failure_time = None
+
+    def call(self, func, *args, **kwargs):
+        if self.state == "OPEN":
+            if time.time() - self.last_failure_time > self.recovery_timeout:
+                self.state = "HALF_OPEN"
+            else:
+                raise CircuitOpenError("Service unavailable, circuit is open")
+
+        try:
+            result = func(*args, **kwargs)
+            self._on_success()
+            return result
+        except Exception as e:
+            self._on_failure()
+            raise
+
+    def _on_success(self):
+        self.failure_count = 0
+        self.state = "CLOSED"
+
+    def _on_failure(self):
+        self.failure_count += 1
+        self.last_failure_time = time.time()
+        if self.failure_count >= self.failure_threshold:
+            self.state = "OPEN"
+
+# Usage
+payment_breaker = CircuitBreaker(failure_threshold=5, recovery_timeout=30)
+try:
+    result = payment_breaker.call(payment_service.process, order)
+except CircuitOpenError:
+    return fallback_response("Payment service is temporarily unavailable")
+  </pre>
+
+  <h2>Other Important Patterns</h2>
+
+  <table>
+    <tr><th>Pattern</th><th>Purpose</th><th>How</th></tr>
+    <tr><td><strong>Saga</strong></td><td>Distributed transactions across services</td><td>Chain of local transactions with compensating actions on failure</td></tr>
+    <tr><td><strong>CQRS</strong></td><td>Separate read and write models</td><td>Different databases/models optimized for reads vs. writes</td></tr>
+    <tr><td><strong>Event Sourcing</strong></td><td>Store events, not current state</td><td>Replay events to rebuild state; full audit trail</td></tr>
+    <tr><td><strong>Bulkhead</strong></td><td>Isolate failures</td><td>Separate thread pools/resources per downstream service</td></tr>
+    <tr><td><strong>Sidecar</strong></td><td>Cross-cutting concerns without code changes</td><td>Proxy container alongside each service (Envoy, Istio)</td></tr>
+    <tr><td><strong>Strangler Fig</strong></td><td>Gradually migrate from monolith to microservices</td><td>Route new requests to new services; old code slowly replaced</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>Saga Pattern Example (Order Processing):</strong>
+    <ol>
+      <li>Order Service: Create order (pending)</li>
+      <li>Payment Service: Charge payment</li>
+      <li>Inventory Service: Reserve items</li>
+      <li>Shipping Service: Schedule delivery</li>
+    </ol>
+    If step 3 fails → compensating actions: refund payment (step 2), cancel order (step 1).
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What is the primary benefit of 'database per service' in microservices?",
+      "options": ["It uses less total storage", "Each service can evolve its schema independently without affecting others", "It makes cross-service queries faster", "It eliminates the need for data replication"],
+      "answer": 1,
+      "explanation": "Database per service ensures loose coupling -- each team can choose the best database technology for their needs and change their schema without coordinating with other teams. The trade-off is that cross-service queries become harder (no joins across databases)."
+    },
+    {
+      "question": "When should you choose gRPC over REST for inter-service communication?",
+      "options": ["For public-facing APIs consumed by browsers", "For internal microservice-to-microservice calls requiring high performance", "When you need human-readable request/response payloads", "When you want built-in HTTP caching"],
+      "answer": 1,
+      "explanation": "gRPC uses binary Protocol Buffers (smaller payloads), HTTP/2 (multiplexing, streaming), and strict interface contracts. This makes it 2-10x faster than REST for internal communication. REST is preferred for public APIs due to browser support and simplicity."
+    },
+    {
+      "question": "In the circuit breaker pattern, what happens in the 'Half-Open' state?",
+      "options": ["All requests are rejected immediately", "Normal traffic flows through", "A limited number of test requests are allowed to check if the service has recovered", "The circuit breaker is disabled"],
+      "answer": 2,
+      "explanation": "In Half-Open state, the circuit breaker allows a small number of test requests through to the downstream service. If they succeed, the circuit closes (normal operation). If they fail, the circuit opens again (rejecting all requests)."
+    },
+    {
+      "question": "What is the Saga pattern used for?",
+      "options": ["Caching data across services", "Managing distributed transactions across multiple microservices", "Service discovery and load balancing", "Logging and monitoring"],
+      "answer": 1,
+      "explanation": "The Saga pattern manages distributed transactions that span multiple services. Instead of a single ACID transaction, it uses a sequence of local transactions with compensating actions (rollbacks) if any step fails. This maintains data consistency without requiring distributed locking."
+    },
+    {
+      "question": "What is the 'Strangler Fig' pattern?",
+      "options": ["A way to shut down failing microservices", "A gradual migration strategy from monolith to microservices", "A database sharding technique", "A type of load balancing algorithm"],
+      "answer": 1,
+      "explanation": "Named after the strangler fig tree that grows around a host tree, this pattern gradually replaces a monolith by routing new functionality to new microservices while keeping the monolith running for existing features. Over time, the monolith 'shrinks' as more code is migrated."
+    },
+    {
+      "question": "Why should you NOT start a new project with microservices architecture?",
+      "options": ["Microservices are outdated", "Microservices add significant operational complexity that isn't justified for small teams and unclear domain boundaries", "Microservices can only use one programming language", "Microservices cannot handle high traffic"],
+      "answer": 1,
+      "explanation": "Microservices introduce networking complexity, distributed debugging, data consistency challenges, and operational overhead (deployment, monitoring). For a small team building an MVP, these costs outweigh the benefits. Start with a well-structured monolith and extract services when you clearly need independent scaling or deployment."
+    }
+  ]
+  </script>
+</article>

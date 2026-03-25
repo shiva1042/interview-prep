@@ -1,0 +1,487 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Greedy Algorithms</h1>
+  <p>Greedy algorithms make the locally optimal choice at each step, hoping to find a global optimum. They are simpler and faster than dynamic programming but only work when the problem has the <strong>greedy choice property</strong> (a locally optimal choice leads to a globally optimal solution) and <strong>optimal substructure</strong>.</p>
+
+  <h2>Greedy vs Dynamic Programming</h2>
+  <table>
+    <tr><th>Aspect</th><th>Greedy</th><th>Dynamic Programming</th></tr>
+    <tr><td>Approach</td><td>Makes one choice at each step</td><td>Considers all choices</td></tr>
+    <tr><td>Guarantee</td><td>Optimal only for specific problems</td><td>Always finds optimal solution</td></tr>
+    <tr><td>Speed</td><td>Usually faster</td><td>Usually slower</td></tr>
+    <tr><td>Example</td><td>Fractional knapsack</td><td>0/1 knapsack</td></tr>
+    <tr><td>Proof needed</td><td>Must prove greedy choice works</td><td>Recurrence correctness</td></tr>
+  </table>
+
+  <div class="warning"><strong>Warning:</strong> Greedy does NOT work for the 0/1 knapsack problem. Consider items with values [60, 100, 120] and weights [10, 20, 30] with capacity 50. The greedy approach by value/weight ratio picks items 1 and 2 (value 160), but the optimal is items 2 and 3 (value 220).</div>
+
+  <h2>1. Activity Selection</h2>
+  <p>Given a set of activities with start and finish times, select the maximum number of non-overlapping activities.</p>
+
+  <div class="example"><strong>Greedy strategy:</strong> Always pick the activity that finishes earliest. This leaves the most room for remaining activities.</div>
+
+  <h3>JavaScript</h3>
+  <pre><code>function activitySelection(activities) {
+  // Sort by finish time
+  activities.sort((a, b) =&gt; a[1] - b[1]);
+
+  const selected = [activities[0]];
+  let lastFinish = activities[0][1];
+
+  for (let i = 1; i &lt; activities.length; i++) {
+    if (activities[i][0] &gt;= lastFinish) {
+      selected.push(activities[i]);
+      lastFinish = activities[i][1];
+    }
+  }
+  return selected;
+}
+
+const activities = [[1, 4], [3, 5], [0, 6], [5, 7], [3, 9], [5, 9],
+                     [6, 10], [8, 11], [8, 12], [2, 14], [12, 16]];
+console.log(activitySelection(activities));
+// Output: [[1,4],[5,7],[8,11],[12,16]]</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def activity_selection(activities):
+    activities.sort(key=lambda x: x[1])  # Sort by finish time
+
+    selected = [activities[0]]
+    last_finish = activities[0][1]
+
+    for start, finish in activities[1:]:
+        if start &gt;= last_finish:
+            selected.append([start, finish])
+            last_finish = finish
+
+    return selected
+
+activities = [[1,4],[3,5],[0,6],[5,7],[3,9],[5,9],
+              [6,10],[8,11],[8,12],[2,14],[12,16]]
+print(activity_selection(activities))
+# Output: [[1,4],[5,7],[8,11],[12,16]]</code></pre>
+
+  <p><strong>Time complexity:</strong> O(n log n) for sorting. The selection loop is O(n).</p>
+
+  <h2>2. Fractional Knapsack</h2>
+  <p>Unlike 0/1 knapsack, items can be divided. The greedy approach of selecting by highest value-to-weight ratio works optimally here.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function fractionalKnapsack(items, capacity) {
+  // Sort by value/weight ratio (descending)
+  items.sort((a, b) =&gt; (b.value / b.weight) - (a.value / a.weight));
+
+  let totalValue = 0;
+  let remaining = capacity;
+
+  for (const item of items) {
+    if (remaining &gt;= item.weight) {
+      totalValue += item.value;
+      remaining -= item.weight;
+    } else {
+      // Take fraction of this item
+      totalValue += item.value * (remaining / item.weight);
+      remaining = 0;
+      break;
+    }
+  }
+  return totalValue;
+}
+
+const items = [
+  { weight: 10, value: 60 },
+  { weight: 20, value: 100 },
+  { weight: 30, value: 120 }
+];
+console.log(fractionalKnapsack(items, 50)); // Output: 240</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def fractional_knapsack(items, capacity):
+    # Sort by value/weight ratio descending
+    items.sort(key=lambda x: x[1] / x[0], reverse=True)
+
+    total_value = 0
+    remaining = capacity
+
+    for weight, value in items:
+        if remaining &gt;= weight:
+            total_value += value
+            remaining -= weight
+        else:
+            total_value += value * (remaining / weight)
+            remaining = 0
+            break
+
+    return total_value
+
+items = [(10, 60), (20, 100), (30, 120)]  # (weight, value)
+print(fractional_knapsack(items, 50))  # Output: 240.0</code></pre>
+
+  <h2>3. Huffman Coding</h2>
+  <p>Huffman coding builds an optimal prefix-free binary code. Characters with higher frequency get shorter codes. It uses a greedy approach with a priority queue.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>class MinHeap {
+  constructor() { this.heap = []; }
+  push(val) {
+    this.heap.push(val);
+    this._bubbleUp(this.heap.length - 1);
+  }
+  pop() {
+    const min = this.heap[0];
+    const last = this.heap.pop();
+    if (this.heap.length &gt; 0) { this.heap[0] = last; this._sinkDown(0); }
+    return min;
+  }
+  _bubbleUp(i) {
+    while (i &gt; 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (this.heap[parent].freq &lt;= this.heap[i].freq) break;
+      [this.heap[parent], this.heap[i]] = [this.heap[i], this.heap[parent]];
+      i = parent;
+    }
+  }
+  _sinkDown(i) {
+    const n = this.heap.length;
+    while (true) {
+      let smallest = i;
+      const l = 2 * i + 1, r = 2 * i + 2;
+      if (l &lt; n &amp;&amp; this.heap[l].freq &lt; this.heap[smallest].freq) smallest = l;
+      if (r &lt; n &amp;&amp; this.heap[r].freq &lt; this.heap[smallest].freq) smallest = r;
+      if (smallest === i) break;
+      [this.heap[smallest], this.heap[i]] = [this.heap[i], this.heap[smallest]];
+      i = smallest;
+    }
+  }
+  get size() { return this.heap.length; }
+}
+
+function huffmanCoding(chars, freqs) {
+  const heap = new MinHeap();
+  for (let i = 0; i &lt; chars.length; i++) {
+    heap.push({ char: chars[i], freq: freqs[i], left: null, right: null });
+  }
+
+  while (heap.size &gt; 1) {
+    const left = heap.pop();
+    const right = heap.pop();
+    heap.push({ char: null, freq: left.freq + right.freq, left, right });
+  }
+
+  const codes = {};
+  function traverse(node, code) {
+    if (!node) return;
+    if (node.char !== null) { codes[node.char] = code || '0'; return; }
+    traverse(node.left, code + '0');
+    traverse(node.right, code + '1');
+  }
+  traverse(heap.pop(), '');
+  return codes;
+}
+
+console.log(huffmanCoding(['a','b','c','d','e','f'], [5,9,12,13,16,45]));
+// Output: { f: '0', c: '100', d: '101', a: '1100', b: '1101', e: '111' }</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>import heapq
+
+class HuffmanNode:
+    def __init__(self, char, freq):
+        self.char = char
+        self.freq = freq
+        self.left = None
+        self.right = None
+
+    def __lt__(self, other):
+        return self.freq &lt; other.freq
+
+def huffman_coding(chars, freqs):
+    heap = [HuffmanNode(c, f) for c, f in zip(chars, freqs)]
+    heapq.heapify(heap)
+
+    while len(heap) &gt; 1:
+        left = heapq.heappop(heap)
+        right = heapq.heappop(heap)
+        merged = HuffmanNode(None, left.freq + right.freq)
+        merged.left = left
+        merged.right = right
+        heapq.heappush(heap, merged)
+
+    codes = {}
+    def traverse(node, code):
+        if node is None:
+            return
+        if node.char is not None:
+            codes[node.char] = code or '0'
+            return
+        traverse(node.left, code + '0')
+        traverse(node.right, code + '1')
+
+    traverse(heap[0], '')
+    return codes
+
+print(huffman_coding(['a','b','c','d','e','f'], [5,9,12,13,16,45]))
+# Output: {'f': '0', 'c': '100', 'd': '101', 'a': '1100', 'b': '1101', 'e': '111'}</code></pre>
+
+  <h2>4. Dijkstra's Algorithm</h2>
+  <p>Finds shortest paths from a source vertex to all other vertices in a weighted graph with non-negative edge weights.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function dijkstra(graph, source) {
+  const dist = {};
+  const visited = new Set();
+
+  // Initialize distances
+  for (const node in graph) {
+    dist[node] = Infinity;
+  }
+  dist[source] = 0;
+
+  // Simple priority queue using array (use a heap for production)
+  const pq = [[0, source]]; // [distance, node]
+
+  while (pq.length &gt; 0) {
+    pq.sort((a, b) =&gt; a[0] - b[0]);
+    const [d, u] = pq.shift();
+
+    if (visited.has(u)) continue;
+    visited.add(u);
+
+    for (const [v, weight] of graph[u] || []) {
+      if (dist[u] + weight &lt; dist[v]) {
+        dist[v] = dist[u] + weight;
+        pq.push([dist[v], v]);
+      }
+    }
+  }
+  return dist;
+}
+
+const graph = {
+  'A': [['B', 4], ['C', 1]],
+  'B': [['D', 1]],
+  'C': [['B', 2], ['D', 5]],
+  'D': []
+};
+console.log(dijkstra(graph, 'A'));
+// Output: { A: 0, B: 3, C: 1, D: 4 }</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>import heapq
+
+def dijkstra(graph, source):
+    dist = {node: float('inf') for node in graph}
+    dist[source] = 0
+    pq = [(0, source)]
+    visited = set()
+
+    while pq:
+        d, u = heapq.heappop(pq)
+        if u in visited:
+            continue
+        visited.add(u)
+
+        for v, weight in graph.get(u, []):
+            if dist[u] + weight &lt; dist[v]:
+                dist[v] = dist[u] + weight
+                heapq.heappush(pq, (dist[v], v))
+
+    return dist
+
+graph = {
+    'A': [('B', 4), ('C', 1)],
+    'B': [('D', 1)],
+    'C': [('B', 2), ('D', 5)],
+    'D': []
+}
+print(dijkstra(graph, 'A'))
+# Output: {'A': 0, 'B': 3, 'C': 1, 'D': 4}</code></pre>
+
+  <h2>5. Prim's Algorithm (Minimum Spanning Tree)</h2>
+  <p>Builds an MST by greedily adding the cheapest edge that connects a new vertex to the growing tree.</p>
+
+  <h3>Python</h3>
+  <pre><code>import heapq
+
+def prims(graph, start):
+    mst = []
+    visited = set([start])
+    edges = [(cost, start, to) for to, cost in graph[start]]
+    heapq.heapify(edges)
+    total_cost = 0
+
+    while edges and len(visited) &lt; len(graph):
+        cost, frm, to = heapq.heappop(edges)
+        if to in visited:
+            continue
+        visited.add(to)
+        mst.append((frm, to, cost))
+        total_cost += cost
+
+        for neighbor, weight in graph[to]:
+            if neighbor not in visited:
+                heapq.heappush(edges, (weight, to, neighbor))
+
+    return mst, total_cost
+
+graph = {
+    'A': [('B', 4), ('C', 1)],
+    'B': [('A', 4), ('C', 3), ('D', 2)],
+    'C': [('A', 1), ('B', 3), ('D', 5)],
+    'D': [('B', 2), ('C', 5)]
+}
+mst, cost = prims(graph, 'A')
+print(f"MST edges: {mst}, Total cost: {cost}")
+# MST edges: [('A', 'C', 1), ('C', 'B', 3), ('B', 'D', 2)], Total cost: 6</code></pre>
+
+  <h2>6. Kruskal's Algorithm (Minimum Spanning Tree)</h2>
+  <p>Builds an MST by sorting all edges and adding them one by one if they don't create a cycle. Uses Union-Find for cycle detection.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>class UnionFind {
+  constructor(n) {
+    this.parent = Array.from({ length: n }, (_, i) =&gt; i);
+    this.rank = Array(n).fill(0);
+  }
+  find(x) {
+    if (this.parent[x] !== x) this.parent[x] = this.find(this.parent[x]);
+    return this.parent[x];
+  }
+  union(x, y) {
+    const px = this.find(x), py = this.find(y);
+    if (px === py) return false;
+    if (this.rank[px] &lt; this.rank[py]) this.parent[px] = py;
+    else if (this.rank[px] &gt; this.rank[py]) this.parent[py] = px;
+    else { this.parent[py] = px; this.rank[px]++; }
+    return true;
+  }
+}
+
+function kruskal(n, edges) {
+  edges.sort((a, b) =&gt; a[2] - b[2]); // Sort by weight
+  const uf = new UnionFind(n);
+  const mst = [];
+  let totalCost = 0;
+
+  for (const [u, v, weight] of edges) {
+    if (uf.union(u, v)) {
+      mst.push([u, v, weight]);
+      totalCost += weight;
+      if (mst.length === n - 1) break;
+    }
+  }
+  return { mst, totalCost };
+}
+
+const edges = [[0,1,4],[0,2,1],[1,2,3],[1,3,2],[2,3,5]];
+console.log(kruskal(4, edges));
+// Output: { mst: [[0,2,1],[1,3,2],[1,2,3]], totalCost: 6 }</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>class UnionFind:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.rank = [0] * n
+
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    def union(self, x, y):
+        px, py = self.find(x), self.find(y)
+        if px == py:
+            return False
+        if self.rank[px] &lt; self.rank[py]:
+            self.parent[px] = py
+        elif self.rank[px] &gt; self.rank[py]:
+            self.parent[py] = px
+        else:
+            self.parent[py] = px
+            self.rank[px] += 1
+        return True
+
+def kruskal(n, edges):
+    edges.sort(key=lambda x: x[2])
+    uf = UnionFind(n)
+    mst = []
+    total_cost = 0
+
+    for u, v, weight in edges:
+        if uf.union(u, v):
+            mst.append((u, v, weight))
+            total_cost += weight
+            if len(mst) == n - 1:
+                break
+
+    return mst, total_cost
+
+edges = [(0,1,4),(0,2,1),(1,2,3),(1,3,2),(2,3,5)]
+mst, cost = kruskal(4, edges)
+print(f"MST: {mst}, Cost: {cost}")
+# MST: [(0,2,1),(1,3,2),(1,2,3)], Cost: 6</code></pre>
+
+  <h2>Complexity Summary</h2>
+  <table>
+    <tr><th>Algorithm</th><th>Time Complexity</th><th>Space</th></tr>
+    <tr><td>Activity Selection</td><td>O(n log n)</td><td>O(1)</td></tr>
+    <tr><td>Fractional Knapsack</td><td>O(n log n)</td><td>O(1)</td></tr>
+    <tr><td>Huffman Coding</td><td>O(n log n)</td><td>O(n)</td></tr>
+    <tr><td>Dijkstra's (min-heap)</td><td>O((V + E) log V)</td><td>O(V)</td></tr>
+    <tr><td>Prim's (min-heap)</td><td>O((V + E) log V)</td><td>O(V)</td></tr>
+    <tr><td>Kruskal's</td><td>O(E log E)</td><td>O(V)</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">[
+    {
+      "question": "Why does greedy NOT work for 0/1 Knapsack but works for Fractional Knapsack?",
+      "options": ["Greedy always works for knapsack problems", "In 0/1 knapsack you cannot take fractions, so a locally optimal choice may not be globally optimal", "0/1 knapsack has no optimal substructure", "Fractional knapsack is easier to implement"],
+      "answer": 1,
+      "explanation": "In fractional knapsack, you can take any fraction of an item, so picking by best ratio always works. In 0/1 knapsack, you must take whole items, so greedy by ratio can miss the optimal combination."
+    },
+    {
+      "question": "In Activity Selection, what is the greedy criterion?",
+      "options": ["Pick the shortest activity", "Pick the activity that starts earliest", "Pick the activity that finishes earliest", "Pick the activity with most overlap"],
+      "answer": 2,
+      "explanation": "The greedy strategy is to always pick the activity that finishes earliest, as this leaves the maximum time for remaining activities."
+    },
+    {
+      "question": "What data structure does Huffman coding use to efficiently build the tree?",
+      "options": ["Stack", "Queue", "Priority queue (min-heap)", "Hash table"],
+      "answer": 2,
+      "explanation": "Huffman coding uses a min-heap (priority queue) to always merge the two nodes with the lowest frequency."
+    },
+    {
+      "question": "What is a limitation of Dijkstra's algorithm?",
+      "options": ["It only works on undirected graphs", "It cannot handle negative edge weights", "It only works on trees", "It requires adjacency matrix representation"],
+      "answer": 1,
+      "explanation": "Dijkstra's algorithm does not handle negative edge weights correctly because it assumes that once a node is visited, its shortest distance is finalized."
+    },
+    {
+      "question": "What data structure does Kruskal's algorithm use for cycle detection?",
+      "options": ["DFS traversal", "BFS traversal", "Union-Find (Disjoint Set)", "Adjacency matrix"],
+      "answer": 2,
+      "explanation": "Kruskal's uses Union-Find (disjoint set union) to efficiently check whether adding an edge would create a cycle, in nearly O(1) amortized time per operation."
+    },
+    {
+      "question": "What is the time complexity of Dijkstra's algorithm with a binary heap?",
+      "options": ["O(V^2)", "O((V + E) log V)", "O(VE)", "O(V log E)"],
+      "answer": 1,
+      "explanation": "With a binary heap, Dijkstra's runs in O((V + E) log V) since each vertex is extracted once (V log V) and each edge may cause a decrease-key operation (E log V)."
+    }
+  ]</script>
+</article>

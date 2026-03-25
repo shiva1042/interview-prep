@@ -1,0 +1,315 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Node.js Interview Questions</h1>
+
+  <h2>1. The Event Loop</h2>
+  <p>Node.js is single-threaded but non-blocking, powered by the event loop. It uses libuv to offload I/O operations to the OS or thread pool, then processes callbacks when operations complete.</p>
+
+  <h3>Event Loop Phases</h3>
+  <table>
+    <tr><th>Phase</th><th>Description</th><th>Examples</th></tr>
+    <tr><td>Timers</td><td>Execute <code>setTimeout</code> and <code>setInterval</code> callbacks</td><td>Delayed functions</td></tr>
+    <tr><td>Pending Callbacks</td><td>Execute I/O callbacks deferred to the next loop</td><td>TCP errors</td></tr>
+    <tr><td>Idle, Prepare</td><td>Internal use only</td><td>--</td></tr>
+    <tr><td>Poll</td><td>Retrieve new I/O events; execute I/O callbacks</td><td>File reads, network</td></tr>
+    <tr><td>Check</td><td>Execute <code>setImmediate</code> callbacks</td><td>Post-poll callbacks</td></tr>
+    <tr><td>Close Callbacks</td><td>Execute close event callbacks</td><td><code>socket.on('close')</code></td></tr>
+  </table>
+
+  <h3>Microtasks vs Macrotasks</h3>
+  <pre>// Microtasks (run between each phase, higher priority):
+// - process.nextTick()
+// - Promise callbacks (.then, .catch, .finally)
+
+// Macrotasks (run in their respective phases):
+// - setTimeout, setInterval
+// - setImmediate
+// - I/O callbacks
+
+console.log('1: synchronous');
+
+setTimeout(() => console.log('2: setTimeout'), 0);
+
+setImmediate(() => console.log('3: setImmediate'));
+
+Promise.resolve().then(() => console.log('4: promise'));
+
+process.nextTick(() => console.log('5: nextTick'));
+
+// Output: 1, 5, 4, 2, 3 (2 and 3 order may vary)</pre>
+
+  <div class="warning">
+    <strong>Interview Warning:</strong> <code>process.nextTick</code> runs before Promises. Excessive use of <code>process.nextTick</code> can starve the event loop because it keeps running before I/O callbacks get a chance.
+  </div>
+
+  <h2>2. Streams</h2>
+  <p>Streams process data in chunks rather than loading everything into memory. Essential for handling large files and real-time data.</p>
+
+  <h3>Stream Types</h3>
+  <table>
+    <tr><th>Type</th><th>Description</th><th>Example</th></tr>
+    <tr><td>Readable</td><td>Source of data</td><td><code>fs.createReadStream</code>, <code>http.IncomingMessage</code></td></tr>
+    <tr><td>Writable</td><td>Destination for data</td><td><code>fs.createWriteStream</code>, <code>http.ServerResponse</code></td></tr>
+    <tr><td>Duplex</td><td>Both readable and writable</td><td><code>net.Socket</code>, TCP socket</td></tr>
+    <tr><td>Transform</td><td>Duplex stream that modifies data</td><td><code>zlib.createGzip()</code></td></tr>
+  </table>
+
+  <pre>const fs = require('fs');
+const zlib = require('zlib');
+
+// Pipe: read file -> compress -> write compressed file
+fs.createReadStream('input.txt')
+  .pipe(zlib.createGzip())
+  .pipe(fs.createWriteStream('input.txt.gz'))
+  .on('finish', () => console.log('Compression complete'));
+
+// Custom transform stream
+const { Transform } = require('stream');
+const upperCase = new Transform({
+  transform(chunk, encoding, callback) {
+    this.push(chunk.toString().toUpperCase());
+    callback();
+  }
+});
+
+process.stdin.pipe(upperCase).pipe(process.stdout);</pre>
+
+  <div class="tip">
+    <strong>Best Practice:</strong> Always use <code>pipeline</code> from <code>stream/promises</code> instead of <code>.pipe()</code> for proper error handling:
+    <pre>const { pipeline } = require('stream/promises');
+
+await pipeline(
+  fs.createReadStream('input.txt'),
+  zlib.createGzip(),
+  fs.createWriteStream('output.gz')
+);</pre>
+  </div>
+
+  <h2>3. Clustering</h2>
+  <p>Node.js runs on a single thread. The <code>cluster</code> module lets you fork multiple worker processes to utilize all CPU cores.</p>
+
+  <pre>const cluster = require('cluster');
+const http = require('http');
+const numCPUs = require('os').cpus().length;
+
+if (cluster.isPrimary) {
+  console.log(`Primary ${process.pid} is running`);
+
+  // Fork workers for each CPU core
+  for (let i = 0; i < numCPUs; i++) {
+    cluster.fork();
+  }
+
+  cluster.on('exit', (worker, code, signal) => {
+    console.log(`Worker ${worker.process.pid} died. Restarting...`);
+    cluster.fork(); // Auto-restart
+  });
+} else {
+  http.createServer((req, res) => {
+    res.writeHead(200);
+    res.end(`Hello from worker ${process.pid}\n`);
+  }).listen(8000);
+
+  console.log(`Worker ${process.pid} started`);
+}</pre>
+
+  <h3>Scaling Strategies</h3>
+  <table>
+    <tr><th>Strategy</th><th>How</th><th>When</th></tr>
+    <tr><td>Cluster module</td><td>Fork multiple processes on one machine</td><td>Single machine, multi-core</td></tr>
+    <tr><td>PM2</td><td>Process manager with cluster mode</td><td>Production, auto-restart</td></tr>
+    <tr><td>Worker Threads</td><td>Threads sharing memory via SharedArrayBuffer</td><td>CPU-intensive tasks</td></tr>
+    <tr><td>Horizontal scaling</td><td>Multiple machines behind a load balancer</td><td>High traffic</td></tr>
+  </table>
+
+  <h2>4. Middleware (Express)</h2>
+  <p>Middleware functions have access to <code>req</code>, <code>res</code>, and <code>next</code>. They execute in order and can modify the request/response or terminate the cycle.</p>
+
+  <pre>const express = require('express');
+const app = express();
+
+// Application-level middleware
+app.use((req, res, next) => {
+  console.log(`${req.method} ${req.url} - ${Date.now()}`);
+  next();
+});
+
+// Built-in middleware
+app.use(express.json());        // Parse JSON bodies
+app.use(express.urlencoded({ extended: true })); // Parse URL-encoded
+app.use(express.static('public')); // Serve static files
+
+// Router-level middleware
+const router = express.Router();
+router.use(authMiddleware);
+
+// Error-handling middleware (4 arguments)
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(err.status || 500).json({
+    error: { message: err.message }
+  });
+});</pre>
+
+  <h3>Middleware Execution Order</h3>
+  <pre>app.use(logger);         // 1st - logs request
+app.use(authenticate);   // 2nd - checks auth
+app.use(authorize);      // 3rd - checks permissions
+app.get('/api/data', handler); // 4th - handles request
+app.use(errorHandler);   // 5th - catches errors</pre>
+
+  <h2>5. Error Handling</h2>
+
+  <h3>Async Error Patterns</h3>
+  <pre>// Callback pattern (old)
+fs.readFile('file.txt', (err, data) => {
+  if (err) return handleError(err);
+  // use data
+});
+
+// Promise pattern
+fs.promises.readFile('file.txt')
+  .then(data => processData(data))
+  .catch(err => handleError(err));
+
+// Async/await with try-catch
+async function readConfig() {
+  try {
+    const data = await fs.promises.readFile('config.json', 'utf-8');
+    return JSON.parse(data);
+  } catch (err) {
+    if (err.code === 'ENOENT') return defaultConfig;
+    throw err; // re-throw unexpected errors
+  }
+}
+
+// Express async wrapper (avoids try-catch in every route)
+const asyncHandler = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
+};
+
+app.get('/users', asyncHandler(async (req, res) => {
+  const users = await User.findAll(); // errors auto-forwarded
+  res.json(users);
+}));</pre>
+
+  <h3>Uncaught Exceptions and Rejections</h3>
+  <pre>// Catch unhandled promise rejections
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection:', reason);
+  // Log, then gracefully shutdown
+});
+
+// Catch uncaught exceptions (last resort)
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught Exception:', err);
+  process.exit(1); // MUST exit -- state may be corrupted
+});</pre>
+
+  <h2>6. Common Interview Questions</h2>
+
+  <h3>Q: What is the difference between <code>require</code> and <code>import</code>?</h3>
+  <table>
+    <tr><th>Feature</th><th><code>require</code> (CommonJS)</th><th><code>import</code> (ES Modules)</th></tr>
+    <tr><td>Loading</td><td>Synchronous</td><td>Asynchronous</td></tr>
+    <tr><td>Hoisting</td><td>No (runs where called)</td><td>Yes (hoisted to top)</td></tr>
+    <tr><td>Dynamic</td><td>Yes (<code>require(variable)</code>)</td><td>Static (use <code>import()</code> for dynamic)</td></tr>
+    <tr><td>Tree shaking</td><td>No</td><td>Yes</td></tr>
+    <tr><td>Default in Node</td><td>Yes (.js files)</td><td>.mjs files or <code>"type": "module"</code></td></tr>
+  </table>
+
+  <h3>Q: How does Node.js handle concurrency if it's single-threaded?</h3>
+  <p>Node.js uses an event-driven, non-blocking I/O model. The single main thread handles JavaScript execution and delegates I/O operations to libuv's thread pool (default 4 threads) or the OS. When operations complete, their callbacks are queued on the event loop.</p>
+
+  <h3>Q: What is the <code>Buffer</code> class?</h3>
+  <p>Buffer is a fixed-size chunk of memory allocated outside the V8 heap. Used to handle binary data (TCP streams, file system operations, etc.) since JavaScript strings are UTF-16.</p>
+  <pre>const buf = Buffer.from('Hello', 'utf-8');
+console.log(buf);          // &lt;Buffer 48 65 6c 6c 6f&gt;
+console.log(buf.toString()); // 'Hello'
+console.log(buf.length);    // 5 bytes</pre>
+
+  <h3>Q: Explain the difference between <code>spawn</code>, <code>exec</code>, and <code>fork</code></h3>
+  <table>
+    <tr><th>Method</th><th>Returns</th><th>Use Case</th></tr>
+    <tr><td><code>spawn</code></td><td>Stream</td><td>Long-running processes, large output</td></tr>
+    <tr><td><code>exec</code></td><td>Buffer (whole output)</td><td>Short commands, need full output</td></tr>
+    <tr><td><code>fork</code></td><td>Child process with IPC channel</td><td>Running separate Node.js scripts</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "In Node.js, which runs first: `process.nextTick` or `Promise.resolve().then()`?",
+        "options": [
+          "Promise.resolve().then()",
+          "process.nextTick",
+          "They run simultaneously",
+          "It depends on the Node version"
+        ],
+        "answer": 1,
+        "explanation": "process.nextTick callbacks are processed before Promise microtasks. The nextTick queue is drained completely before moving to the Promise microtask queue."
+      },
+      {
+        "question": "How many threads does the libuv thread pool have by default?",
+        "options": ["1", "2", "4", "8"],
+        "answer": 2,
+        "explanation": "The default libuv thread pool size is 4. It can be changed via the UV_THREADPOOL_SIZE environment variable (max 1024)."
+      },
+      {
+        "question": "Which stream type would you use to compress data as it flows through?",
+        "options": ["Readable", "Writable", "Duplex", "Transform"],
+        "answer": 3,
+        "explanation": "Transform streams are a special type of Duplex stream where the output is computed from the input. zlib compression streams are Transform streams."
+      },
+      {
+        "question": "What is the correct signature for Express error-handling middleware?",
+        "options": [
+          "(req, res, next)",
+          "(err, req, res)",
+          "(err, req, res, next)",
+          "(error, next)"
+        ],
+        "answer": 2,
+        "explanation": "Express identifies error-handling middleware by its 4-parameter signature: (err, req, res, next). All four parameters must be declared even if not all are used."
+      },
+      {
+        "question": "After an `uncaughtException`, what should you do?",
+        "options": [
+          "Continue running normally",
+          "Retry the operation",
+          "Log the error and exit the process",
+          "Ignore it"
+        ],
+        "answer": 2,
+        "explanation": "After an uncaught exception, the application state may be corrupted. The recommended practice is to log the error, perform cleanup, and exit the process. Use a process manager (PM2) to restart."
+      },
+      {
+        "question": "Which of these supports tree-shaking?",
+        "options": [
+          "CommonJS (require)",
+          "ES Modules (import)",
+          "Both",
+          "Neither"
+        ],
+        "answer": 1,
+        "explanation": "ES Modules have static import/export declarations that can be analyzed at build time, enabling tree-shaking (dead code elimination). CommonJS is dynamic and cannot be statically analyzed."
+      }
+    ]
+  }
+  </script>
+</article>

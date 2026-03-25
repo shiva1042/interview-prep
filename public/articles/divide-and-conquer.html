@@ -1,0 +1,416 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Divide and Conquer</h1>
+  <p>Divide and Conquer is an algorithm design paradigm that works by recursively breaking a problem into smaller subproblems of the same type, solving them independently, and combining the results. It is the foundation for many efficient algorithms.</p>
+
+  <div class="example"><strong>Three Steps of Divide and Conquer:</strong>
+    <br>1. <strong>Divide</strong> - Split the problem into smaller subproblems
+    <br>2. <strong>Conquer</strong> - Solve each subproblem recursively (or directly if small enough)
+    <br>3. <strong>Combine</strong> - Merge the solutions of subproblems to solve the original problem
+  </div>
+
+  <h2>The Master Theorem</h2>
+  <p>The Master Theorem provides a way to solve recurrences of the form: <code>T(n) = aT(n/b) + O(n^d)</code></p>
+
+  <table>
+    <tr><th>Case</th><th>Condition</th><th>Result</th></tr>
+    <tr><td>Case 1</td><td>d &lt; log_b(a)</td><td>T(n) = O(n^(log_b(a)))</td></tr>
+    <tr><td>Case 2</td><td>d = log_b(a)</td><td>T(n) = O(n^d * log n)</td></tr>
+    <tr><td>Case 3</td><td>d &gt; log_b(a)</td><td>T(n) = O(n^d)</td></tr>
+  </table>
+
+  <div class="example"><strong>Examples:</strong>
+    <br>Merge Sort: T(n) = 2T(n/2) + O(n) -- a=2, b=2, d=1. log_2(2) = 1 = d. Case 2: O(n log n)
+    <br>Binary Search: T(n) = T(n/2) + O(1) -- a=1, b=2, d=0. log_2(1) = 0 = d. Case 2: O(log n)
+    <br>Strassen's: T(n) = 7T(n/2) + O(n^2) -- a=7, b=2, d=2. log_2(7) = 2.81 &gt; 2. Case 1: O(n^2.81)
+  </div>
+
+  <h2>1. Merge Sort</h2>
+  <p>The classic divide-and-conquer sorting algorithm. Divides the array in half, sorts each half, and merges them.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function mergeSort(arr) {
+  if (arr.length &lt;= 1) return arr;
+
+  const mid = Math.floor(arr.length / 2);
+  const left = mergeSort(arr.slice(0, mid));
+  const right = mergeSort(arr.slice(mid));
+
+  return merge(left, right);
+}
+
+function merge(left, right) {
+  const result = [];
+  let i = 0, j = 0;
+
+  while (i &lt; left.length &amp;&amp; j &lt; right.length) {
+    if (left[i] &lt;= right[j]) result.push(left[i++]);
+    else result.push(right[j++]);
+  }
+  return result.concat(left.slice(i)).concat(right.slice(j));
+}
+
+console.log(mergeSort([38, 27, 43, 3, 9, 82, 10]));
+// Output: [3, 9, 10, 27, 38, 43, 82]</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def merge_sort(arr):
+    if len(arr) &lt;= 1:
+        return arr
+
+    mid = len(arr) // 2
+    left = merge_sort(arr[:mid])
+    right = merge_sort(arr[mid:])
+
+    return merge(left, right)
+
+def merge(left, right):
+    result = []
+    i = j = 0
+    while i &lt; len(left) and j &lt; len(right):
+        if left[i] &lt;= right[j]:
+            result.append(left[i]); i += 1
+        else:
+            result.append(right[j]); j += 1
+    result.extend(left[i:])
+    result.extend(right[j:])
+    return result
+
+print(merge_sort([38, 27, 43, 3, 9, 82, 10]))
+# [3, 9, 10, 27, 38, 43, 82]</code></pre>
+
+  <p><strong>Analysis:</strong> T(n) = 2T(n/2) + O(n). By the Master Theorem (Case 2): O(n log n). Space: O(n).</p>
+
+  <h2>2. Quick Sort - Detailed Analysis</h2>
+  <p>Quick sort partitions around a pivot and recursively sorts the partitions. Its performance depends heavily on pivot selection.</p>
+
+  <h3>JavaScript (with randomized pivot)</h3>
+  <pre><code>function quickSort(arr, low = 0, high = arr.length - 1) {
+  if (low &lt; high) {
+    const pivotIdx = randomizedPartition(arr, low, high);
+    quickSort(arr, low, pivotIdx - 1);
+    quickSort(arr, pivotIdx + 1, high);
+  }
+  return arr;
+}
+
+function randomizedPartition(arr, low, high) {
+  // Random pivot to avoid worst case
+  const randIdx = low + Math.floor(Math.random() * (high - low + 1));
+  [arr[randIdx], arr[high]] = [arr[high], arr[randIdx]];
+  return partition(arr, low, high);
+}
+
+function partition(arr, low, high) {
+  const pivot = arr[high];
+  let i = low - 1;
+  for (let j = low; j &lt; high; j++) {
+    if (arr[j] &lt;= pivot) {
+      i++;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+  [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+  return i + 1;
+}
+
+console.log(quickSort([10, 7, 8, 9, 1, 5]));
+// Output: [1, 5, 7, 8, 9, 10]</code></pre>
+
+  <h3>Python (with median-of-three pivot)</h3>
+  <pre><code>def quick_sort(arr, low=0, high=None):
+    if high is None:
+        high = len(arr) - 1
+    if low &lt; high:
+        pivot_idx = partition(arr, low, high)
+        quick_sort(arr, low, pivot_idx - 1)
+        quick_sort(arr, pivot_idx + 1, high)
+    return arr
+
+def median_of_three(arr, low, high):
+    mid = (low + high) // 2
+    candidates = [(arr[low], low), (arr[mid], mid), (arr[high], high)]
+    candidates.sort(key=lambda x: x[0])
+    return candidates[1][1]  # Return index of median
+
+def partition(arr, low, high):
+    # Median-of-three pivot selection
+    pivot_idx = median_of_three(arr, low, high)
+    arr[pivot_idx], arr[high] = arr[high], arr[pivot_idx]
+
+    pivot = arr[high]
+    i = low - 1
+    for j in range(low, high):
+        if arr[j] &lt;= pivot:
+            i += 1
+            arr[i], arr[j] = arr[j], arr[i]
+    arr[i + 1], arr[high] = arr[high], arr[i + 1]
+    return i + 1
+
+print(quick_sort([10, 7, 8, 9, 1, 5]))
+# [1, 5, 7, 8, 9, 10]</code></pre>
+
+  <h3>Quick Sort Complexity Analysis</h3>
+  <table>
+    <tr><th>Case</th><th>Pivot Selection</th><th>Recurrence</th><th>Time</th></tr>
+    <tr><td>Best</td><td>Always median</td><td>T(n) = 2T(n/2) + O(n)</td><td>O(n log n)</td></tr>
+    <tr><td>Average</td><td>Random</td><td>T(n) = T(n/4) + T(3n/4) + O(n)</td><td>O(n log n)</td></tr>
+    <tr><td>Worst</td><td>Always min/max</td><td>T(n) = T(n-1) + O(n)</td><td>O(n^2)</td></tr>
+  </table>
+
+  <div class="warning"><strong>Worst Case:</strong> Occurs when pivot is always the smallest or largest element (e.g., sorted array with first/last pivot). Randomized pivot or median-of-three largely eliminates this in practice.</div>
+
+  <h2>3. Binary Search (Divide and Conquer View)</h2>
+  <p>Binary search is the simplest example of divide and conquer: divide the sorted array in half, and only search the relevant half.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function binarySearch(arr, target, low = 0, high = arr.length - 1) {
+  if (low &gt; high) return -1;
+  const mid = low + Math.floor((high - low) / 2);
+  if (arr[mid] === target) return mid;
+  if (arr[mid] &lt; target) return binarySearch(arr, target, mid + 1, high);
+  return binarySearch(arr, target, low, mid - 1);
+}
+
+console.log(binarySearch([1, 3, 5, 7, 9, 11, 13], 7)); // Output: 3</code></pre>
+
+  <p><strong>Analysis:</strong> T(n) = T(n/2) + O(1). Master Theorem Case 2: O(log n).</p>
+
+  <h2>4. Closest Pair of Points</h2>
+  <p>Find the closest pair of points in a 2D plane. The brute-force approach is O(n^2), but divide and conquer achieves O(n log n).</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function dist(p1, p2) {
+  return Math.sqrt((p1[0] - p2[0]) ** 2 + (p1[1] - p2[1]) ** 2);
+}
+
+function closestPair(points) {
+  points.sort((a, b) =&gt; a[0] - b[0]); // Sort by x-coordinate
+  return closestPairRec(points);
+}
+
+function closestPairRec(points) {
+  const n = points.length;
+  if (n &lt;= 3) {
+    let minDist = Infinity;
+    for (let i = 0; i &lt; n; i++) {
+      for (let j = i + 1; j &lt; n; j++) {
+        minDist = Math.min(minDist, dist(points[i], points[j]));
+      }
+    }
+    return minDist;
+  }
+
+  const mid = Math.floor(n / 2);
+  const midX = points[mid][0];
+
+  const dl = closestPairRec(points.slice(0, mid));
+  const dr = closestPairRec(points.slice(mid));
+  let d = Math.min(dl, dr);
+
+  // Build strip of points within distance d of midline
+  const strip = points.filter(p =&gt; Math.abs(p[0] - midX) &lt; d);
+  strip.sort((a, b) =&gt; a[1] - b[1]); // Sort strip by y
+
+  // Check strip points (at most 7 comparisons per point)
+  for (let i = 0; i &lt; strip.length; i++) {
+    for (let j = i + 1; j &lt; strip.length &amp;&amp; strip[j][1] - strip[i][1] &lt; d; j++) {
+      d = Math.min(d, dist(strip[i], strip[j]));
+    }
+  }
+  return d;
+}
+
+const points = [[2, 3], [12, 30], [40, 50], [5, 1], [12, 10], [3, 4]];
+console.log(closestPair(points).toFixed(4)); // Output: 1.4142 (distance between (2,3) and (3,4))</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>import math
+
+def closest_pair(points):
+    points.sort(key=lambda p: p[0])
+    return closest_pair_rec(points)
+
+def closest_pair_rec(points):
+    n = len(points)
+    if n &lt;= 3:
+        min_dist = float('inf')
+        for i in range(n):
+            for j in range(i + 1, n):
+                min_dist = min(min_dist, math.dist(points[i], points[j]))
+        return min_dist
+
+    mid = n // 2
+    mid_x = points[mid][0]
+
+    dl = closest_pair_rec(points[:mid])
+    dr = closest_pair_rec(points[mid:])
+    d = min(dl, dr)
+
+    strip = [p for p in points if abs(p[0] - mid_x) &lt; d]
+    strip.sort(key=lambda p: p[1])
+
+    for i in range(len(strip)):
+        j = i + 1
+        while j &lt; len(strip) and strip[j][1] - strip[i][1] &lt; d:
+            d = min(d, math.dist(strip[i], strip[j]))
+            j += 1
+
+    return d
+
+points = [(2, 3), (12, 30), (40, 50), (5, 1), (12, 10), (3, 4)]
+print(f"{closest_pair(points):.4f}")  # Output: 1.4142</code></pre>
+
+  <p><strong>Analysis:</strong> T(n) = 2T(n/2) + O(n log n). This gives O(n log^2 n), but with a presorted y-array optimization it becomes O(n log n).</p>
+
+  <h2>5. Strassen's Matrix Multiplication</h2>
+  <p>The naive matrix multiplication is O(n^3). Strassen's algorithm reduces this by performing 7 multiplications instead of 8 at each recursive step.</p>
+
+  <div class="example"><strong>Key Idea:</strong> Instead of 8 recursive multiplications of n/2 x n/2 matrices, Strassen uses 7 cleverly designed multiplications plus some additions. This gives T(n) = 7T(n/2) + O(n^2), resulting in O(n^(log_2 7)) = O(n^2.81).</div>
+
+  <h3>Python (Conceptual Implementation)</h3>
+  <pre><code>import numpy as np
+
+def strassen(A, B):
+    n = A.shape[0]
+    if n &lt;= 64:  # Base case: use standard multiplication for small matrices
+        return A @ B
+
+    mid = n // 2
+    A11, A12 = A[:mid, :mid], A[:mid, mid:]
+    A21, A22 = A[mid:, :mid], A[mid:, mid:]
+    B11, B12 = B[:mid, :mid], B[:mid, mid:]
+    B21, B22 = B[mid:, :mid], B[mid:, mid:]
+
+    # 7 multiplications (instead of 8)
+    M1 = strassen(A11 + A22, B11 + B22)
+    M2 = strassen(A21 + A22, B11)
+    M3 = strassen(A11, B12 - B22)
+    M4 = strassen(A22, B21 - B11)
+    M5 = strassen(A11 + A12, B22)
+    M6 = strassen(A21 - A11, B11 + B12)
+    M7 = strassen(A12 - A22, B21 + B22)
+
+    # Combine results
+    C = np.zeros((n, n))
+    C[:mid, :mid] = M1 + M4 - M5 + M7
+    C[:mid, mid:] = M3 + M5
+    C[mid:, :mid] = M2 + M4
+    C[mid:, mid:] = M1 - M2 + M3 + M6
+
+    return C
+
+# Example usage
+A = np.array([[1, 2], [3, 4]])
+B = np.array([[5, 6], [7, 8]])
+print(strassen(A, B))
+# [[19. 22.]
+#  [43. 50.]]</code></pre>
+
+  <h2>6. Quick Select (k-th Smallest Element)</h2>
+  <p>Find the k-th smallest element using the partition technique from quicksort. Average O(n), worst O(n^2).</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function quickSelect(arr, k, low = 0, high = arr.length - 1) {
+  if (low === high) return arr[low];
+
+  // Randomized pivot
+  const randIdx = low + Math.floor(Math.random() * (high - low + 1));
+  [arr[randIdx], arr[high]] = [arr[high], arr[randIdx]];
+
+  const pivot = arr[high];
+  let i = low - 1;
+  for (let j = low; j &lt; high; j++) {
+    if (arr[j] &lt;= pivot) {
+      i++;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+  [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+  const pivotIdx = i + 1;
+
+  if (pivotIdx === k - 1) return arr[pivotIdx];
+  if (pivotIdx &gt; k - 1) return quickSelect(arr, k, low, pivotIdx - 1);
+  return quickSelect(arr, k, pivotIdx + 1, high);
+}
+
+console.log(quickSelect([3, 2, 1, 5, 6, 4], 2)); // Output: 2 (2nd smallest)</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>import random
+
+def quick_select(arr, k):
+    """Find the k-th smallest element (1-indexed)."""
+    if len(arr) == 1:
+        return arr[0]
+
+    pivot = random.choice(arr)
+    lows = [x for x in arr if x &lt; pivot]
+    highs = [x for x in arr if x &gt; pivot]
+    pivots = [x for x in arr if x == pivot]
+
+    if k &lt;= len(lows):
+        return quick_select(lows, k)
+    elif k &lt;= len(lows) + len(pivots):
+        return pivot
+    else:
+        return quick_select(highs, k - len(lows) - len(pivots))
+
+print(quick_select([3, 2, 1, 5, 6, 4], 2))  # Output: 2</code></pre>
+
+  <h2>Divide and Conquer vs Dynamic Programming</h2>
+  <table>
+    <tr><th>Aspect</th><th>Divide and Conquer</th><th>Dynamic Programming</th></tr>
+    <tr><td>Subproblems</td><td>Non-overlapping</td><td>Overlapping</td></tr>
+    <tr><td>Approach</td><td>Top-down recursion</td><td>Top-down or bottom-up</td></tr>
+    <tr><td>Memoization</td><td>Not needed</td><td>Essential</td></tr>
+    <tr><td>Example</td><td>Merge sort</td><td>Fibonacci</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">[
+    {
+      "question": "Using the Master Theorem, what is the time complexity of T(n) = 2T(n/2) + O(n)?",
+      "options": ["O(n)", "O(n log n)", "O(n^2)", "O(log n)"],
+      "answer": 1,
+      "explanation": "Here a=2, b=2, d=1. Since log_b(a) = log_2(2) = 1 = d, this is Case 2 of the Master Theorem, giving O(n^d * log n) = O(n log n)."
+    },
+    {
+      "question": "What is the average time complexity of Quick Select?",
+      "options": ["O(n log n)", "O(n)", "O(n^2)", "O(log n)"],
+      "answer": 1,
+      "explanation": "Quick Select has O(n) average time because it only recurses into one partition. The recurrence is T(n) = T(n/2) + O(n), which gives O(n)."
+    },
+    {
+      "question": "What is the key insight behind Strassen's matrix multiplication?",
+      "options": ["Using 6 multiplications instead of 8", "Using 7 multiplications instead of 8", "Using additions instead of multiplications", "Sorting the matrices first"],
+      "answer": 1,
+      "explanation": "Strassen reduces the number of sub-matrix multiplications from 8 to 7, at the cost of more additions. This gives O(n^2.81) instead of O(n^3)."
+    },
+    {
+      "question": "What is the time complexity of the divide-and-conquer closest pair algorithm?",
+      "options": ["O(n^2)", "O(n log n)", "O(n log^2 n)", "O(n)"],
+      "answer": 1,
+      "explanation": "With the optimization of maintaining a presorted array by y-coordinate, the closest pair algorithm achieves O(n log n)."
+    },
+    {
+      "question": "How does divide and conquer differ from dynamic programming?",
+      "options": ["D&C uses iteration, DP uses recursion", "D&C has non-overlapping subproblems, DP has overlapping subproblems", "D&C is always faster", "There is no difference"],
+      "answer": 1,
+      "explanation": "The key difference is that divide and conquer subproblems are independent (non-overlapping), while dynamic programming subproblems overlap, requiring memoization or tabulation."
+    }
+  ]</script>
+</article>

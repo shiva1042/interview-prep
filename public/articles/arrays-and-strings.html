@@ -1,0 +1,529 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Arrays and Strings</h1>
+
+  <p>Arrays and strings are the most fundamental data structures in programming and the most frequently tested in technical interviews. Nearly every coding interview will include at least one array or string problem. Mastering the common patterns -- two pointers, sliding window, prefix sums, and in-place manipulation -- is essential for success.</p>
+
+  <h2>Array Fundamentals</h2>
+
+  <h3>Time Complexity of Array Operations</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Time Complexity</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Access by index</td><td>O(1)</td><td>Direct memory offset</td></tr>
+      <tr><td>Search (unsorted)</td><td>O(n)</td><td>Linear scan</td></tr>
+      <tr><td>Search (sorted)</td><td>O(log n)</td><td>Binary search</td></tr>
+      <tr><td>Insert at end</td><td>O(1) amortized</td><td>Dynamic array resize</td></tr>
+      <tr><td>Insert at beginning</td><td>O(n)</td><td>Shift all elements</td></tr>
+      <tr><td>Delete at end</td><td>O(1)</td><td>No shifting needed</td></tr>
+      <tr><td>Delete at index</td><td>O(n)</td><td>Shift elements left</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Pattern 1: Two Pointers</h2>
+
+  <p>The two-pointer technique uses two indices to traverse the array, typically from both ends or at different speeds. It is especially useful for sorted arrays.</p>
+
+  <h3>Problem 1: Two Sum II (Sorted Array)</h3>
+  <pre>
+// JavaScript: Two Sum on sorted array - O(n) time, O(1) space
+function twoSumSorted(numbers, target) {
+    let left = 0, right = numbers.length - 1;
+
+    while (left &lt; right) {
+        const sum = numbers[left] + numbers[right];
+        if (sum === target) {
+            return [left, right];
+        } else if (sum &lt; target) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+    return [-1, -1];
+}
+
+// Example: twoSumSorted([2, 7, 11, 15], 9) => [0, 1]</pre>
+
+  <pre>
+# Python: Two Sum on sorted array
+def two_sum_sorted(numbers, target):
+    left, right = 0, len(numbers) - 1
+
+    while left &lt; right:
+        current_sum = numbers[left] + numbers[right]
+        if current_sum == target:
+            return [left, right]
+        elif current_sum &lt; target:
+            left += 1
+        else:
+            right -= 1
+    return [-1, -1]</pre>
+
+  <h3>Problem 2: Container With Most Water</h3>
+  <pre>
+// JavaScript: O(n) time, O(1) space
+function maxArea(height) {
+    let left = 0, right = height.length - 1;
+    let maxWater = 0;
+
+    while (left &lt; right) {
+        const width = right - left;
+        const h = Math.min(height[left], height[right]);
+        maxWater = Math.max(maxWater, width * h);
+
+        if (height[left] &lt; height[right]) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+    return maxWater;
+}</pre>
+
+  <h3>Problem 3: 3Sum</h3>
+  <pre>
+# Python: Find all unique triplets that sum to zero
+# O(n^2) time, O(1) extra space (excluding output)
+def three_sum(nums):
+    nums.sort()
+    result = []
+
+    for i in range(len(nums) - 2):
+        # Skip duplicates for the first element
+        if i &gt; 0 and nums[i] == nums[i - 1]:
+            continue
+
+        left, right = i + 1, len(nums) - 1
+        while left &lt; right:
+            total = nums[i] + nums[left] + nums[right]
+            if total == 0:
+                result.append([nums[i], nums[left], nums[right]])
+                # Skip duplicates
+                while left &lt; right and nums[left] == nums[left + 1]:
+                    left += 1
+                while left &lt; right and nums[right] == nums[right - 1]:
+                    right -= 1
+                left += 1
+                right -= 1
+            elif total &lt; 0:
+                left += 1
+            else:
+                right -= 1
+    return result
+
+# three_sum([-1, 0, 1, 2, -1, -4]) => [[-1, -1, 2], [-1, 0, 1]]</pre>
+
+  <h2>Pattern 2: Sliding Window</h2>
+
+  <p>The sliding window pattern maintains a window of elements as it slides across the array. It is used for subarray/substring problems with contiguous elements.</p>
+
+  <h3>Problem 4: Maximum Sum Subarray of Size K</h3>
+  <pre>
+// JavaScript: O(n) time, O(1) space
+function maxSumSubarray(arr, k) {
+    let windowSum = 0;
+    let maxSum = -Infinity;
+
+    for (let i = 0; i &lt; arr.length; i++) {
+        windowSum += arr[i];
+
+        if (i &gt;= k - 1) {
+            maxSum = Math.max(maxSum, windowSum);
+            windowSum -= arr[i - k + 1];
+        }
+    }
+    return maxSum;
+}
+
+// maxSumSubarray([2, 1, 5, 1, 3, 2], 3) => 9 (subarray [5, 1, 3])</pre>
+
+  <h3>Problem 5: Longest Substring Without Repeating Characters</h3>
+  <pre>
+# Python: O(n) time, O(min(m, n)) space where m is charset size
+def length_of_longest_substring(s):
+    char_index = {}
+    left = 0
+    max_length = 0
+
+    for right in range(len(s)):
+        if s[right] in char_index and char_index[s[right]] &gt;= left:
+            left = char_index[s[right]] + 1
+        char_index[s[right]] = right
+        max_length = max(max_length, right - left + 1)
+
+    return max_length
+
+# length_of_longest_substring("abcabcbb") => 3 ("abc")
+# length_of_longest_substring("bbbbb") => 1 ("b")</pre>
+
+  <h3>Problem 6: Minimum Window Substring</h3>
+  <pre>
+// JavaScript: O(n) time, O(m) space where m = unique chars in t
+function minWindow(s, t) {
+    const need = {};
+    for (const c of t) need[c] = (need[c] || 0) + 1;
+
+    let have = 0, required = Object.keys(need).length;
+    const window = {};
+    let left = 0;
+    let result = "", resultLen = Infinity;
+
+    for (let right = 0; right &lt; s.length; right++) {
+        const c = s[right];
+        window[c] = (window[c] || 0) + 1;
+
+        if (need[c] &amp;&amp; window[c] === need[c]) have++;
+
+        while (have === required) {
+            // Update result
+            if (right - left + 1 &lt; resultLen) {
+                result = s.substring(left, right + 1);
+                resultLen = right - left + 1;
+            }
+            // Shrink window
+            const leftChar = s[left];
+            window[leftChar]--;
+            if (need[leftChar] &amp;&amp; window[leftChar] &lt; need[leftChar]) have--;
+            left++;
+        }
+    }
+    return result;
+}
+
+// minWindow("ADOBECODEBANC", "ABC") => "BANC"</pre>
+
+  <h2>Pattern 3: Array Reversal and Rotation</h2>
+
+  <h3>Problem 7: Rotate Array</h3>
+  <pre>
+# Python: Rotate array by k positions - O(n) time, O(1) space
+def rotate(nums, k):
+    k = k % len(nums)
+
+    def reverse(arr, start, end):
+        while start &lt; end:
+            arr[start], arr[end] = arr[end], arr[start]
+            start += 1
+            end -= 1
+
+    # Reverse entire array, then reverse first k, then reverse rest
+    reverse(nums, 0, len(nums) - 1)
+    reverse(nums, 0, k - 1)
+    reverse(nums, k, len(nums) - 1)
+
+# nums = [1,2,3,4,5,6,7], k=3
+# After: [5,6,7,1,2,3,4]
+# Step 1 reverse all: [7,6,5,4,3,2,1]
+# Step 2 reverse 0..2: [5,6,7,4,3,2,1]
+# Step 3 reverse 3..6: [5,6,7,1,2,3,4]</pre>
+
+  <h3>Problem 8: Reverse String In-Place</h3>
+  <pre>
+// JavaScript: O(n) time, O(1) space
+function reverseString(s) {
+    let left = 0, right = s.length - 1;
+    while (left &lt; right) {
+        [s[left], s[right]] = [s[right], s[left]];
+        left++;
+        right--;
+    }
+}</pre>
+
+  <h2>Pattern 4: Prefix Sum</h2>
+
+  <h3>Problem 9: Subarray Sum Equals K</h3>
+  <pre>
+// JavaScript: Count subarrays that sum to k
+// O(n) time, O(n) space
+function subarraySum(nums, k) {
+    const prefixCount = { 0: 1 };
+    let sum = 0, count = 0;
+
+    for (const num of nums) {
+        sum += num;
+        if ((sum - k) in prefixCount) {
+            count += prefixCount[sum - k];
+        }
+        prefixCount[sum] = (prefixCount[sum] || 0) + 1;
+    }
+    return count;
+}
+
+// subarraySum([1, 1, 1], 2) => 2
+// subarraySum([1, 2, 3], 3) => 2 (subarrays: [1,2] and [3])</pre>
+
+  <pre>
+# Python version
+def subarray_sum(nums, k):
+    prefix_count = {0: 1}
+    current_sum = 0
+    count = 0
+
+    for num in nums:
+        current_sum += num
+        if current_sum - k in prefix_count:
+            count += prefix_count[current_sum - k]
+        prefix_count[current_sum] = prefix_count.get(current_sum, 0) + 1
+
+    return count</pre>
+
+  <h2>Pattern 5: Kadane's Algorithm</h2>
+
+  <h3>Problem 10: Maximum Subarray</h3>
+  <pre>
+// JavaScript: O(n) time, O(1) space
+function maxSubArray(nums) {
+    let currentMax = nums[0];
+    let globalMax = nums[0];
+
+    for (let i = 1; i &lt; nums.length; i++) {
+        currentMax = Math.max(nums[i], currentMax + nums[i]);
+        globalMax = Math.max(globalMax, currentMax);
+    }
+    return globalMax;
+}
+
+// maxSubArray([-2, 1, -3, 4, -1, 2, 1, -5, 4]) => 6 ([4,-1,2,1])</pre>
+
+  <pre>
+# Python version
+def max_sub_array(nums):
+    current_max = global_max = nums[0]
+
+    for num in nums[1:]:
+        current_max = max(num, current_max + num)
+        global_max = max(global_max, current_max)
+
+    return global_max</pre>
+
+  <h2>String-Specific Problems</h2>
+
+  <h3>Problem 11: Valid Palindrome</h3>
+  <pre>
+# Python: O(n) time, O(1) space
+def is_palindrome(s):
+    left, right = 0, len(s) - 1
+
+    while left &lt; right:
+        while left &lt; right and not s[left].isalnum():
+            left += 1
+        while left &lt; right and not s[right].isalnum():
+            right -= 1
+
+        if s[left].lower() != s[right].lower():
+            return False
+        left += 1
+        right -= 1
+
+    return True
+
+# is_palindrome("A man, a plan, a canal: Panama") => True</pre>
+
+  <h3>Problem 12: Valid Anagram</h3>
+  <pre>
+// JavaScript: O(n) time, O(1) space (fixed charset)
+function isAnagram(s, t) {
+    if (s.length !== t.length) return false;
+
+    const count = new Array(26).fill(0);
+    for (let i = 0; i &lt; s.length; i++) {
+        count[s.charCodeAt(i) - 97]++;
+        count[t.charCodeAt(i) - 97]--;
+    }
+
+    return count.every(c =&gt; c === 0);
+}
+
+// isAnagram("anagram", "nagaram") => true</pre>
+
+  <h3>Problem 13: Longest Palindromic Substring</h3>
+  <pre>
+# Python: Expand from center approach - O(n^2) time, O(1) space
+def longest_palindrome(s):
+    result = ""
+
+    def expand(left, right):
+        nonlocal result
+        while left &gt;= 0 and right &lt; len(s) and s[left] == s[right]:
+            if right - left + 1 &gt; len(result):
+                result = s[left:right + 1]
+            left -= 1
+            right += 1
+
+    for i in range(len(s)):
+        expand(i, i)       # Odd length palindromes
+        expand(i, i + 1)   # Even length palindromes
+
+    return result
+
+# longest_palindrome("babad") => "bab" or "aba"</pre>
+
+  <h2>Advanced Problems</h2>
+
+  <h3>Problem 14: Product of Array Except Self</h3>
+  <pre>
+// JavaScript: O(n) time, O(1) extra space (output array not counted)
+function productExceptSelf(nums) {
+    const n = nums.length;
+    const result = new Array(n).fill(1);
+
+    // Left pass: result[i] = product of all elements to the left
+    let leftProduct = 1;
+    for (let i = 0; i &lt; n; i++) {
+        result[i] = leftProduct;
+        leftProduct *= nums[i];
+    }
+
+    // Right pass: multiply by product of all elements to the right
+    let rightProduct = 1;
+    for (let i = n - 1; i &gt;= 0; i--) {
+        result[i] *= rightProduct;
+        rightProduct *= nums[i];
+    }
+
+    return result;
+}
+
+// productExceptSelf([1, 2, 3, 4]) => [24, 12, 8, 6]</pre>
+
+  <h3>Problem 15: Merge Intervals</h3>
+  <pre>
+# Python: O(n log n) time, O(n) space
+def merge_intervals(intervals):
+    intervals.sort(key=lambda x: x[0])
+    merged = [intervals[0]]
+
+    for start, end in intervals[1:]:
+        if start &lt;= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+
+    return merged
+
+# merge_intervals([[1,3],[2,6],[8,10],[15,18]])
+# => [[1,6],[8,10],[15,18]]</pre>
+
+  <h2>Pattern Summary</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Pattern</th>
+        <th>When to Use</th>
+        <th>Key Problems</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Two Pointers</td>
+        <td>Sorted arrays, pair/triplet finding, palindromes</td>
+        <td>Two Sum II, 3Sum, Container With Most Water</td>
+      </tr>
+      <tr>
+        <td>Sliding Window</td>
+        <td>Contiguous subarray/substring with condition</td>
+        <td>Max Sum Subarray, Longest Substring, Min Window</td>
+      </tr>
+      <tr>
+        <td>Prefix Sum</td>
+        <td>Subarray sum queries, range queries</td>
+        <td>Subarray Sum Equals K, Range Sum Query</td>
+      </tr>
+      <tr>
+        <td>Kadane's</td>
+        <td>Maximum/minimum subarray problems</td>
+        <td>Maximum Subarray, Maximum Product Subarray</td>
+      </tr>
+      <tr>
+        <td>In-Place Reversal</td>
+        <td>Rotation, reversal without extra space</td>
+        <td>Rotate Array, Reverse Words in String</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> When you see an array problem, immediately ask: Is it sorted? Can I sort it? Does the order matter? These answers often determine which pattern to apply.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Arrays and Strings Quiz",
+    "questions": [
+      {
+        "question": "What is the time complexity of the two-pointer approach for finding a pair that sums to a target in a sorted array?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+        "answer": 2,
+        "explanation": "The two-pointer approach uses a left and right pointer moving inward, visiting each element at most once for O(n) time."
+      },
+      {
+        "question": "Which pattern is best for finding the longest substring without repeating characters?",
+        "options": ["Two Pointers", "Sliding Window", "Prefix Sum", "Binary Search"],
+        "answer": 1,
+        "explanation": "The sliding window pattern maintains a window of unique characters and expands/contracts as needed, solving this in O(n) time."
+      },
+      {
+        "question": "How does the 'rotate array by k' trick work using O(1) extra space?",
+        "options": [
+          "Copy to a new array shifted by k",
+          "Use a queue to cycle elements",
+          "Reverse the entire array, then reverse the first k and last n-k elements separately",
+          "Swap elements one by one"
+        ],
+        "answer": 2,
+        "explanation": "The three-reverse trick: reverse the whole array, reverse the first k elements, then reverse the remaining n-k elements. This achieves O(n) time with O(1) space."
+      },
+      {
+        "question": "What is the key insight behind Kadane's algorithm for Maximum Subarray?",
+        "options": [
+          "Sort the array first",
+          "At each position, decide whether to extend the current subarray or start a new one",
+          "Use divide and conquer",
+          "Use a hash map to store all subarray sums"
+        ],
+        "answer": 1,
+        "explanation": "Kadane's algorithm maintains a running maximum. At each element, it decides whether to extend the current subarray (currentMax + nums[i]) or start fresh (nums[i])."
+      },
+      {
+        "question": "In the 'Subarray Sum Equals K' problem, what does the prefix sum hash map store?",
+        "options": [
+          "The elements of the array",
+          "The count of each prefix sum seen so far",
+          "The indices of subarrays",
+          "The target values"
+        ],
+        "answer": 1,
+        "explanation": "The hash map stores how many times each prefix sum has occurred. If prefixSum - k exists in the map, there's a subarray summing to k."
+      },
+      {
+        "question": "What is the time complexity of the expand-from-center approach for Longest Palindromic Substring?",
+        "options": ["O(n)", "O(n log n)", "O(n^2)", "O(n^3)"],
+        "answer": 2,
+        "explanation": "We try each of the n centers (plus n-1 between-character centers), and expanding from each center takes up to O(n) time, giving O(n^2) total."
+      }
+    ]
+  }
+  </script>
+</article>

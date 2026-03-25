@@ -1,0 +1,625 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Behavioral Design Patterns</h1>
+
+  <p>Behavioral patterns are concerned with algorithms, the assignment of responsibilities between objects, and communication patterns. They describe not just patterns of objects and classes, but the patterns of communication between them.</p>
+
+  <table>
+    <tr><th>Pattern</th><th>Purpose</th><th>Key Idea</th></tr>
+    <tr><td><strong>Observer</strong></td><td>Notify multiple objects of state changes</td><td>Publish-subscribe model</td></tr>
+    <tr><td><strong>Strategy</strong></td><td>Swap algorithms at runtime</td><td>Encapsulate interchangeable behaviors</td></tr>
+    <tr><td><strong>Command</strong></td><td>Encapsulate a request as an object</td><td>Actions as first-class objects (undo/redo)</td></tr>
+    <tr><td><strong>State</strong></td><td>Change behavior when internal state changes</td><td>Object appears to change its class</td></tr>
+    <tr><td><strong>Template Method</strong></td><td>Define algorithm skeleton; let subclasses fill in steps</td><td>Hook methods for customization</td></tr>
+    <tr><td><strong>Iterator</strong></td><td>Access elements sequentially without exposing internals</td><td>Uniform traversal interface</td></tr>
+  </table>
+
+  <h2>1. Observer Pattern</h2>
+
+  <p><strong>Intent:</strong> Define a one-to-many dependency so that when one object (subject) changes state, all its dependents (observers) are notified and updated automatically.</p>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  Subject["Stock Price<br/>(Subject)"] -->|"notify"| O1["Dashboard<br/>(Observer)"]
+  Subject -->|"notify"| O2["Alert System<br/>(Observer)"]
+  Subject -->|"notify"| O3["Logger<br/>(Observer)"]
+  Subject -->|"notify"| O4["Mobile App<br/>(Observer)"]
+    </pre>
+  </div>
+
+  <pre>
+# Python: Observer pattern -- Stock price monitoring
+from abc import ABC, abstractmethod
+from typing import List
+
+class Observer(ABC):
+    @abstractmethod
+    def update(self, stock_symbol: str, price: float) -> None:
+        pass
+
+class StockMarket:
+    """Subject -- maintains list of observers and notifies them of changes"""
+    def __init__(self):
+        self._observers: List[Observer] = []
+        self._prices: dict = {}
+
+    def attach(self, observer: Observer) -> None:
+        self._observers.append(observer)
+
+    def detach(self, observer: Observer) -> None:
+        self._observers.remove(observer)
+
+    def set_price(self, symbol: str, price: float) -> None:
+        self._prices[symbol] = price
+        self._notify(symbol, price)
+
+    def _notify(self, symbol: str, price: float) -> None:
+        for observer in self._observers:
+            observer.update(symbol, price)
+
+# Concrete observers
+class PriceDashboard(Observer):
+    def update(self, stock_symbol: str, price: float) -> None:
+        print(f"[Dashboard] {stock_symbol}: ${price:.2f}")
+
+class PriceAlertSystem(Observer):
+    def __init__(self, threshold: float):
+        self.threshold = threshold
+
+    def update(self, stock_symbol: str, price: float) -> None:
+        if price > self.threshold:
+            print(f"[ALERT] {stock_symbol} exceeded ${self.threshold}! Current: ${price:.2f}")
+
+class TradeLogger(Observer):
+    def __init__(self):
+        self.log = []
+
+    def update(self, stock_symbol: str, price: float) -> None:
+        entry = f"{stock_symbol}: ${price:.2f}"
+        self.log.append(entry)
+        print(f"[Logger] Recorded: {entry}")
+
+# Usage
+market = StockMarket()
+dashboard = PriceDashboard()
+alert = PriceAlertSystem(threshold=150.0)
+logger = TradeLogger()
+
+market.attach(dashboard)
+market.attach(alert)
+market.attach(logger)
+
+market.set_price("AAPL", 145.50)  # All three observers notified
+market.set_price("AAPL", 155.00)  # Alert triggers!
+
+market.detach(dashboard)           # Dashboard stops receiving updates
+market.set_price("AAPL", 160.00)  # Only alert and logger notified
+  </pre>
+
+  <div class="example">
+    <strong>Real-world uses:</strong> Event listeners in UI frameworks, Pub/Sub messaging (Kafka consumers), React's state management, MVC pattern (Model notifies Views).
+  </div>
+
+  <h2>2. Strategy Pattern</h2>
+
+  <p><strong>Intent:</strong> Define a family of algorithms, encapsulate each one, and make them interchangeable. Strategy lets the algorithm vary independently from clients that use it.</p>
+
+  <div class="mermaid">
+    <pre>
+classDiagram
+    class PaymentContext {
+        -strategy: PaymentStrategy
+        +setStrategy(strategy)
+        +pay(amount)
+    }
+    class PaymentStrategy {
+        &lt;&lt;interface&gt;&gt;
+        +pay(amount) bool
+    }
+    class CreditCardPayment {
+        +pay(amount) bool
+    }
+    class PayPalPayment {
+        +pay(amount) bool
+    }
+    class CryptoPayment {
+        +pay(amount) bool
+    }
+    PaymentContext --> PaymentStrategy
+    PaymentStrategy &lt;|.. CreditCardPayment
+    PaymentStrategy &lt;|.. PayPalPayment
+    PaymentStrategy &lt;|.. CryptoPayment
+    </pre>
+  </div>
+
+  <pre>
+# Python: Strategy pattern -- Sorting and compression
+
+from abc import ABC, abstractmethod
+
+# Strategy interface
+class CompressionStrategy(ABC):
+    @abstractmethod
+    def compress(self, data: bytes) -> bytes:
+        pass
+
+    @abstractmethod
+    def name(self) -> str:
+        pass
+
+# Concrete strategies
+class ZipCompression(CompressionStrategy):
+    def compress(self, data: bytes) -> bytes:
+        print(f"Compressing {len(data)} bytes using ZIP...")
+        return data  # Simplified
+
+    def name(self) -> str:
+        return "ZIP"
+
+class GzipCompression(CompressionStrategy):
+    def compress(self, data: bytes) -> bytes:
+        print(f"Compressing {len(data)} bytes using GZIP...")
+        return data
+
+    def name(self) -> str:
+        return "GZIP"
+
+class LZ4Compression(CompressionStrategy):
+    def compress(self, data: bytes) -> bytes:
+        print(f"Compressing {len(data)} bytes using LZ4 (fast!)...")
+        return data
+
+    def name(self) -> str:
+        return "LZ4"
+
+# Context
+class FileCompressor:
+    def __init__(self, strategy: CompressionStrategy):
+        self._strategy = strategy
+
+    def set_strategy(self, strategy: CompressionStrategy) -> None:
+        """Switch algorithms at runtime!"""
+        self._strategy = strategy
+
+    def compress_file(self, filename: str, data: bytes) -> None:
+        print(f"Compressing '{filename}' with {self._strategy.name()}")
+        compressed = self._strategy.compress(data)
+        print(f"Done! Output: {filename}.{self._strategy.name().lower()}")
+
+# Usage -- swap algorithms at runtime
+compressor = FileCompressor(ZipCompression())
+compressor.compress_file("report.pdf", b"...")
+
+# Switch to faster algorithm for large files
+compressor.set_strategy(LZ4Compression())
+compressor.compress_file("database.dump", b"..." * 1000)
+  </pre>
+
+  <div class="tip">
+    <strong>Strategy vs. if/else:</strong> Without Strategy, you'd have <code>if algo == "zip": ... elif algo == "gzip": ...</code>. Strategy eliminates these conditionals and follows the Open/Closed Principle -- new algorithms require new classes, not modifying existing code.
+  </div>
+
+  <h2>3. Command Pattern</h2>
+
+  <p><strong>Intent:</strong> Encapsulate a request as an object, allowing you to parameterize clients with different requests, queue requests, log them, and support undo/redo operations.</p>
+
+  <pre>
+# Python: Command pattern -- Text editor with undo/redo
+from abc import ABC, abstractmethod
+from typing import List
+
+class Command(ABC):
+    @abstractmethod
+    def execute(self) -> None:
+        pass
+
+    @abstractmethod
+    def undo(self) -> None:
+        pass
+
+class TextEditor:
+    def __init__(self):
+        self.content = ""
+
+    def insert(self, text: str, position: int) -> None:
+        self.content = self.content[:position] + text + self.content[position:]
+
+    def delete(self, position: int, length: int) -> str:
+        deleted = self.content[position:position + length]
+        self.content = self.content[:position] + self.content[position + length:]
+        return deleted
+
+# Concrete commands
+class InsertCommand(Command):
+    def __init__(self, editor: TextEditor, text: str, position: int):
+        self.editor = editor
+        self.text = text
+        self.position = position
+
+    def execute(self) -> None:
+        self.editor.insert(self.text, self.position)
+
+    def undo(self) -> None:
+        self.editor.delete(self.position, len(self.text))
+
+class DeleteCommand(Command):
+    def __init__(self, editor: TextEditor, position: int, length: int):
+        self.editor = editor
+        self.position = position
+        self.length = length
+        self.deleted_text = ""
+
+    def execute(self) -> None:
+        self.deleted_text = self.editor.delete(self.position, self.length)
+
+    def undo(self) -> None:
+        self.editor.insert(self.deleted_text, self.position)
+
+# Command history for undo/redo
+class CommandHistory:
+    def __init__(self):
+        self.undo_stack: List[Command] = []
+        self.redo_stack: List[Command] = []
+
+    def execute(self, command: Command) -> None:
+        command.execute()
+        self.undo_stack.append(command)
+        self.redo_stack.clear()  # New action clears redo history
+
+    def undo(self) -> None:
+        if self.undo_stack:
+            command = self.undo_stack.pop()
+            command.undo()
+            self.redo_stack.append(command)
+
+    def redo(self) -> None:
+        if self.redo_stack:
+            command = self.redo_stack.pop()
+            command.execute()
+            self.undo_stack.append(command)
+
+# Usage
+editor = TextEditor()
+history = CommandHistory()
+
+history.execute(InsertCommand(editor, "Hello", 0))
+print(editor.content)  # "Hello"
+
+history.execute(InsertCommand(editor, " World", 5))
+print(editor.content)  # "Hello World"
+
+history.undo()
+print(editor.content)  # "Hello"
+
+history.redo()
+print(editor.content)  # "Hello World"
+  </pre>
+
+  <h2>4. State Pattern</h2>
+
+  <p><strong>Intent:</strong> Allow an object to alter its behavior when its internal state changes. The object will appear to change its class.</p>
+
+  <div class="mermaid">
+    <pre>
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Processing: submit order
+    Processing --> Shipped: ship order
+    Processing --> Cancelled: cancel order
+    Shipped --> Delivered: confirm delivery
+    Shipped --> Returned: initiate return
+    Delivered --> [*]
+    Cancelled --> [*]
+    Returned --> [*]
+    </pre>
+  </div>
+
+  <pre>
+# Python: State pattern -- Order processing
+from abc import ABC, abstractmethod
+
+class OrderState(ABC):
+    @abstractmethod
+    def process(self, order: 'Order') -> None:
+        pass
+
+    @abstractmethod
+    def ship(self, order: 'Order') -> None:
+        pass
+
+    @abstractmethod
+    def cancel(self, order: 'Order') -> None:
+        pass
+
+    @abstractmethod
+    def deliver(self, order: 'Order') -> None:
+        pass
+
+class PendingState(OrderState):
+    def process(self, order: 'Order') -> None:
+        print("Processing payment...")
+        order.state = ProcessingState()
+        print("Order is now being processed.")
+
+    def ship(self, order: 'Order') -> None:
+        print("Cannot ship -- order hasn't been processed yet.")
+
+    def cancel(self, order: 'Order') -> None:
+        print("Order cancelled before processing.")
+        order.state = CancelledState()
+
+    def deliver(self, order: 'Order') -> None:
+        print("Cannot deliver -- order hasn't been shipped.")
+
+class ProcessingState(OrderState):
+    def process(self, order: 'Order') -> None:
+        print("Order is already being processed.")
+
+    def ship(self, order: 'Order') -> None:
+        print("Shipping order...")
+        order.state = ShippedState()
+        print("Order has been shipped!")
+
+    def cancel(self, order: 'Order') -> None:
+        print("Cancelling order and issuing refund...")
+        order.state = CancelledState()
+
+    def deliver(self, order: 'Order') -> None:
+        print("Cannot deliver -- order hasn't been shipped yet.")
+
+class ShippedState(OrderState):
+    def process(self, order: 'Order') -> None:
+        print("Order already processed and shipped.")
+
+    def ship(self, order: 'Order') -> None:
+        print("Order already shipped.")
+
+    def cancel(self, order: 'Order') -> None:
+        print("Cannot cancel -- order already shipped. Please initiate a return.")
+
+    def deliver(self, order: 'Order') -> None:
+        print("Order delivered successfully!")
+        order.state = DeliveredState()
+
+class CancelledState(OrderState):
+    def process(self, order): print("Cannot process a cancelled order.")
+    def ship(self, order): print("Cannot ship a cancelled order.")
+    def cancel(self, order): print("Order is already cancelled.")
+    def deliver(self, order): print("Cannot deliver a cancelled order.")
+
+class DeliveredState(OrderState):
+    def process(self, order): print("Order already delivered.")
+    def ship(self, order): print("Order already delivered.")
+    def cancel(self, order): print("Cannot cancel a delivered order.")
+    def deliver(self, order): print("Order already delivered.")
+
+class Order:
+    def __init__(self, order_id: str):
+        self.order_id = order_id
+        self.state: OrderState = PendingState()
+
+    def process(self): self.state.process(self)
+    def ship(self): self.state.ship(self)
+    def cancel(self): self.state.cancel(self)
+    def deliver(self): self.state.deliver(self)
+
+# Usage
+order = Order("ORD-001")
+order.process()   # Processing payment... Order is now being processed.
+order.ship()      # Shipping order... Order has been shipped!
+order.cancel()    # Cannot cancel -- order already shipped.
+order.deliver()   # Order delivered successfully!
+order.ship()      # Order already delivered.
+  </pre>
+
+  <div class="tip">
+    <strong>State vs. Strategy:</strong> They look similar (both use composition to delegate behavior), but the intent differs. <strong>Strategy</strong> is chosen by the client to select an algorithm. <strong>State</strong> transitions are managed internally by the object based on events.
+  </div>
+
+  <h2>5. Template Method Pattern</h2>
+
+  <p><strong>Intent:</strong> Define the skeleton of an algorithm in a base class, letting subclasses override specific steps without changing the overall structure.</p>
+
+  <pre>
+// Java: Template Method -- Data mining from different file formats
+public abstract class DataMiner {
+
+    // Template method -- defines the algorithm skeleton
+    // Marked final so subclasses can't override the overall structure
+    public final void mine(String path) {
+        openFile(path);
+        extractData();
+        parseData();
+        analyzeData();     // Common step -- not abstract
+        generateReport();  // Common step -- not abstract
+        closeFile();
+    }
+
+    // Abstract steps -- subclasses MUST implement
+    protected abstract void openFile(String path);
+    protected abstract void extractData();
+    protected abstract void parseData();
+    protected abstract void closeFile();
+
+    // Common steps -- shared by all subclasses
+    protected void analyzeData() {
+        System.out.println("Analyzing data with standard algorithm...");
+    }
+
+    // Hook method -- subclasses CAN override (optional)
+    protected void generateReport() {
+        System.out.println("Generating standard report...");
+    }
+}
+
+public class CSVDataMiner extends DataMiner {
+    protected void openFile(String path) {
+        System.out.println("Opening CSV file: " + path);
+    }
+    protected void extractData() {
+        System.out.println("Reading CSV rows...");
+    }
+    protected void parseData() {
+        System.out.println("Parsing comma-separated values...");
+    }
+    protected void closeFile() {
+        System.out.println("Closing CSV file.");
+    }
+}
+
+public class PDFDataMiner extends DataMiner {
+    protected void openFile(String path) {
+        System.out.println("Opening PDF file: " + path);
+    }
+    protected void extractData() {
+        System.out.println("Extracting text from PDF pages...");
+    }
+    protected void parseData() {
+        System.out.println("Parsing PDF text layout...");
+    }
+    protected void closeFile() {
+        System.out.println("Closing PDF file.");
+    }
+
+    @Override
+    protected void generateReport() {
+        System.out.println("Generating DETAILED PDF-specific report...");
+    }
+}
+
+// Usage -- same algorithm, different implementations
+DataMiner csvMiner = new CSVDataMiner();
+csvMiner.mine("data.csv");
+
+DataMiner pdfMiner = new PDFDataMiner();
+pdfMiner.mine("report.pdf");
+  </pre>
+
+  <h2>6. Iterator Pattern</h2>
+
+  <p><strong>Intent:</strong> Provide a way to access elements of a collection sequentially without exposing the underlying representation.</p>
+
+  <pre>
+# Python: Iterator pattern -- Custom collection with iteration
+class BinaryTree:
+    """A binary tree that supports multiple traversal strategies"""
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+class InOrderIterator:
+    """Traverses tree: left, root, right"""
+    def __init__(self, root):
+        self._stack = []
+        self._push_left(root)
+
+    def _push_left(self, node):
+        while node:
+            self._stack.append(node)
+            node = node.left
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if not self._stack:
+            raise StopIteration
+        node = self._stack.pop()
+        self._push_left(node.right)
+        return node.value
+
+class PreOrderIterator:
+    """Traverses tree: root, left, right"""
+    def __init__(self, root):
+        self._stack = [root] if root else []
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if not self._stack:
+            raise StopIteration
+        node = self._stack.pop()
+        if node.right:
+            self._stack.append(node.right)
+        if node.left:
+            self._stack.append(node.left)
+        return node.value
+
+# Usage
+#       4
+#      / \
+#     2   6
+#    / \ / \
+#   1  3 5  7
+tree = BinaryTree(4,
+    BinaryTree(2, BinaryTree(1), BinaryTree(3)),
+    BinaryTree(6, BinaryTree(5), BinaryTree(7))
+)
+
+print("In-order:", list(InOrderIterator(tree)))   # [1, 2, 3, 4, 5, 6, 7]
+print("Pre-order:", list(PreOrderIterator(tree)))  # [4, 2, 1, 3, 6, 5, 7]
+  </pre>
+
+  <div class="example">
+    <strong>Python's built-in iterator protocol:</strong> Any class with <code>__iter__</code> and <code>__next__</code> is an iterator. Python's <code>for</code> loop, <code>list()</code>, and comprehensions all use this protocol. Generators (<code>yield</code>) are the Pythonic way to create iterators.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "Which behavioral pattern would you use to implement an event notification system where multiple components need to react to changes?",
+      "options": ["Strategy", "Command", "Observer", "State"],
+      "answer": 2,
+      "explanation": "The Observer pattern defines a one-to-many dependency. When the subject (e.g., stock price) changes, all registered observers (dashboard, alert system, logger) are automatically notified. This is the Publish-Subscribe model used in event-driven systems."
+    },
+    {
+      "question": "What is the key difference between the Strategy and State patterns?",
+      "options": ["Strategy uses interfaces; State uses classes", "Strategy allows the client to choose the algorithm; State manages transitions internally based on events", "Strategy is for behavior; State is for data", "There is no difference"],
+      "answer": 1,
+      "explanation": "In Strategy, the client explicitly selects which algorithm to use (e.g., choose ZIP vs GZIP compression). In State, the object changes its behavior internally as its state transitions (e.g., an order moves from Pending to Shipped automatically when shipped). The transitions are internal."
+    },
+    {
+      "question": "What makes the Command pattern essential for implementing undo/redo functionality?",
+      "options": ["Commands run faster than regular methods", "Each command object encapsulates both execute() and undo() methods, and commands are stored in a history stack", "Commands prevent memory leaks", "Commands are thread-safe by default"],
+      "answer": 1,
+      "explanation": "Command encapsulates an action as an object with execute() and undo() methods. A command history stack stores executed commands. Undo pops the last command and calls undo(). Redo re-executes a previously undone command. This is impossible with plain method calls."
+    },
+    {
+      "question": "In the Template Method pattern, what is a 'hook method'?",
+      "options": ["A method that must be overridden", "A method that cannot be overridden", "An optional override point in the algorithm -- the base class provides a default implementation that subclasses may override", "A method that calls other methods"],
+      "answer": 2,
+      "explanation": "Hook methods are optional override points in the template method's algorithm. The base class provides a default (often empty) implementation. Subclasses can override hooks to customize behavior without changing the algorithm structure. Unlike abstract methods, hooks don't require override."
+    },
+    {
+      "question": "How does the Iterator pattern follow the Single Responsibility Principle?",
+      "options": ["It reduces memory usage", "It separates the collection's data storage responsibility from the traversal logic, placing each in its own class", "It makes collections immutable", "It prevents concurrent modification"],
+      "answer": 1,
+      "explanation": "Without Iterator, the collection class would handle both storing elements and traversing them (multiple responsibilities). Iterator extracts traversal into separate classes. A single collection can support multiple traversal strategies (in-order, pre-order) without modifying the collection itself."
+    },
+    {
+      "question": "You need to implement a sorting function that can sort by name, by date, or by price, and the sort criteria should be changeable at runtime. Which pattern fits best?",
+      "options": ["Observer", "Strategy", "Command", "Template Method"],
+      "answer": 1,
+      "explanation": "Strategy pattern encapsulates each sorting algorithm (by name, by date, by price) as a separate class implementing a common interface. The sorting function accepts a strategy object and delegates comparison to it. The strategy can be swapped at runtime without changing the sorting code."
+    }
+  ]
+  </script>
+</article>

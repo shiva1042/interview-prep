@@ -1,0 +1,467 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>String Algorithms</h1>
+  <p>String algorithms are a staple in coding interviews. This article covers pattern matching algorithms (KMP, Rabin-Karp), palindromic substring problems, string hashing, and common interview problems with full implementations.</p>
+
+  <h2>Algorithm Comparison</h2>
+  <table>
+    <tr><th>Algorithm</th><th>Purpose</th><th>Time</th><th>Space</th></tr>
+    <tr><td>Brute Force</td><td>Pattern matching</td><td>O(nm)</td><td>O(1)</td></tr>
+    <tr><td>KMP</td><td>Pattern matching</td><td>O(n + m)</td><td>O(m)</td></tr>
+    <tr><td>Rabin-Karp</td><td>Pattern matching</td><td>O(n + m) avg</td><td>O(1)</td></tr>
+    <tr><td>Manacher's</td><td>All palindromes</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Z-Algorithm</td><td>Pattern matching</td><td>O(n + m)</td><td>O(n + m)</td></tr>
+  </table>
+
+  <h2>1. KMP (Knuth-Morris-Pratt) Algorithm</h2>
+  <p>KMP avoids redundant comparisons by precomputing a failure function (also called the prefix table or LPS array) that tells us the longest proper prefix which is also a suffix.</p>
+
+  <div class="example"><strong>Key Idea:</strong> When a mismatch occurs at position j in the pattern, we don't restart from the beginning. Instead, we use the LPS array to know the longest prefix of the pattern that is also a suffix of the matched portion, and continue from there.</div>
+
+  <h3>JavaScript</h3>
+  <pre><code>function buildLPS(pattern) {
+  const lps = Array(pattern.length).fill(0);
+  let len = 0;
+  let i = 1;
+
+  while (i &lt; pattern.length) {
+    if (pattern[i] === pattern[len]) {
+      len++;
+      lps[i] = len;
+      i++;
+    } else {
+      if (len !== 0) {
+        len = lps[len - 1]; // Don't increment i
+      } else {
+        lps[i] = 0;
+        i++;
+      }
+    }
+  }
+  return lps;
+}
+
+function kmpSearch(text, pattern) {
+  const lps = buildLPS(pattern);
+  const results = [];
+  let i = 0; // index for text
+  let j = 0; // index for pattern
+
+  while (i &lt; text.length) {
+    if (text[i] === pattern[j]) {
+      i++;
+      j++;
+    }
+
+    if (j === pattern.length) {
+      results.push(i - j); // Match found
+      j = lps[j - 1];
+    } else if (i &lt; text.length &amp;&amp; text[i] !== pattern[j]) {
+      if (j !== 0) {
+        j = lps[j - 1];
+      } else {
+        i++;
+      }
+    }
+  }
+  return results;
+}
+
+console.log(kmpSearch("AABAACAADAABAABA", "AABA"));
+// Output: [0, 9, 12]</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def build_lps(pattern):
+    lps = [0] * len(pattern)
+    length = 0
+    i = 1
+
+    while i &lt; len(pattern):
+        if pattern[i] == pattern[length]:
+            length += 1
+            lps[i] = length
+            i += 1
+        else:
+            if length != 0:
+                length = lps[length - 1]
+            else:
+                lps[i] = 0
+                i += 1
+    return lps
+
+def kmp_search(text, pattern):
+    lps = build_lps(pattern)
+    results = []
+    i = j = 0
+
+    while i &lt; len(text):
+        if text[i] == pattern[j]:
+            i += 1
+            j += 1
+
+        if j == len(pattern):
+            results.append(i - j)
+            j = lps[j - 1]
+        elif i &lt; len(text) and text[i] != pattern[j]:
+            if j != 0:
+                j = lps[j - 1]
+            else:
+                i += 1
+    return results
+
+print(kmp_search("AABAACAADAABAABA", "AABA"))
+# Output: [0, 9, 12]</code></pre>
+
+  <div class="tip"><strong>LPS Array Walkthrough:</strong> For pattern "AABAAB":
+    <br>A: lps[0] = 0 (by definition)
+    <br>AA: lps[1] = 1 (prefix "A" = suffix "A")
+    <br>AAB: lps[2] = 0 (no match)
+    <br>AABA: lps[3] = 1 ("A" = "A")
+    <br>AABAA: lps[4] = 2 ("AA" = "AA")
+    <br>AABAAB: lps[5] = 3 ("AAB" = "AAB")
+  </div>
+
+  <h2>2. Rabin-Karp Algorithm</h2>
+  <p>Uses rolling hash to find pattern matches. Instead of comparing character-by-character, it compares hash values first, and only does full comparison on hash matches.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function rabinKarp(text, pattern) {
+  const BASE = 256;
+  const MOD = 101; // A prime number
+  const n = text.length;
+  const m = pattern.length;
+  const results = [];
+
+  if (m &gt; n) return results;
+
+  // Compute hash of pattern and first window
+  let patternHash = 0;
+  let textHash = 0;
+  let h = 1; // BASE^(m-1) % MOD
+
+  for (let i = 0; i &lt; m - 1; i++) {
+    h = (h * BASE) % MOD;
+  }
+
+  for (let i = 0; i &lt; m; i++) {
+    patternHash = (BASE * patternHash + pattern.charCodeAt(i)) % MOD;
+    textHash = (BASE * textHash + text.charCodeAt(i)) % MOD;
+  }
+
+  // Slide the window
+  for (let i = 0; i &lt;= n - m; i++) {
+    if (patternHash === textHash) {
+      // Verify character by character (avoid spurious hits)
+      if (text.substring(i, i + m) === pattern) {
+        results.push(i);
+      }
+    }
+
+    // Compute hash for next window
+    if (i &lt; n - m) {
+      textHash = (BASE * (textHash - text.charCodeAt(i) * h) + text.charCodeAt(i + m)) % MOD;
+      if (textHash &lt; 0) textHash += MOD;
+    }
+  }
+  return results;
+}
+
+console.log(rabinKarp("AABAACAADAABAABA", "AABA"));
+// Output: [0, 9, 12]</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def rabin_karp(text, pattern):
+    BASE = 256
+    MOD = 101
+    n, m = len(text), len(pattern)
+    results = []
+
+    if m &gt; n:
+        return results
+
+    h = pow(BASE, m - 1, MOD)
+    pattern_hash = 0
+    text_hash = 0
+
+    for i in range(m):
+        pattern_hash = (BASE * pattern_hash + ord(pattern[i])) % MOD
+        text_hash = (BASE * text_hash + ord(text[i])) % MOD
+
+    for i in range(n - m + 1):
+        if pattern_hash == text_hash:
+            if text[i:i + m] == pattern:
+                results.append(i)
+
+        if i &lt; n - m:
+            text_hash = (BASE * (text_hash - ord(text[i]) * h) + ord(text[i + m])) % MOD
+            if text_hash &lt; 0:
+                text_hash += MOD
+
+    return results
+
+print(rabin_karp("AABAACAADAABAABA", "AABA"))
+# Output: [0, 9, 12]</code></pre>
+
+  <div class="warning"><strong>Spurious Hits:</strong> Rabin-Karp can have hash collisions (different strings with same hash). Always verify matches character-by-character. The average case is O(n + m), but worst case is O(nm) if all hashes collide.</div>
+
+  <h2>3. Longest Palindromic Substring</h2>
+  <p>A very common interview problem. We cover the expand-around-center approach (O(n^2)) which is the most practical for interviews.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function longestPalindrome(s) {
+  if (s.length &lt; 2) return s;
+
+  let start = 0, maxLen = 1;
+
+  function expandAroundCenter(left, right) {
+    while (left &gt;= 0 &amp;&amp; right &lt; s.length &amp;&amp; s[left] === s[right]) {
+      if (right - left + 1 &gt; maxLen) {
+        start = left;
+        maxLen = right - left + 1;
+      }
+      left--;
+      right++;
+    }
+  }
+
+  for (let i = 0; i &lt; s.length; i++) {
+    expandAroundCenter(i, i);     // Odd-length palindromes
+    expandAroundCenter(i, i + 1); // Even-length palindromes
+  }
+
+  return s.substring(start, start + maxLen);
+}
+
+console.log(longestPalindrome("babad"));  // Output: "bab" or "aba"
+console.log(longestPalindrome("cbbd"));   // Output: "bb"
+console.log(longestPalindrome("racecar")); // Output: "racecar"</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def longest_palindrome(s):
+    if len(s) &lt; 2:
+        return s
+
+    start, max_len = 0, 1
+
+    def expand(left, right):
+        nonlocal start, max_len
+        while left &gt;= 0 and right &lt; len(s) and s[left] == s[right]:
+            if right - left + 1 &gt; max_len:
+                start = left
+                max_len = right - left + 1
+            left -= 1
+            right += 1
+
+    for i in range(len(s)):
+        expand(i, i)      # Odd-length
+        expand(i, i + 1)  # Even-length
+
+    return s[start:start + max_len]
+
+print(longest_palindrome("babad"))    # "bab" or "aba"
+print(longest_palindrome("cbbd"))     # "bb"
+print(longest_palindrome("racecar"))  # "racecar"</code></pre>
+
+  <h2>4. String Hashing</h2>
+  <p>String hashing converts a string to a numeric value, enabling O(1) string comparisons (with small collision probability). Useful for substring comparisons and deduplication.</p>
+
+  <h3>Python</h3>
+  <pre><code>def string_hash(s, base=31, mod=10**9 + 7):
+    """Compute polynomial hash of string."""
+    h = 0
+    for char in s:
+        h = (h * base + ord(char) - ord('a') + 1) % mod
+    return h
+
+def precompute_hashes(s, base=31, mod=10**9 + 7):
+    """Precompute prefix hashes and powers for O(1) substring hashing."""
+    n = len(s)
+    prefix_hash = [0] * (n + 1)
+    power = [1] * (n + 1)
+
+    for i in range(n):
+        prefix_hash[i + 1] = (prefix_hash[i] * base + ord(s[i]) - ord('a') + 1) % mod
+        power[i + 1] = (power[i] * base) % mod
+
+    def get_hash(l, r):
+        """Get hash of substring s[l:r+1] in O(1)."""
+        return (prefix_hash[r + 1] - prefix_hash[l] * power[r - l + 1]) % mod
+
+    return get_hash
+
+# Example: Check if two substrings are equal in O(1)
+s = "abcabcabc"
+get_hash = precompute_hashes(s)
+print(get_hash(0, 2) == get_hash(3, 5))  # True: "abc" == "abc"
+print(get_hash(0, 2) == get_hash(1, 3))  # False: "abc" != "bca"</code></pre>
+
+  <h2>5. Common Interview Problems</h2>
+
+  <h3>Check if Two Strings Are Anagrams</h3>
+
+  <h3>JavaScript</h3>
+  <pre><code>function isAnagram(s, t) {
+  if (s.length !== t.length) return false;
+  const count = {};
+  for (const c of s) count[c] = (count[c] || 0) + 1;
+  for (const c of t) {
+    if (!count[c]) return false;
+    count[c]--;
+  }
+  return true;
+}
+
+console.log(isAnagram("anagram", "nagaram")); // true
+console.log(isAnagram("rat", "car"));          // false</code></pre>
+
+  <h3>Find All Anagrams in a String (Sliding Window)</h3>
+
+  <h3>JavaScript</h3>
+  <pre><code>function findAnagrams(s, p) {
+  const result = [];
+  if (s.length &lt; p.length) return result;
+
+  const pCount = Array(26).fill(0);
+  const sCount = Array(26).fill(0);
+  const a = 'a'.charCodeAt(0);
+
+  for (const c of p) pCount[c.charCodeAt(0) - a]++;
+
+  for (let i = 0; i &lt; s.length; i++) {
+    sCount[s.charCodeAt(i) - a]++;
+    if (i &gt;= p.length) sCount[s.charCodeAt(i - p.length) - a]--;
+
+    if (i &gt;= p.length - 1) {
+      if (pCount.every((val, idx) =&gt; val === sCount[idx])) {
+        result.push(i - p.length + 1);
+      }
+    }
+  }
+  return result;
+}
+
+console.log(findAnagrams("cbaebabacd", "abc")); // Output: [0, 6]</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>from collections import Counter
+
+def find_anagrams(s, p):
+    result = []
+    if len(s) &lt; len(p):
+        return result
+
+    p_count = Counter(p)
+    window = Counter(s[:len(p)])
+
+    if window == p_count:
+        result.append(0)
+
+    for i in range(len(p), len(s)):
+        window[s[i]] += 1
+        left_char = s[i - len(p)]
+        window[left_char] -= 1
+        if window[left_char] == 0:
+            del window[left_char]
+
+        if window == p_count:
+            result.append(i - len(p) + 1)
+
+    return result
+
+print(find_anagrams("cbaebabacd", "abc"))  # Output: [0, 6]</code></pre>
+
+  <h3>Longest Substring Without Repeating Characters</h3>
+
+  <h3>JavaScript</h3>
+  <pre><code>function lengthOfLongestSubstring(s) {
+  const lastSeen = {};
+  let maxLen = 0;
+  let start = 0;
+
+  for (let i = 0; i &lt; s.length; i++) {
+    if (lastSeen[s[i]] !== undefined &amp;&amp; lastSeen[s[i]] &gt;= start) {
+      start = lastSeen[s[i]] + 1;
+    }
+    lastSeen[s[i]] = i;
+    maxLen = Math.max(maxLen, i - start + 1);
+  }
+  return maxLen;
+}
+
+console.log(lengthOfLongestSubstring("abcabcbb")); // Output: 3 ("abc")
+console.log(lengthOfLongestSubstring("bbbbb"));    // Output: 1 ("b")
+console.log(lengthOfLongestSubstring("pwwkew"));   // Output: 3 ("wke")</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def length_of_longest_substring(s):
+    last_seen = {}
+    max_len = 0
+    start = 0
+
+    for i, char in enumerate(s):
+        if char in last_seen and last_seen[char] &gt;= start:
+            start = last_seen[char] + 1
+        last_seen[char] = i
+        max_len = max(max_len, i - start + 1)
+
+    return max_len
+
+print(length_of_longest_substring("abcabcbb"))  # 3
+print(length_of_longest_substring("bbbbb"))      # 1
+print(length_of_longest_substring("pwwkew"))     # 3</code></pre>
+
+  <div class="tip"><strong>Interview Tip:</strong> Many string problems use the sliding window technique. The pattern is: expand the window by moving the right pointer, and shrink it by moving the left pointer when a constraint is violated.</div>
+
+  <script class="quiz-data" type="application/json">[
+    {
+      "question": "What is the time complexity of the KMP algorithm?",
+      "options": ["O(nm)", "O(n + m)", "O(n log m)", "O(n^2)"],
+      "answer": 1,
+      "explanation": "KMP runs in O(n + m) where n is the text length and m is the pattern length. O(m) for building the LPS array and O(n) for the search."
+    },
+    {
+      "question": "What is the purpose of the LPS array in KMP?",
+      "options": ["To store the longest palindromic substring", "To store the longest proper prefix that is also a suffix", "To store character frequencies", "To store hash values"],
+      "answer": 1,
+      "explanation": "The LPS (Longest Proper Prefix which is also Suffix) array tells us how far back we can skip in the pattern after a mismatch, avoiding redundant comparisons."
+    },
+    {
+      "question": "What is the worst-case time complexity of Rabin-Karp?",
+      "options": ["O(n + m)", "O(nm)", "O(n log n)", "O(n^2)"],
+      "answer": 1,
+      "explanation": "In the worst case, every hash comparison results in a spurious hit (collision), requiring a full string comparison each time, giving O(nm)."
+    },
+    {
+      "question": "What is the time complexity of the expand-around-center approach for longest palindromic substring?",
+      "options": ["O(n)", "O(n log n)", "O(n^2)", "O(n^3)"],
+      "answer": 2,
+      "explanation": "There are O(n) centers (each character and each gap between characters), and expanding from each center takes O(n) in the worst case, giving O(n^2) total."
+    },
+    {
+      "question": "In the sliding window approach for 'longest substring without repeating characters', what determines when to shrink the window?",
+      "options": ["When the window exceeds a fixed size", "When a duplicate character is found in the current window", "When the hash value exceeds a threshold", "When the window is empty"],
+      "answer": 1,
+      "explanation": "The window shrinks (left pointer moves) when a character is found that already exists in the current window, maintaining the invariant that all characters in the window are unique."
+    },
+    {
+      "question": "Why does Rabin-Karp use modular arithmetic for hashing?",
+      "options": ["To make the hash more accurate", "To prevent integer overflow and keep hash values manageable", "To ensure no collisions", "To speed up string comparison"],
+      "answer": 1,
+      "explanation": "Without modular arithmetic, hash values would grow exponentially large. The modulus keeps values within a fixed range, preventing overflow at the cost of possible collisions."
+    }
+  ]</script>
+</article>

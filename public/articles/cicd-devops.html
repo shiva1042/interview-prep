@@ -1,0 +1,508 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>CI/CD and DevOps Fundamentals</h1>
+  <p>DevOps bridges the gap between development and operations, enabling faster, more reliable software delivery. CI/CD is the backbone of DevOps practices. This guide covers everything you need to discuss these topics confidently in interviews.</p>
+
+  <h2>1. DevOps Culture &amp; Principles</h2>
+  <p>DevOps is not a tool or a job title - it's a culture and set of practices that aim to unify software development (Dev) and IT operations (Ops).</p>
+
+  <h3>Key DevOps Principles</h3>
+  <ul>
+    <li><strong>Automation:</strong> Automate everything - builds, tests, deployments, infrastructure</li>
+    <li><strong>Continuous Improvement:</strong> Measure, learn, iterate on processes</li>
+    <li><strong>Collaboration:</strong> Break down silos between teams</li>
+    <li><strong>Shared Responsibility:</strong> "You build it, you run it"</li>
+    <li><strong>Infrastructure as Code:</strong> Treat infrastructure with the same rigor as application code</li>
+    <li><strong>Monitoring &amp; Feedback:</strong> Observe production, feed insights back to development</li>
+  </ul>
+
+  <h3>The DevOps Infinity Loop</h3>
+  <pre>
+       Plan --> Code --> Build --> Test
+        ^                            |
+        |                            v
+     Monitor                     Release
+        ^                            |
+        |                            v
+      Operate <-- Deploy <-- Deliver
+  </pre>
+
+  <h2>2. Continuous Integration (CI)</h2>
+  <p>CI is the practice of frequently merging code changes into a shared repository, with automated builds and tests running on every change.</p>
+
+  <h3>CI Workflow</h3>
+  <pre>
+  Developer pushes code
+       |
+       v
+  CI Server triggered (webhook)
+       |
+       v
+  Fetch latest code
+       |
+       v
+  Install dependencies
+       |
+       v
+  Run linters / static analysis
+       |
+       v
+  Compile / build
+       |
+       v
+  Run unit tests
+       |
+       v
+  Run integration tests
+       |
+       v
+  Generate artifacts (build output, test reports, coverage)
+       |
+       v
+  Report status (pass/fail) back to PR/commit
+  </pre>
+
+  <h3>CI Best Practices</h3>
+  <ul>
+    <li>Commit and push frequently (at least daily)</li>
+    <li>Fix broken builds immediately (top priority)</li>
+    <li>Keep the build fast (under 10 minutes ideally)</li>
+    <li>Run tests in parallel when possible</li>
+    <li>Make builds self-testing (automated, no manual steps)</li>
+    <li>Everyone can see build status and results</li>
+  </ul>
+
+  <h2>3. Continuous Delivery vs Continuous Deployment</h2>
+  <table>
+    <tr><th>Aspect</th><th>Continuous Delivery</th><th>Continuous Deployment</th></tr>
+    <tr><td>Definition</td><td>Every change is automatically built, tested, and ready to deploy</td><td>Every change that passes all tests is automatically deployed to production</td></tr>
+    <tr><td>Manual Step</td><td>Deployment requires manual approval</td><td>No manual approval - fully automated</td></tr>
+    <tr><td>Risk</td><td>Lower risk - human gatekeeper</td><td>Requires very mature testing and monitoring</td></tr>
+    <tr><td>Speed</td><td>Deploy on demand (could be daily/weekly)</td><td>Deploy multiple times per day</td></tr>
+    <tr><td>Adoption</td><td>More common, easier to adopt</td><td>Netflix, Amazon, Facebook-level maturity</td></tr>
+  </table>
+
+  <pre>
+  Continuous Integration:
+  Code --> Build --> Unit Tests --> Integration Tests
+                                                 |
+  Continuous Delivery:                           v
+  ... --> Staging Deploy --> Acceptance Tests --> [Manual Approval] --> Production
+                                                                          ^
+  Continuous Deployment:                                                  |
+  ... --> Staging Deploy --> Acceptance Tests --> Production (automatic) --+
+  </pre>
+
+  <h2>4. Build Pipelines</h2>
+
+  <h3>GitHub Actions Example</h3>
+  <pre>
+# .github/workflows/ci.yml
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18, 20]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Run tests
+        run: npm test -- --coverage
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v3
+
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to production
+        run: ./deploy.sh
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+  </pre>
+
+  <h3>Jenkins Pipeline Example</h3>
+  <pre>
+// Jenkinsfile (Declarative Pipeline)
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/org/repo.git'
+            }
+        }
+        stage('Build') {
+            steps {
+                sh 'npm ci'
+                sh 'npm run build'
+            }
+        }
+        stage('Test') {
+            parallel {
+                stage('Unit Tests') {
+                    steps { sh 'npm run test:unit' }
+                }
+                stage('Integration Tests') {
+                    steps { sh 'npm run test:integration' }
+                }
+            }
+        }
+        stage('Deploy to Staging') {
+            steps { sh './deploy-staging.sh' }
+        }
+        stage('Deploy to Production') {
+            input { message "Deploy to production?" }
+            steps { sh './deploy-prod.sh' }
+        }
+    }
+    post {
+        failure {
+            slackSend channel: '#alerts', message: "Build failed!"
+        }
+    }
+}
+  </pre>
+
+  <h3>CI/CD Tool Comparison</h3>
+  <table>
+    <tr><th>Tool</th><th>Type</th><th>Key Features</th><th>Best For</th></tr>
+    <tr><td>GitHub Actions</td><td>Cloud-hosted</td><td>Deep GitHub integration, marketplace, matrix builds</td><td>GitHub-based projects</td></tr>
+    <tr><td>Jenkins</td><td>Self-hosted</td><td>Highly customizable, 1800+ plugins, Groovy pipelines</td><td>Enterprise, complex pipelines</td></tr>
+    <tr><td>GitLab CI</td><td>Both</td><td>Built into GitLab, Auto DevOps, container registry</td><td>GitLab users</td></tr>
+    <tr><td>CircleCI</td><td>Cloud-hosted</td><td>Docker-first, parallelism, orbs (reusable config)</td><td>Fast builds, Docker workflows</td></tr>
+    <tr><td>Travis CI</td><td>Cloud-hosted</td><td>Simple YAML config, open-source friendly</td><td>Open-source projects</td></tr>
+  </table>
+
+  <h2>5. Docker Fundamentals</h2>
+
+  <h3>Key Concepts</h3>
+  <table>
+    <tr><th>Concept</th><th>Description</th></tr>
+    <tr><td><strong>Image</strong></td><td>A read-only template with instructions for creating a container. Built from a Dockerfile. Layered filesystem.</td></tr>
+    <tr><td><strong>Container</strong></td><td>A running instance of an image. Lightweight, isolated, shares the host OS kernel.</td></tr>
+    <tr><td><strong>Dockerfile</strong></td><td>A text file with instructions to build an image (<code>FROM</code>, <code>RUN</code>, <code>COPY</code>, <code>CMD</code>).</td></tr>
+    <tr><td><strong>Registry</strong></td><td>A storage and distribution system for images (Docker Hub, AWS ECR, GitHub Container Registry).</td></tr>
+    <tr><td><strong>Volume</strong></td><td>Persistent data storage that survives container restarts and removal.</td></tr>
+    <tr><td><strong>Network</strong></td><td>Virtual networks for container-to-container communication.</td></tr>
+  </table>
+
+  <h3>Dockerfile Example</h3>
+  <pre>
+# Multi-stage build for a Node.js application
+# Stage 1: Build
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Stage 2: Production image
+FROM node:20-alpine
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY package*.json ./
+
+EXPOSE 3000
+USER node
+CMD ["node", "dist/server.js"]
+  </pre>
+
+  <div class="tip">
+    <strong>Multi-stage builds</strong> keep your production image small by separating the build environment from the runtime environment. The final image only contains what's needed to run the application, not build tools, source code, or dev dependencies.
+  </div>
+
+  <h3>Docker vs Virtual Machines</h3>
+  <pre>
+  Virtual Machine:                    Docker Container:
+  +------------------+               +------------------+
+  |    App A         |               |    App A         |
+  |  Bins/Libs       |               |  Bins/Libs       |
+  |  Guest OS        |               +------------------+
+  +------------------+               |    App B         |
+  |    App B         |               |  Bins/Libs       |
+  |  Bins/Libs       |               +------------------+
+  |  Guest OS        |               |  Container Engine|
+  +------------------+               |  (Docker)        |
+  |    Hypervisor    |               +------------------+
+  +------------------+               |    Host OS       |
+  |    Host OS       |               +------------------+
+  +------------------+               |    Hardware      |
+  |    Hardware      |               +------------------+
+  +------------------+
+
+  VMs: Full OS per app (~GB), minutes to start
+  Containers: Shared OS kernel (~MB), seconds to start
+  </pre>
+
+  <h2>6. Kubernetes Overview</h2>
+  <p>Kubernetes (K8s) orchestrates containerized applications across clusters of machines.</p>
+
+  <h3>Core Kubernetes Concepts</h3>
+  <table>
+    <tr><th>Concept</th><th>Description</th></tr>
+    <tr><td><strong>Pod</strong></td><td>Smallest deployable unit. One or more containers sharing network/storage.</td></tr>
+    <tr><td><strong>Deployment</strong></td><td>Manages Pod replicas, rolling updates, rollbacks.</td></tr>
+    <tr><td><strong>Service</strong></td><td>Stable network endpoint for accessing a set of Pods (ClusterIP, NodePort, LoadBalancer).</td></tr>
+    <tr><td><strong>Namespace</strong></td><td>Virtual cluster for resource isolation (e.g., dev, staging, prod).</td></tr>
+    <tr><td><strong>ConfigMap / Secret</strong></td><td>Externalized configuration and sensitive data.</td></tr>
+    <tr><td><strong>Ingress</strong></td><td>HTTP routing rules (host/path-based) from external traffic to Services.</td></tr>
+    <tr><td><strong>Node</strong></td><td>A worker machine (VM or physical) that runs Pods.</td></tr>
+  </table>
+
+  <h2>7. Infrastructure as Code (IaC)</h2>
+  <p>Manage infrastructure using declarative configuration files rather than manual processes.</p>
+
+  <h3>Terraform Example</h3>
+  <pre>
+# main.tf - Provision an AWS EC2 instance
+provider "aws" {
+  region = "us-east-1"
+}
+
+resource "aws_instance" "web_server" {
+  ami           = "ami-0c55b159cbfafe1f0"
+  instance_type = "t3.micro"
+
+  tags = {
+    Name        = "web-server"
+    Environment = "production"
+  }
+
+  user_data = &lt;&lt;-EOF
+    #!/bin/bash
+    apt-get update
+    apt-get install -y nginx
+    systemctl start nginx
+  EOF
+}
+
+resource "aws_security_group" "web_sg" {
+  name = "web-server-sg"
+
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# Terraform workflow:
+# terraform init     - Initialize providers
+# terraform plan     - Preview changes
+# terraform apply    - Apply changes
+# terraform destroy  - Tear down infrastructure
+  </pre>
+
+  <h3>IaC Tool Comparison</h3>
+  <table>
+    <tr><th>Tool</th><th>Approach</th><th>Language</th><th>Cloud Support</th></tr>
+    <tr><td>Terraform</td><td>Declarative</td><td>HCL</td><td>Multi-cloud (AWS, GCP, Azure, etc.)</td></tr>
+    <tr><td>AWS CloudFormation</td><td>Declarative</td><td>JSON/YAML</td><td>AWS only</td></tr>
+    <tr><td>Pulumi</td><td>Imperative</td><td>TypeScript, Python, Go, etc.</td><td>Multi-cloud</td></tr>
+    <tr><td>Ansible</td><td>Procedural/Declarative</td><td>YAML</td><td>Multi-cloud + config management</td></tr>
+  </table>
+
+  <h2>8. Deployment Strategies</h2>
+
+  <h3>Blue-Green Deployment</h3>
+  <pre>
+  Load Balancer
+       |
+       +---> Blue (v1.0) <--- Currently serving traffic
+       |
+       +---> Green (v2.0) <--- New version deployed, tested
+
+  Cutover: Switch load balancer to Green
+  Rollback: Switch back to Blue (instant)
+  </pre>
+  <p><strong>Pros:</strong> Zero downtime, instant rollback. <strong>Cons:</strong> Requires double the infrastructure.</p>
+
+  <h3>Canary Deployment</h3>
+  <pre>
+  Load Balancer
+       |
+       +---> v1.0 (95% of traffic)
+       |
+       +---> v2.0 (5% of traffic) <--- Canary
+
+  Gradually increase traffic to v2.0:
+  5% --> 10% --> 25% --> 50% --> 100%
+
+  Monitor error rates, latency, metrics at each stage.
+  Roll back if anomalies detected.
+  </pre>
+  <p><strong>Pros:</strong> Gradual risk, real-world testing with limited blast radius. <strong>Cons:</strong> More complex routing, longer deployment process.</p>
+
+  <h3>Rolling Deployment</h3>
+  <pre>
+  Instance 1: v1.0 --> v2.0  (update)
+  Instance 2: v1.0           (still serving)
+  Instance 3: v1.0           (still serving)
+
+  Instance 1: v2.0           (updated)
+  Instance 2: v1.0 --> v2.0  (update)
+  Instance 3: v1.0           (still serving)
+
+  Instance 1: v2.0           (updated)
+  Instance 2: v2.0           (updated)
+  Instance 3: v1.0 --> v2.0  (update)
+  </pre>
+
+  <h3>Feature Flags</h3>
+  <pre>
+// Feature flag in code
+if (featureFlags.isEnabled('new-checkout-flow', user)) {
+  return renderNewCheckout();
+} else {
+  return renderOldCheckout();
+}
+
+// Benefits:
+// - Deploy code without exposing features
+// - Gradual rollout by user segment
+// - A/B testing
+// - Kill switch for problematic features
+// - Decouple deployment from release
+  </pre>
+
+  <h2>9. Monitoring &amp; Logging</h2>
+
+  <h3>The Three Pillars of Observability</h3>
+  <table>
+    <tr><th>Pillar</th><th>Purpose</th><th>Tools</th></tr>
+    <tr><td><strong>Metrics</strong></td><td>Numerical measurements over time (CPU, memory, request rate, error rate, latency)</td><td>Prometheus, Grafana, Datadog, CloudWatch</td></tr>
+    <tr><td><strong>Logs</strong></td><td>Discrete events with context (errors, requests, audit trails)</td><td>ELK Stack (Elasticsearch, Logstash, Kibana), Splunk, Loki</td></tr>
+    <tr><td><strong>Traces</strong></td><td>End-to-end request flow across services</td><td>Jaeger, Zipkin, AWS X-Ray, OpenTelemetry</td></tr>
+  </table>
+
+  <h3>Key Metrics to Monitor</h3>
+  <ul>
+    <li><strong>RED Method (for services):</strong> Rate (requests/sec), Errors (error rate), Duration (latency)</li>
+    <li><strong>USE Method (for resources):</strong> Utilization, Saturation, Errors</li>
+    <li><strong>Four Golden Signals (Google SRE):</strong> Latency, Traffic, Errors, Saturation</li>
+  </ul>
+
+  <div class="tip">
+    <strong>SLA/SLO/SLI Explained:</strong><br>
+    <strong>SLI</strong> (Service Level Indicator): A metric (e.g., 99.5% of requests under 200ms)<br>
+    <strong>SLO</strong> (Service Level Objective): A target for an SLI (e.g., "99.9% availability per month")<br>
+    <strong>SLA</strong> (Service Level Agreement): A contract with consequences if SLO is missed
+  </div>
+
+  <h2>10. Common Interview Questions</h2>
+
+  <div class="example">
+    <strong>Q: How would you set up a CI/CD pipeline for a new project?</strong><br>
+    Start with CI: automated builds and tests on every push/PR. Use GitHub Actions or similar. Add linting, unit tests, integration tests. Then CD: deploy to staging automatically, require manual approval for production. Add monitoring and alerting. Iterate: add performance tests, security scanning (SAST/DAST), dependency vulnerability checks.
+  </div>
+
+  <div class="example">
+    <strong>Q: When would you choose canary over blue-green deployment?</strong><br>
+    Use canary when you want to test with real production traffic gradually and catch issues early with limited blast radius. Use blue-green when you need instant cutover and rollback, or when your changes affect all users equally (like infrastructure changes). Canary is better for user-facing feature changes; blue-green is simpler but requires double infrastructure.
+  </div>
+
+  <div class="example">
+    <strong>Q: What is the difference between Docker and Kubernetes?</strong><br>
+    Docker is a container runtime - it packages and runs individual containers. Kubernetes is a container orchestrator - it manages clusters of containers across multiple machines, handling scaling, load balancing, rolling updates, self-healing, and service discovery. You typically use Docker to build container images and Kubernetes to run them at scale.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "CI/CD and DevOps Quiz",
+    "questions": [
+      {
+        "question": "What is the key difference between Continuous Delivery and Continuous Deployment?",
+        "options": ["Continuous Delivery is faster", "Continuous Deployment requires manual approval; Continuous Delivery does not", "Continuous Delivery requires manual approval for production; Continuous Deployment is fully automated", "There is no difference"],
+        "answer": 2,
+        "explanation": "Continuous Delivery ensures every change is deployable but requires a manual approval step before production. Continuous Deployment automatically deploys every change that passes all tests to production with no human intervention."
+      },
+      {
+        "question": "In a Dockerfile, what is the benefit of multi-stage builds?",
+        "options": ["They run faster", "They support multiple operating systems", "They produce smaller production images by separating build and runtime environments", "They allow parallel container execution"],
+        "answer": 2,
+        "explanation": "Multi-stage builds use one stage for building (with all build tools and source code) and a separate stage for the final image (with only runtime dependencies and built artifacts), resulting in significantly smaller and more secure production images."
+      },
+      {
+        "question": "Which deployment strategy involves running two identical production environments?",
+        "options": ["Rolling deployment", "Canary deployment", "Blue-green deployment", "Feature flag deployment"],
+        "answer": 2,
+        "explanation": "Blue-green deployment maintains two identical environments: Blue (current production) and Green (new version). Traffic is switched from Blue to Green once testing is complete, allowing instant rollback by switching back."
+      },
+      {
+        "question": "What are the 'Four Golden Signals' from Google's SRE practices?",
+        "options": ["CPU, Memory, Disk, Network", "Latency, Traffic, Errors, Saturation", "Availability, Reliability, Scalability, Performance", "Rate, Errors, Duration, Utilization"],
+        "answer": 1,
+        "explanation": "The Four Golden Signals are Latency (how long requests take), Traffic (how much demand), Errors (rate of failed requests), and Saturation (how full your service is). These are the most important metrics to monitor for any service."
+      },
+      {
+        "question": "What does Terraform's 'terraform plan' command do?",
+        "options": ["Deploys infrastructure changes immediately", "Shows a preview of what changes will be made without applying them", "Initializes the Terraform working directory", "Destroys all managed infrastructure"],
+        "answer": 1,
+        "explanation": "terraform plan creates an execution plan showing what Terraform will do when you run 'apply' - which resources will be created, modified, or destroyed. It's a dry run that lets you verify changes before applying them."
+      },
+      {
+        "question": "In Kubernetes, what is a Pod?",
+        "options": ["A virtual machine", "A Docker image", "The smallest deployable unit, containing one or more containers", "A cluster of nodes"],
+        "answer": 2,
+        "explanation": "A Pod is the smallest deployable unit in Kubernetes. It represents one or more containers that share the same network namespace (same IP address) and storage volumes. Most commonly, a Pod runs a single container."
+      }
+    ]
+  }
+  </script>
+</article>

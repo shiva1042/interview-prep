@@ -1,0 +1,346 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Caching Strategies</h1>
+
+  <p>Caching stores copies of frequently accessed data in a faster storage layer (typically memory) to reduce latency, database load, and overall system cost. Choosing the right caching strategy is a critical system design decision.</p>
+
+  <h2>Cache Layers in a System</h2>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  Client["Client"] --> Browser["Browser Cache<br/>(L1)"]
+  Browser --> CDN["CDN Cache<br/>(L2)"]
+  CDN --> LB["Load Balancer"]
+  LB --> AppCache["Application Cache<br/>(L3 - Redis/Memcached)"]
+  AppCache --> DB["Database<br/>(has internal query cache)"]
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Cache Layer</th><th>Location</th><th>Latency</th><th>Managed By</th></tr>
+    <tr><td><strong>Browser Cache</strong></td><td>Client device</td><td>~0ms</td><td>HTTP cache headers (Cache-Control, ETag)</td></tr>
+    <tr><td><strong>CDN Cache</strong></td><td>Edge servers worldwide</td><td>~5-50ms</td><td>CDN provider (CloudFront, Cloudflare)</td></tr>
+    <tr><td><strong>Application Cache</strong></td><td>In-memory store (same data center)</td><td>~1-5ms</td><td>Application code + Redis/Memcached</td></tr>
+    <tr><td><strong>Database Cache</strong></td><td>DB internal buffer pool</td><td>~1ms (memory) to ~10ms (disk)</td><td>Database engine (auto-managed)</td></tr>
+  </table>
+
+  <h2>Cache-Aside (Lazy Loading)</h2>
+
+  <p>The most common caching pattern. The application manages the cache explicitly.</p>
+
+  <div class="mermaid">
+    <pre>
+sequenceDiagram
+    participant App as Application
+    participant Cache as Cache (Redis)
+    participant DB as Database
+
+    App->>Cache: 1. GET user:123
+    Cache-->>App: 2a. Cache HIT → return data
+    Cache-->>App: 2b. Cache MISS → null
+    App->>DB: 3. SELECT * FROM users WHERE id=123
+    DB-->>App: 4. Return user data
+    App->>Cache: 5. SET user:123 (with TTL)
+    App-->>App: 6. Return data to caller
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Pros</th><th>Cons</th></tr>
+    <tr><td>Only requested data is cached (no wasted memory)</td><td>Cache miss penalty: 3 trips (cache + DB + cache write)</td></tr>
+    <tr><td>Cache failure doesn't break the system (fallback to DB)</td><td>Stale data: DB can be updated without updating cache</td></tr>
+    <tr><td>Simple to implement</td><td>Cold start: empty cache means all requests hit DB initially</td></tr>
+  </table>
+
+  <pre>
+# Python: Cache-aside pattern
+def get_user(user_id):
+    # Step 1: Try cache first
+    cached = redis.get(f"user:{user_id}")
+    if cached:
+        return json.loads(cached)  # Cache HIT
+
+    # Step 2: Cache MISS - query database
+    user = db.query("SELECT * FROM users WHERE id = %s", user_id)
+
+    # Step 3: Populate cache with TTL
+    redis.setex(f"user:{user_id}", 3600, json.dumps(user))  # 1 hour TTL
+
+    return user
+  </pre>
+
+  <h2>Write-Through</h2>
+
+  <p>Data is written to the cache and database simultaneously. The cache always contains the most current data.</p>
+
+  <div class="mermaid">
+    <pre>
+sequenceDiagram
+    participant App as Application
+    participant Cache as Cache (Redis)
+    participant DB as Database
+
+    App->>Cache: 1. Write data to cache
+    Cache->>DB: 2. Write data to database
+    DB-->>Cache: 3. Confirm write
+    Cache-->>App: 4. Confirm to application
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Pros</th><th>Cons</th></tr>
+    <tr><td>Cache is always consistent with DB</td><td>Higher write latency (must write to both)</td></tr>
+    <tr><td>No stale data</td><td>Caches data that might never be read (wasted memory)</td></tr>
+    <tr><td>Reads are always fast (data is in cache)</td><td>Cache and DB must both be available for writes</td></tr>
+  </table>
+
+  <h2>Write-Behind (Write-Back)</h2>
+
+  <p>Data is written to the cache immediately but written to the database asynchronously, in batches or after a delay.</p>
+
+  <div class="mermaid">
+    <pre>
+sequenceDiagram
+    participant App as Application
+    participant Cache as Cache (Redis)
+    participant Queue as Write Queue
+    participant DB as Database
+
+    App->>Cache: 1. Write data to cache
+    Cache-->>App: 2. Immediate ACK (fast!)
+    Cache->>Queue: 3. Enqueue DB write
+    Queue->>DB: 4. Batch write to DB (async)
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Pros</th><th>Cons</th></tr>
+    <tr><td>Very fast writes (only cache write is synchronous)</td><td>Risk of data loss if cache fails before DB write</td></tr>
+    <tr><td>Batch DB writes reduce database load</td><td>Complex to implement correctly</td></tr>
+    <tr><td>Absorbs write spikes</td><td>Temporary inconsistency between cache and DB</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Data Loss Risk:</strong> If the cache node crashes before flushing to the database, those writes are lost. Mitigate with cache replication, persistent caching (Redis with AOF/RDB), or write-ahead logs.
+  </div>
+
+  <h2>Read-Through</h2>
+
+  <p>Similar to cache-aside, but the cache itself is responsible for loading data from the database on a miss. The application always talks to the cache.</p>
+
+  <pre>
+# With read-through, the cache library handles DB loading
+# Application code is simpler:
+
+def get_user(user_id):
+    # Cache automatically queries DB on miss
+    return cache.get(f"user:{user_id}", loader=lambda: db.get_user(user_id))
+  </pre>
+
+  <h2>Cache Eviction Policies</h2>
+
+  <p>When the cache is full, an eviction policy determines which items to remove.</p>
+
+  <table>
+    <tr><th>Policy</th><th>How It Works</th><th>Best For</th><th>Complexity</th></tr>
+    <tr><td><strong>LRU (Least Recently Used)</strong></td><td>Evicts the item that hasn't been accessed for the longest time</td><td>General purpose; most commonly used</td><td>O(1) with HashMap + Doubly Linked List</td></tr>
+    <tr><td><strong>LFU (Least Frequently Used)</strong></td><td>Evicts the item accessed the fewest times</td><td>Workloads where popular items should stay longer</td><td>O(1) with HashMap + Frequency List</td></tr>
+    <tr><td><strong>FIFO (First In, First Out)</strong></td><td>Evicts the oldest item (by insertion time)</td><td>Simple use cases; time-based relevance</td><td>O(1) with queue</td></tr>
+    <tr><td><strong>Random</strong></td><td>Evicts a random item</td><td>When access patterns are unpredictable</td><td>O(1)</td></tr>
+    <tr><td><strong>TTL (Time To Live)</strong></td><td>Items expire after a set duration</td><td>Used alongside other policies; ensures freshness</td><td>O(1) with lazy/active expiration</td></tr>
+  </table>
+
+  <h3>LRU Implementation (Interview Favorite)</h3>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  subgraph "Doubly Linked List (most recent → least recent)"
+    HEAD["HEAD"] --> D["D (newest)"]
+    D --> C["C"]
+    C --> B["B"]
+    B --> A["A (oldest)"]
+    A --> TAIL["TAIL"]
+  end
+  subgraph "HashMap"
+    HM["key → node pointer<br/>A → node_A<br/>B → node_B<br/>C → node_C<br/>D → node_D"]
+  end
+    </pre>
+  </div>
+
+  <pre>
+# Python LRU Cache implementation
+class LRUCache:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.cache = {}          # key -> node
+        self.head = Node(0, 0)   # dummy head (most recent end)
+        self.tail = Node(0, 0)   # dummy tail (least recent end)
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def get(self, key):
+        if key in self.cache:
+            node = self.cache[key]
+            self._remove(node)
+            self._add_to_front(node)  # Mark as recently used
+            return node.value
+        return -1  # Cache miss
+
+    def put(self, key, value):
+        if key in self.cache:
+            self._remove(self.cache[key])
+        node = Node(key, value)
+        self._add_to_front(node)
+        self.cache[key] = node
+        if len(self.cache) > self.capacity:
+            # Evict least recently used (node before tail)
+            lru = self.tail.prev
+            self._remove(lru)
+            del self.cache[lru.key]
+
+    def _remove(self, node):
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    def _add_to_front(self, node):
+        node.next = self.head.next
+        node.prev = self.head
+        self.head.next.prev = node
+        self.head.next = node
+  </pre>
+
+  <h2>Redis vs. Memcached</h2>
+
+  <table>
+    <tr><th>Feature</th><th>Redis</th><th>Memcached</th></tr>
+    <tr><td><strong>Data Structures</strong></td><td>Strings, Hashes, Lists, Sets, Sorted Sets, Streams, HyperLogLog</td><td>Strings only (key-value)</td></tr>
+    <tr><td><strong>Persistence</strong></td><td>RDB snapshots + AOF (Append Only File)</td><td>No persistence (pure cache)</td></tr>
+    <tr><td><strong>Replication</strong></td><td>Built-in leader-follower replication</td><td>No built-in replication</td></tr>
+    <tr><td><strong>Cluster Mode</strong></td><td>Redis Cluster (auto-sharding)</td><td>Client-side sharding via consistent hashing</td></tr>
+    <tr><td><strong>Pub/Sub</strong></td><td>Yes</td><td>No</td></tr>
+    <tr><td><strong>Lua Scripting</strong></td><td>Yes (atomic operations)</td><td>No</td></tr>
+    <tr><td><strong>Memory Efficiency</strong></td><td>Higher overhead per key</td><td>More memory-efficient for simple key-value</td></tr>
+    <tr><td><strong>Multi-threaded</strong></td><td>Single-threaded (mostly) with I/O threads in 6.0+</td><td>Multi-threaded</td></tr>
+    <tr><td><strong>Best For</strong></td><td>Rich data structures, sessions, leaderboards, pub/sub</td><td>Simple caching of large objects, high-throughput GET/SET</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Default:</strong> Redis is the safe default choice in interviews. It's more versatile than Memcached and supports persistence. Only suggest Memcached if you specifically need maximum throughput for simple key-value caching with multi-threading.
+  </div>
+
+  <h2>CDN Caching</h2>
+
+  <p>CDNs cache static (and sometimes dynamic) content at edge locations worldwide.</p>
+
+  <h3>Cache-Control Headers</h3>
+
+  <pre>
+# Tell CDN to cache this response for 1 year (immutable static assets)
+Cache-Control: public, max-age=31536000, immutable
+
+# Cache for 10 minutes, but revalidate with origin after that
+Cache-Control: public, max-age=600, must-revalidate
+
+# Don't cache at all (dynamic API responses)
+Cache-Control: no-store, no-cache
+
+# Cache privately (browser only, not CDN) - e.g., user-specific data
+Cache-Control: private, max-age=3600
+  </pre>
+
+  <h3>Cache Invalidation Strategies</h3>
+
+  <table>
+    <tr><th>Strategy</th><th>How</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>TTL Expiration</strong></td><td>Cache entries expire after a set time</td><td>Simple, automatic</td><td>Stale data until TTL expires</td></tr>
+    <tr><td><strong>Cache Purge</strong></td><td>Explicitly delete specific cache entries</td><td>Immediate invalidation</td><td>Must know which keys to invalidate</td></tr>
+    <tr><td><strong>Cache Versioning</strong></td><td>Include version in cache key: <code>user:123:v5</code></td><td>Simple; old versions naturally expire</td><td>Wastes memory (old versions linger)</td></tr>
+    <tr><td><strong>Event-Driven</strong></td><td>DB change triggers cache invalidation via events/CDC</td><td>Near real-time consistency</td><td>Complex infrastructure (Kafka, CDC)</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Famous Quote:</strong> "There are only two hard things in Computer Science: cache invalidation and naming things." -- Phil Karlton. Cache invalidation is genuinely one of the hardest problems in distributed systems.
+  </div>
+
+  <h2>Common Caching Pitfalls</h2>
+
+  <table>
+    <tr><th>Problem</th><th>Description</th><th>Solution</th></tr>
+    <tr><td><strong>Cache Stampede</strong></td><td>Popular key expires; hundreds of requests simultaneously hit DB</td><td>Lock/mutex: only one request rebuilds cache. Or use "stale while revalidate".</td></tr>
+    <tr><td><strong>Cache Penetration</strong></td><td>Requests for non-existent keys always miss cache and hit DB</td><td>Cache null values with short TTL. Use Bloom filters to check existence.</td></tr>
+    <tr><td><strong>Cache Avalanche</strong></td><td>Many keys expire simultaneously, overwhelming the DB</td><td>Add random jitter to TTLs so expiration is spread out.</td></tr>
+    <tr><td><strong>Hot Key</strong></td><td>Single key receives disproportionate traffic</td><td>Replicate hot keys across multiple cache nodes. Use local in-process caching.</td></tr>
+  </table>
+
+  <h2>Choosing a Caching Strategy</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TD
+  Start["What's your priority?"] --> ReadHeavy{"Read-Heavy?"}
+  ReadHeavy -->|"Yes"| CacheAside["Cache-Aside<br/>(most common)"]
+  ReadHeavy -->|"No"| WriteHeavy{"Write-Heavy?"}
+  WriteHeavy -->|"Yes, need speed"| WriteBehind["Write-Behind<br/>(async DB writes)"]
+  WriteHeavy -->|"Yes, need consistency"| WriteThrough["Write-Through<br/>(sync cache+DB)"]
+  WriteHeavy -->|"Balanced"| ReadThrough["Read-Through +<br/>Write-Through"]
+    </pre>
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "In the cache-aside pattern, what happens on a cache miss?",
+      "options": ["The cache automatically loads from the database", "The application queries the database and then populates the cache", "The request fails and returns an error", "The load balancer redirects to another server"],
+      "answer": 1,
+      "explanation": "In cache-aside, the application is responsible for managing the cache. On a miss, the app queries the database, gets the data, writes it to the cache (with a TTL), and then returns the data to the caller."
+    },
+    {
+      "question": "What is the main risk of the write-behind (write-back) caching strategy?",
+      "options": ["Slower write performance", "Higher memory usage", "Data loss if the cache fails before flushing to the database", "Cache always contains stale data"],
+      "answer": 2,
+      "explanation": "Write-behind acknowledges writes immediately after writing to cache, then asynchronously writes to the database. If the cache node crashes before the async write completes, those writes are permanently lost."
+    },
+    {
+      "question": "Which eviction policy would you use for a cache where some items are accessed much more frequently than others?",
+      "options": ["FIFO", "Random", "LFU (Least Frequently Used)", "TTL only"],
+      "answer": 2,
+      "explanation": "LFU tracks how many times each item is accessed and evicts the least frequently used items. This keeps popular (frequently accessed) items in cache longer, which is ideal for workloads with highly skewed access patterns."
+    },
+    {
+      "question": "What is a 'cache stampede' and how do you prevent it?",
+      "options": ["Too many items in cache; increase cache size", "Many requests for the same expired key hit the DB simultaneously; use locking so only one request rebuilds the cache", "Cache evicting items too aggressively; increase TTL", "Cache server running out of connections; add more cache nodes"],
+      "answer": 1,
+      "explanation": "A cache stampede (or thundering herd) occurs when a popular cache key expires and many concurrent requests simultaneously query the database. Prevention: use a distributed lock so only one request rebuilds the cache while others wait, or use 'stale while revalidate' to serve stale data while refreshing."
+    },
+    {
+      "question": "Why would you choose Redis over Memcached?",
+      "options": ["Memcached is no longer maintained", "Redis supports rich data structures, persistence, and replication", "Redis is always faster than Memcached", "Memcached doesn't support key-value storage"],
+      "answer": 1,
+      "explanation": "Redis supports data structures (lists, sets, sorted sets, hashes), optional persistence (RDB/AOF), built-in replication, pub/sub, and Lua scripting. Memcached is simpler and more memory-efficient for pure key-value caching but lacks these features."
+    },
+    {
+      "question": "How do you prevent cache avalanche (many keys expiring at the same time)?",
+      "options": ["Use a larger cache", "Add random jitter to TTL values so keys expire at different times", "Disable TTL entirely", "Use write-through caching"],
+      "answer": 1,
+      "explanation": "Cache avalanche occurs when many keys have the same TTL and expire simultaneously, causing a flood of database queries. Adding random jitter (e.g., TTL = base_ttl + random(0, 300)) spreads expiration times across a window, preventing the thundering herd effect."
+    }
+  ]
+  </script>
+</article>

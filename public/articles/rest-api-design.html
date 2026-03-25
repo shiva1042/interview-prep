@@ -1,0 +1,306 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>REST API Design</h1>
+
+  <h2>1. REST Principles</h2>
+  <p>REST (Representational State Transfer) is an architectural style for designing networked applications. It was defined by Roy Fielding in his 2000 dissertation.</p>
+
+  <h3>Six Constraints of REST</h3>
+  <table>
+    <tr><th>Constraint</th><th>Description</th></tr>
+    <tr><td><strong>Client-Server</strong></td><td>Separation of concerns -- client handles UI, server handles data storage</td></tr>
+    <tr><td><strong>Stateless</strong></td><td>Each request contains all information needed; server stores no client context</td></tr>
+    <tr><td><strong>Cacheable</strong></td><td>Responses must define themselves as cacheable or not</td></tr>
+    <tr><td><strong>Uniform Interface</strong></td><td>Consistent API design: resource identification, manipulation through representations, self-descriptive messages, HATEOAS</td></tr>
+    <tr><td><strong>Layered System</strong></td><td>Client cannot tell if connected directly to server or intermediary</td></tr>
+    <tr><td><strong>Code on Demand</strong></td><td>(Optional) Server can send executable code to client</td></tr>
+  </table>
+
+  <h2>2. HTTP Methods</h2>
+  <table>
+    <tr><th>Method</th><th>Purpose</th><th>Idempotent</th><th>Safe</th><th>Request Body</th></tr>
+    <tr><td><code>GET</code></td><td>Retrieve a resource</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+    <tr><td><code>POST</code></td><td>Create a new resource</td><td>No</td><td>No</td><td>Yes</td></tr>
+    <tr><td><code>PUT</code></td><td>Replace a resource entirely</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+    <tr><td><code>PATCH</code></td><td>Partially update a resource</td><td>No*</td><td>No</td><td>Yes</td></tr>
+    <tr><td><code>DELETE</code></td><td>Remove a resource</td><td>Yes</td><td>No</td><td>Optional</td></tr>
+    <tr><td><code>HEAD</code></td><td>GET without response body</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+    <tr><td><code>OPTIONS</code></td><td>Describe communication options</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+  </table>
+  <p><em>*PATCH can be idempotent depending on implementation, but is not guaranteed to be.</em></p>
+
+  <div class="tip">
+    <strong>Idempotent</strong> means making the same request multiple times produces the same result. <strong>Safe</strong> means the request doesn't modify server state. All safe methods are idempotent, but not vice versa.
+  </div>
+
+  <h3>Resource Naming Conventions</h3>
+  <pre># Good: nouns, plural, lowercase, hyphens
+GET    /api/v1/users
+GET    /api/v1/users/123
+POST   /api/v1/users
+PUT    /api/v1/users/123
+DELETE /api/v1/users/123
+
+# Nested resources
+GET    /api/v1/users/123/orders
+GET    /api/v1/users/123/orders/456
+
+# Bad practices:
+GET /api/v1/getUsers        # verb in URL
+GET /api/v1/user_list       # underscores
+POST /api/v1/createUser     # verb in URL
+GET /api/v1/Users           # uppercase</pre>
+
+  <h2>3. HTTP Status Codes</h2>
+  <table>
+    <tr><th>Code</th><th>Name</th><th>When to Use</th></tr>
+    <tr><td><strong>200</strong></td><td>OK</td><td>Successful GET, PUT, PATCH, or DELETE</td></tr>
+    <tr><td><strong>201</strong></td><td>Created</td><td>Successful POST that creates a resource</td></tr>
+    <tr><td><strong>204</strong></td><td>No Content</td><td>Successful DELETE with no response body</td></tr>
+    <tr><td><strong>301</strong></td><td>Moved Permanently</td><td>Resource URL has changed permanently</td></tr>
+    <tr><td><strong>304</strong></td><td>Not Modified</td><td>Cached version is still valid</td></tr>
+    <tr><td><strong>400</strong></td><td>Bad Request</td><td>Invalid request syntax or parameters</td></tr>
+    <tr><td><strong>401</strong></td><td>Unauthorized</td><td>Authentication required (not logged in)</td></tr>
+    <tr><td><strong>403</strong></td><td>Forbidden</td><td>Authenticated but not authorized</td></tr>
+    <tr><td><strong>404</strong></td><td>Not Found</td><td>Resource doesn't exist</td></tr>
+    <tr><td><strong>405</strong></td><td>Method Not Allowed</td><td>HTTP method not supported for this endpoint</td></tr>
+    <tr><td><strong>409</strong></td><td>Conflict</td><td>Resource conflict (duplicate, version mismatch)</td></tr>
+    <tr><td><strong>422</strong></td><td>Unprocessable Entity</td><td>Valid syntax but semantic errors (validation)</td></tr>
+    <tr><td><strong>429</strong></td><td>Too Many Requests</td><td>Rate limit exceeded</td></tr>
+    <tr><td><strong>500</strong></td><td>Internal Server Error</td><td>Unexpected server error</td></tr>
+    <tr><td><strong>502</strong></td><td>Bad Gateway</td><td>Upstream server returned invalid response</td></tr>
+    <tr><td><strong>503</strong></td><td>Service Unavailable</td><td>Server temporarily overloaded or in maintenance</td></tr>
+  </table>
+
+  <h2>4. API Versioning</h2>
+  <table>
+    <tr><th>Strategy</th><th>Example</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td>URL Path</td><td><code>/api/v1/users</code></td><td>Simple, explicit, cacheable</td><td>URL pollution</td></tr>
+    <tr><td>Query Param</td><td><code>/api/users?version=1</code></td><td>Easy to add</td><td>Easy to miss, cache issues</td></tr>
+    <tr><td>Header</td><td><code>Accept: application/vnd.api+json;version=1</code></td><td>Clean URLs</td><td>Hidden, harder to test</td></tr>
+    <tr><td>Content Negotiation</td><td><code>Accept: application/vnd.company.v1+json</code></td><td>RESTful</td><td>Complex</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Most Common:</strong> URL path versioning (<code>/api/v1/</code>) is the most widely used and easiest to understand. It's the default choice unless you have specific reasons for other approaches.
+  </div>
+
+  <h2>5. Pagination</h2>
+  <h3>Offset-based Pagination</h3>
+  <pre>GET /api/v1/users?page=2&limit=20
+
+Response:
+{
+  "data": [...],
+  "pagination": {
+    "page": 2,
+    "limit": 20,
+    "total": 150,
+    "totalPages": 8,
+    "hasNext": true,
+    "hasPrev": true
+  }
+}</pre>
+
+  <h3>Cursor-based Pagination</h3>
+  <pre>GET /api/v1/users?cursor=eyJpZCI6MTIzfQ&limit=20
+
+Response:
+{
+  "data": [...],
+  "pagination": {
+    "nextCursor": "eyJpZCI6MTQzfQ",
+    "hasMore": true
+  }
+}</pre>
+
+  <table>
+    <tr><th>Type</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td>Offset-based</td><td>Simple, can jump to any page</td><td>Inconsistent with real-time data, slow on large offsets</td></tr>
+    <tr><td>Cursor-based</td><td>Consistent, performant for large datasets</td><td>Can't jump to arbitrary page</td></tr>
+  </table>
+
+  <h2>6. Authentication</h2>
+
+  <h3>JWT (JSON Web Tokens)</h3>
+  <pre>// JWT Structure: header.payload.signature
+// Header: {"alg": "HS256", "typ": "JWT"}
+// Payload: {"sub": "user123", "exp": 1700000000, "role": "admin"}
+// Signature: HMACSHA256(base64(header) + "." + base64(payload), secret)
+
+// Usage in API
+GET /api/v1/users
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+// Server-side verification (Node.js)
+const jwt = require('jsonwebtoken');
+
+function authMiddleware(req, res, next) {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'No token' });
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (err) {
+    res.status(401).json({ error: 'Invalid token' });
+  }
+}</pre>
+
+  <h3>OAuth 2.0 Flow (Authorization Code)</h3>
+  <ol>
+    <li>Client redirects user to authorization server</li>
+    <li>User authenticates and grants permission</li>
+    <li>Authorization server redirects back with <strong>authorization code</strong></li>
+    <li>Client exchanges code for <strong>access token</strong> (server-to-server)</li>
+    <li>Client uses access token to call API</li>
+    <li>Access token expires; use <strong>refresh token</strong> to get a new one</li>
+  </ol>
+
+  <h3>JWT vs Session-based Auth</h3>
+  <table>
+    <tr><th>Feature</th><th>JWT</th><th>Session</th></tr>
+    <tr><td>Storage</td><td>Client-side (token)</td><td>Server-side (session store)</td></tr>
+    <tr><td>Stateless</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Scalability</td><td>Easy (no shared state)</td><td>Needs shared session store</td></tr>
+    <tr><td>Revocation</td><td>Difficult (need blocklist)</td><td>Easy (delete session)</td></tr>
+    <tr><td>Size</td><td>Larger (payload in token)</td><td>Small (session ID cookie)</td></tr>
+  </table>
+
+  <h2>7. Rate Limiting</h2>
+  <pre>// Response headers for rate limiting
+HTTP/1.1 200 OK
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 95
+X-RateLimit-Reset: 1700000060
+
+// When exceeded
+HTTP/1.1 429 Too Many Requests
+Retry-After: 60</pre>
+
+  <h3>Common Algorithms</h3>
+  <table>
+    <tr><th>Algorithm</th><th>How It Works</th><th>Pros</th></tr>
+    <tr><td>Fixed Window</td><td>Count requests per time window</td><td>Simple, low memory</td></tr>
+    <tr><td>Sliding Window</td><td>Rolling window of time</td><td>Smoother distribution</td></tr>
+    <tr><td>Token Bucket</td><td>Tokens added at fixed rate; each request costs a token</td><td>Allows bursts</td></tr>
+    <tr><td>Leaky Bucket</td><td>Requests queue and drain at fixed rate</td><td>Smooth output rate</td></tr>
+  </table>
+
+  <h2>8. Best Practices</h2>
+
+  <h3>Error Response Format</h3>
+  <pre>{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid input data",
+    "details": [
+      { "field": "email", "message": "Must be a valid email address" },
+      { "field": "age", "message": "Must be a positive integer" }
+    ]
+  }
+}</pre>
+
+  <h3>Filtering, Sorting, and Field Selection</h3>
+  <pre># Filtering
+GET /api/v1/products?category=electronics&minPrice=100&maxPrice=500
+
+# Sorting
+GET /api/v1/products?sort=-price,name  # descending price, ascending name
+
+# Field selection (sparse fieldsets)
+GET /api/v1/users?fields=id,name,email
+
+# Search
+GET /api/v1/products?q=laptop</pre>
+
+  <h3>HATEOAS (Hypermedia as the Engine of Application State)</h3>
+  <pre>{
+  "id": 123,
+  "name": "John Doe",
+  "email": "john@example.com",
+  "_links": {
+    "self": { "href": "/api/v1/users/123" },
+    "orders": { "href": "/api/v1/users/123/orders" },
+    "update": { "href": "/api/v1/users/123", "method": "PUT" }
+  }
+}</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "Which HTTP method is idempotent but NOT safe?",
+        "options": ["GET", "POST", "PUT", "OPTIONS"],
+        "answer": 2,
+        "explanation": "PUT is idempotent (repeating it gives the same result) but not safe (it modifies server state). GET and OPTIONS are both safe and idempotent. POST is neither."
+      },
+      {
+        "question": "What status code should you return for a successful POST that creates a resource?",
+        "options": ["200 OK", "201 Created", "204 No Content", "202 Accepted"],
+        "answer": 1,
+        "explanation": "201 Created is the correct status for a successful resource creation. Include a Location header pointing to the new resource."
+      },
+      {
+        "question": "What is the difference between 401 and 403?",
+        "options": [
+          "401 means forbidden, 403 means unauthorized",
+          "401 means not authenticated, 403 means not authorized (insufficient permissions)",
+          "They are the same",
+          "401 is for APIs, 403 is for web pages"
+        ],
+        "answer": 1,
+        "explanation": "401 Unauthorized actually means 'unauthenticated' -- the server doesn't know who you are. 403 Forbidden means you're authenticated but don't have permission."
+      },
+      {
+        "question": "Which pagination approach is best for real-time feeds with frequent insertions?",
+        "options": [
+          "Offset-based",
+          "Page number-based",
+          "Cursor-based",
+          "No pagination"
+        ],
+        "answer": 2,
+        "explanation": "Cursor-based pagination is consistent even when new items are inserted. Offset-based pagination can show duplicates or skip items when data changes between page requests."
+      },
+      {
+        "question": "What is a key disadvantage of JWT compared to session-based authentication?",
+        "options": [
+          "JWTs cannot store user data",
+          "JWTs are difficult to revoke before expiration",
+          "JWTs only work with REST APIs",
+          "JWTs require a database"
+        ],
+        "answer": 1,
+        "explanation": "Since JWTs are stateless and self-contained, you can't invalidate them without maintaining a server-side blocklist, which defeats the stateless advantage."
+      },
+      {
+        "question": "Which rate limiting algorithm allows short bursts of traffic?",
+        "options": [
+          "Fixed Window",
+          "Leaky Bucket",
+          "Token Bucket",
+          "Sliding Window"
+        ],
+        "answer": 2,
+        "explanation": "Token Bucket allows bursts because tokens accumulate when not used. A client can use saved tokens for a burst of requests. Leaky Bucket enforces a strict constant rate."
+      }
+    ]
+  }
+  </script>
+</article>

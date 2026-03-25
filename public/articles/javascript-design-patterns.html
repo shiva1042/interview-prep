@@ -1,0 +1,567 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>JavaScript Design Patterns</h1>
+
+  <p>Design patterns are reusable solutions to common problems in software design. Understanding them demonstrates your ability to write maintainable, scalable code.</p>
+
+  <table>
+    <tr><th>Pattern</th><th>Category</th><th>Purpose</th></tr>
+    <tr><td>Singleton</td><td>Creational</td><td>Ensure only one instance exists</td></tr>
+    <tr><td>Factory</td><td>Creational</td><td>Create objects without specifying exact class</td></tr>
+    <tr><td>Observer</td><td>Behavioral</td><td>One-to-many dependency notification</td></tr>
+    <tr><td>Module</td><td>Structural</td><td>Encapsulate private state, expose public API</td></tr>
+    <tr><td>Decorator</td><td>Structural</td><td>Add behavior to objects dynamically</td></tr>
+    <tr><td>Proxy</td><td>Structural</td><td>Control access to an object</td></tr>
+  </table>
+
+  <h2>1. Singleton Pattern</h2>
+
+  <p>Ensures a class has only one instance and provides a global point of access to it.</p>
+
+  <pre>
+// Method 1: Class-based Singleton
+class Database {
+  static #instance = null;
+
+  constructor(connectionString) {
+    if (Database.#instance) {
+      return Database.#instance;
+    }
+    this.connectionString = connectionString;
+    this.connected = false;
+    Database.#instance = this;
+  }
+
+  connect() {
+    this.connected = true;
+    console.log(`Connected to ${this.connectionString}`);
+  }
+
+  query(sql) {
+    if (!this.connected) throw new Error("Not connected");
+    console.log(`Executing: ${sql}`);
+    return [];
+  }
+
+  static getInstance(connectionString) {
+    if (!Database.#instance) {
+      Database.#instance = new Database(connectionString);
+    }
+    return Database.#instance;
+  }
+}
+
+const db1 = Database.getInstance("postgres://localhost/mydb");
+const db2 = Database.getInstance("postgres://localhost/other");
+console.log(db1 === db2); // true (same instance)
+
+// Method 2: Module-based Singleton (simpler, idiomatic JS)
+// config.js
+const config = {
+  apiUrl: "https://api.example.com",
+  timeout: 5000,
+  retries: 3
+};
+
+Object.freeze(config);
+// export default config;
+// Every import gets the same object reference
+</pre>
+
+  <div class="tip">
+    <strong>When to use:</strong> Database connections, configuration managers, logging services, caches. In modern JS, ES modules are singletons by default, so you often don't need a class-based approach.
+  </div>
+
+  <h2>2. Observer Pattern (Pub/Sub)</h2>
+
+  <p>Defines a one-to-many dependency between objects so that when one object changes state, all its dependents are notified.</p>
+
+  <pre>
+class EventEmitter {
+  #listeners = new Map();
+
+  on(event, callback) {
+    if (!this.#listeners.has(event)) {
+      this.#listeners.set(event, []);
+    }
+    this.#listeners.get(event).push(callback);
+    // Return unsubscribe function
+    return () => this.off(event, callback);
+  }
+
+  off(event, callback) {
+    const callbacks = this.#listeners.get(event);
+    if (callbacks) {
+      this.#listeners.set(
+        event,
+        callbacks.filter(cb => cb !== callback)
+      );
+    }
+  }
+
+  emit(event, ...args) {
+    const callbacks = this.#listeners.get(event) || [];
+    callbacks.forEach(callback => callback(...args));
+  }
+
+  once(event, callback) {
+    const wrapper = (...args) => {
+      callback(...args);
+      this.off(event, wrapper);
+    };
+    this.on(event, wrapper);
+  }
+}
+
+// Usage: A real-world store
+class Store extends EventEmitter {
+  #state = {};
+
+  getState() {
+    return { ...this.#state };
+  }
+
+  setState(updates) {
+    const prevState = this.#state;
+    this.#state = { ...this.#state, ...updates };
+    this.emit("change", this.#state, prevState);
+  }
+}
+
+const store = new Store();
+
+// Subscribe to changes
+const unsubscribe = store.on("change", (newState, oldState) => {
+  console.log("State changed:", newState);
+});
+
+store.setState({ count: 1 });  // "State changed: { count: 1 }"
+store.setState({ count: 2 });  // "State changed: { count: 2 }"
+unsubscribe(); // Stop listening
+store.setState({ count: 3 });  // No log output
+</pre>
+
+  <h2>3. Factory Pattern</h2>
+
+  <p>Creates objects without exposing the instantiation logic to the client.</p>
+
+  <pre>
+// Simple Factory
+class Car {
+  constructor(make, model, price) {
+    this.make = make;
+    this.model = model;
+    this.price = price;
+    this.type = "car";
+  }
+}
+
+class Truck {
+  constructor(make, model, price) {
+    this.make = make;
+    this.model = model;
+    this.price = price;
+    this.type = "truck";
+  }
+}
+
+class VehicleFactory {
+  static create(type, make, model, price) {
+    switch (type) {
+      case "car":
+        return new Car(make, model, price);
+      case "truck":
+        return new Truck(make, model, price);
+      default:
+        throw new Error(`Unknown vehicle type: ${type}`);
+    }
+  }
+}
+
+const myCar = VehicleFactory.create("car", "Toyota", "Camry", 25000);
+const myTruck = VehicleFactory.create("truck", "Ford", "F-150", 35000);
+
+// Advanced: Registry-based Factory
+class ComponentFactory {
+  static #registry = new Map();
+
+  static register(type, componentClass) {
+    this.#registry.set(type, componentClass);
+  }
+
+  static create(type, props) {
+    const ComponentClass = this.#registry.get(type);
+    if (!ComponentClass) {
+      throw new Error(`Unknown component: ${type}`);
+    }
+    return new ComponentClass(props);
+  }
+}
+
+// Register components
+class Button {
+  constructor({ label, onClick }) {
+    this.label = label;
+    this.onClick = onClick;
+  }
+  render() { return `&lt;button&gt;${this.label}&lt;/button&gt;`; }
+}
+
+class Input {
+  constructor({ placeholder, type = "text" }) {
+    this.placeholder = placeholder;
+    this.type = type;
+  }
+  render() { return `&lt;input type="${this.type}" placeholder="${this.placeholder}" /&gt;`; }
+}
+
+ComponentFactory.register("button", Button);
+ComponentFactory.register("input", Input);
+
+const btn = ComponentFactory.create("button", { label: "Submit" });
+console.log(btn.render()); // "&lt;button&gt;Submit&lt;/button&gt;"
+</pre>
+
+  <h2>4. Module Pattern</h2>
+
+  <pre>
+// Classic Module Pattern (IIFE-based)
+const ShoppingCart = (() => {
+  // Private state
+  let items = [];
+
+  // Private method
+  function calculateTotal() {
+    return items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  }
+
+  // Public API
+  return {
+    addItem(name, price, qty = 1) {
+      const existing = items.find(item => item.name === name);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        items.push({ name, price, qty });
+      }
+    },
+
+    removeItem(name) {
+      items = items.filter(item => item.name !== name);
+    },
+
+    getTotal() {
+      return calculateTotal();
+    },
+
+    getItems() {
+      return items.map(item => ({ ...item })); // return copies
+    },
+
+    clear() {
+      items = [];
+    }
+  };
+})();
+
+ShoppingCart.addItem("Laptop", 999, 1);
+ShoppingCart.addItem("Mouse", 25, 2);
+console.log(ShoppingCart.getTotal()); // 1049
+console.log(ShoppingCart.getItems());
+// items is not accessible directly
+
+// Modern Module Pattern (ES Modules)
+// cart.js
+// const items = []; // module-scoped (private)
+// export function addItem(item) { items.push(item); }
+// export function getTotal() { ... }
+</pre>
+
+  <h2>5. Decorator Pattern</h2>
+
+  <p>Adds new behavior to objects dynamically without altering their structure.</p>
+
+  <pre>
+// Function decorators (higher-order functions)
+function withLogging(fn) {
+  return function(...args) {
+    console.log(`Calling ${fn.name} with args:`, args);
+    const result = fn.apply(this, args);
+    console.log(`${fn.name} returned:`, result);
+    return result;
+  };
+}
+
+function withTiming(fn) {
+  return function(...args) {
+    const start = performance.now();
+    const result = fn.apply(this, args);
+    const end = performance.now();
+    console.log(`${fn.name} took ${(end - start).toFixed(2)}ms`);
+    return result;
+  };
+}
+
+function withMemoization(fn) {
+  const cache = new Map();
+  return function(...args) {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) return cache.get(key);
+    const result = fn.apply(this, args);
+    cache.set(key, result);
+    return result;
+  };
+}
+
+// Apply decorators
+function fibonacci(n) {
+  if (n <= 1) return n;
+  return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+const enhancedFib = withLogging(withTiming(withMemoization(fibonacci)));
+
+// Class method decorators (TC39 Stage 3 proposal)
+function readonly(target, name, descriptor) {
+  descriptor.writable = false;
+  return descriptor;
+}
+
+// Decorator composition utility
+function compose(...decorators) {
+  return function(fn) {
+    return decorators.reduceRight((decorated, decorator) => {
+      return decorator(decorated);
+    }, fn);
+  };
+}
+
+const enhance = compose(withLogging, withTiming);
+const enhancedAdd = enhance(function add(a, b) { return a + b; });
+enhancedAdd(2, 3);
+</pre>
+
+  <h2>6. Proxy Pattern</h2>
+
+  <p>The Proxy pattern provides a surrogate or placeholder for another object to control access to it. JavaScript has a built-in <code>Proxy</code> object for this.</p>
+
+  <pre>
+// Validation Proxy
+function createValidatedObject(schema) {
+  return new Proxy({}, {
+    set(target, property, value) {
+      const validator = schema[property];
+      if (validator && !validator(value)) {
+        throw new Error(
+          `Invalid value for '${property}': ${JSON.stringify(value)}`
+        );
+      }
+      target[property] = value;
+      return true;
+    }
+  });
+}
+
+const user = createValidatedObject({
+  name: (v) => typeof v === "string" && v.length > 0,
+  age: (v) => typeof v === "number" && v >= 0 && v <= 150,
+  email: (v) => typeof v === "string" && v.includes("@")
+});
+
+user.name = "Alice";     // OK
+user.age = 30;           // OK
+user.email = "a@b.com";  // OK
+// user.age = -5;         // Error: Invalid value for 'age'
+// user.email = "invalid"; // Error: Invalid value for 'email'
+
+// Logging Proxy
+function createLoggingProxy(target, label = "Object") {
+  return new Proxy(target, {
+    get(obj, prop) {
+      console.log(`[${label}] GET ${String(prop)}`);
+      return obj[prop];
+    },
+    set(obj, prop, value) {
+      console.log(`[${label}] SET ${String(prop)} = ${JSON.stringify(value)}`);
+      obj[prop] = value;
+      return true;
+    },
+    deleteProperty(obj, prop) {
+      console.log(`[${label}] DELETE ${String(prop)}`);
+      delete obj[prop];
+      return true;
+    }
+  });
+}
+
+const data = createLoggingProxy({ count: 0 }, "Counter");
+data.count;     // [Counter] GET count
+data.count = 5; // [Counter] SET count = 5
+
+// Negative Array Index Proxy
+function createNegativeIndexArray(arr) {
+  return new Proxy(arr, {
+    get(target, prop) {
+      const index = Number(prop);
+      if (!isNaN(index) && index < 0) {
+        return target[target.length + index];
+      }
+      return target[prop];
+    }
+  });
+}
+
+const negArr = createNegativeIndexArray([1, 2, 3, 4, 5]);
+console.log(negArr[-1]); // 5
+console.log(negArr[-2]); // 4
+</pre>
+
+  <h2>7. Strategy Pattern</h2>
+
+  <pre>
+// Define a family of algorithms, encapsulate each one, and make them interchangeable
+class Sorter {
+  #strategy;
+
+  constructor(strategy) {
+    this.#strategy = strategy;
+  }
+
+  setStrategy(strategy) {
+    this.#strategy = strategy;
+  }
+
+  sort(data) {
+    return this.#strategy.sort([...data]);
+  }
+}
+
+const bubbleSort = {
+  sort(arr) {
+    const result = [...arr];
+    for (let i = 0; i < result.length; i++) {
+      for (let j = 0; j < result.length - i - 1; j++) {
+        if (result[j] > result[j + 1]) {
+          [result[j], result[j + 1]] = [result[j + 1], result[j]];
+        }
+      }
+    }
+    return result;
+  }
+};
+
+const quickSort = {
+  sort(arr) {
+    if (arr.length <= 1) return arr;
+    const pivot = arr[arr.length - 1];
+    const left = arr.filter((x, i) => x <= pivot && i < arr.length - 1);
+    const right = arr.filter(x => x > pivot);
+    return [...this.sort(left), pivot, ...this.sort(right)];
+  }
+};
+
+const sorter = new Sorter(bubbleSort);
+console.log(sorter.sort([5, 3, 8, 1, 2])); // [1, 2, 3, 5, 8]
+
+sorter.setStrategy(quickSort);
+console.log(sorter.sort([5, 3, 8, 1, 2])); // [1, 2, 3, 5, 8]
+</pre>
+
+  <h2>8. Patterns Comparison</h2>
+
+  <table>
+    <tr><th>Pattern</th><th>Use When</th><th>Real-World Example</th></tr>
+    <tr><td>Singleton</td><td>Need exactly one shared instance</td><td>Database connection pool, app config</td></tr>
+    <tr><td>Observer</td><td>Objects need to react to state changes</td><td>Event systems, React state, Redux</td></tr>
+    <tr><td>Factory</td><td>Object creation logic is complex or varies</td><td>UI component creation, API response parsing</td></tr>
+    <tr><td>Module</td><td>Need encapsulation and clean APIs</td><td>Libraries, service layers, utilities</td></tr>
+    <tr><td>Decorator</td><td>Need to add behavior without modifying code</td><td>Logging, authentication, caching</td></tr>
+    <tr><td>Proxy</td><td>Need to control or monitor object access</td><td>Validation, lazy loading, access control</td></tr>
+    <tr><td>Strategy</td><td>Need interchangeable algorithms</td><td>Sorting, payment processing, auth strategies</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "JavaScript Design Patterns Quiz",
+    "questions": [
+      {
+        "id": "dp1",
+        "type": "multiple-choice",
+        "question": "Which pattern ensures only one instance of a class exists?",
+        "options": ["Factory", "Observer", "Singleton", "Proxy"],
+        "answer": 2,
+        "explanation": "The Singleton pattern restricts the instantiation of a class to a single instance and provides a global point of access to it."
+      },
+      {
+        "id": "dp2",
+        "type": "multiple-choice",
+        "question": "What does the Observer pattern implement?",
+        "options": [
+          "A one-to-one relationship between objects",
+          "A one-to-many dependency where dependents are notified of changes",
+          "A way to create objects without specifying their class",
+          "A way to add responsibilities to objects dynamically"
+        ],
+        "answer": 1,
+        "explanation": "The Observer pattern defines a one-to-many dependency. When the subject changes state, all registered observers are automatically notified."
+      },
+      {
+        "id": "dp3",
+        "type": "multiple-choice",
+        "question": "Which built-in JavaScript feature directly supports the Proxy pattern?",
+        "options": ["Object.defineProperty", "Reflect API", "The Proxy constructor", "Symbol"],
+        "answer": 2,
+        "explanation": "JavaScript has a built-in Proxy constructor that lets you define custom behavior for fundamental operations (property lookup, assignment, enumeration, function invocation, etc.)."
+      },
+      {
+        "id": "dp4",
+        "type": "multiple-choice",
+        "question": "In the Module pattern, how is data privacy achieved?",
+        "options": [
+          "Using the 'private' keyword",
+          "Through closures that encapsulate private state",
+          "Using Symbol properties",
+          "Using WeakMap for private data"
+        ],
+        "answer": 1,
+        "explanation": "The Module pattern uses closures (typically via an IIFE) to create private variables and functions. Only the returned public API can access the private state."
+      },
+      {
+        "id": "dp5",
+        "type": "multiple-choice",
+        "question": "Which pattern is best for adding logging, timing, or caching to existing functions?",
+        "options": ["Singleton", "Factory", "Decorator", "Observer"],
+        "answer": 2,
+        "explanation": "The Decorator pattern wraps existing functionality with additional behavior (like logging or caching) without modifying the original function or class."
+      },
+      {
+        "id": "dp6",
+        "type": "multiple-choice",
+        "question": "What is a key advantage of the Factory pattern?",
+        "options": [
+          "It makes objects immutable",
+          "It decouples object creation from usage, allowing easy extension",
+          "It automatically handles async operations",
+          "It prevents memory leaks"
+        ],
+        "answer": 1,
+        "explanation": "The Factory pattern separates the creation logic from the usage code. New types can be added by registering them with the factory without modifying client code."
+      }
+    ]
+  }
+  </script>
+</article>

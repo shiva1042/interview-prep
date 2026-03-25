@@ -1,0 +1,211 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Amazon Interview Guide</h1>
+
+  <h2>1. Interview Process Overview</h2>
+
+  <table>
+    <tr><th>Stage</th><th>Format</th><th>Duration</th></tr>
+    <tr><td>Online Assessment (OA)</td><td>2 coding problems + work simulation</td><td>90-120 min</td></tr>
+    <tr><td>Phone Screen</td><td>1 coding + 1 behavioral (LP-focused)</td><td>45-60 min</td></tr>
+    <tr><td>On-site Loop</td><td>4-5 interviews</td><td>45-60 min each</td></tr>
+    <tr><td>Debrief + Decision</td><td>Hiring manager + bar raiser meeting</td><td>1-5 days</td></tr>
+  </table>
+
+  <h3>Loop Interview Breakdown</h3>
+  <table>
+    <tr><th>Interview</th><th>Format</th><th>Focus</th></tr>
+    <tr><td>Coding 1</td><td>Algorithm + LP behavioral</td><td>DS&amp;A + 1-2 LP questions</td></tr>
+    <tr><td>Coding 2</td><td>Algorithm + LP behavioral</td><td>Different topic + different LPs</td></tr>
+    <tr><td>System Design</td><td>Design question + LP</td><td>Architecture + LPs (SDE2+)</td></tr>
+    <tr><td>Bar Raiser</td><td>Behavioral-heavy + coding</td><td>Deep LP evaluation, culture bar</td></tr>
+    <tr><td>Hiring Manager</td><td>Behavioral + technical discussion</td><td>LPs, team fit, career goals</td></tr>
+  </table>
+
+  <h2>2. Leadership Principles (LPs)</h2>
+  <p>Amazon's 16 Leadership Principles are the backbone of every interview. Every behavioral question maps to one or more LPs. Prepare 2-3 stories for each.</p>
+
+  <table>
+    <tr><th>Principle</th><th>What It Means</th><th>Example Question</th></tr>
+    <tr><td><strong>Customer Obsession</strong></td><td>Start with the customer and work backwards</td><td>"Tell me about a time you went above and beyond for a customer/user"</td></tr>
+    <tr><td><strong>Ownership</strong></td><td>Act on behalf of the entire company; never say "that's not my job"</td><td>"Tell me about a time you took on something outside your responsibility"</td></tr>
+    <tr><td><strong>Invent and Simplify</strong></td><td>Innovate, find new approaches, simplify processes</td><td>"Describe a time you found a simple solution to a complex problem"</td></tr>
+    <tr><td><strong>Are Right, A Lot</strong></td><td>Good judgment, seek diverse perspectives</td><td>"Tell me about a time you made a difficult decision with limited data"</td></tr>
+    <tr><td><strong>Learn and Be Curious</strong></td><td>Always learning, exploring new possibilities</td><td>"Tell me about a new skill you taught yourself"</td></tr>
+    <tr><td><strong>Hire and Develop the Best</strong></td><td>Raise the performance bar, develop people</td><td>"Tell me about a time you mentored someone"</td></tr>
+    <tr><td><strong>Insist on the Highest Standards</strong></td><td>Continually raise the bar for quality</td><td>"Tell me about a time you refused to compromise on quality"</td></tr>
+    <tr><td><strong>Think Big</strong></td><td>Create bold direction, think differently</td><td>"Describe your most ambitious project"</td></tr>
+    <tr><td><strong>Bias for Action</strong></td><td>Speed matters; many decisions are reversible</td><td>"Tell me about a time you took a risk"</td></tr>
+    <tr><td><strong>Frugality</strong></td><td>Do more with less; constraints breed resourcefulness</td><td>"Tell me about a time you accomplished something with limited resources"</td></tr>
+    <tr><td><strong>Earn Trust</strong></td><td>Listen, speak candidly, treat others respectfully</td><td>"Tell me about a time you earned someone's trust"</td></tr>
+    <tr><td><strong>Dive Deep</strong></td><td>Operate at all levels, stay connected to details</td><td>"Tell me about a time you used data to make a decision"</td></tr>
+    <tr><td><strong>Have Backbone; Disagree and Commit</strong></td><td>Challenge decisions respectfully, commit once decided</td><td>"Tell me about a time you disagreed with your manager"</td></tr>
+    <tr><td><strong>Deliver Results</strong></td><td>Focus on key inputs, deliver with quality and timeliness</td><td>"Tell me about a time you delivered under a tight deadline"</td></tr>
+    <tr><td><strong>Strive to be Earth's Best Employer</strong></td><td>Create a safe, productive, diverse, empathetic environment</td><td>"How do you create an inclusive team environment?"</td></tr>
+    <tr><td><strong>Success and Scale Bring Broad Responsibility</strong></td><td>Start each day with determination to be better</td><td>"How do you consider the broader impact of your work?"</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Critical:</strong> Amazon interviewers are specifically trained to evaluate against LPs. Every behavioral answer should clearly map to at least one LP. Use the STAR method and be specific -- vague answers score poorly.
+  </div>
+
+  <h2>3. The Bar Raiser</h2>
+  <p>The Bar Raiser is a specially trained interviewer from a different team whose job is to maintain Amazon's hiring bar.</p>
+
+  <h3>What Makes the Bar Raiser Special</h3>
+  <ul>
+    <li>They have <strong>veto power</strong> -- they can override the hiring manager's decision</li>
+    <li>They evaluate if you would raise the bar for the team (top 50% of current employees at that level)</li>
+    <li>They focus heavily on <strong>Leadership Principles</strong></li>
+    <li>They assess long-term potential, not just current skill</li>
+    <li>They ensure the team isn't lowering their bar to fill a position quickly</li>
+  </ul>
+
+  <h3>How to Identify the Bar Raiser</h3>
+  <p>You usually cannot tell who the bar raiser is during the interview. Treat every interviewer as a potential bar raiser. However, the bar raiser interview is typically the most behavioral-heavy and probes deeply into your stories.</p>
+
+  <h2>4. Behavioral Interview Strategy</h2>
+
+  <h3>Preparation Template</h3>
+  <pre>For each LP, prepare 2-3 stories that demonstrate:
+1. The situation and challenge (briefly)
+2. YOUR specific actions (this is the most important part)
+3. The quantified result
+4. What you learned / would do differently
+
+Story Bank (aim for 8-10 unique stories):
+Story 1: [Project/situation] -> maps to: Customer Obsession, Deliver Results
+Story 2: [Project/situation] -> maps to: Ownership, Bias for Action
+Story 3: [Conflict/situation] -> maps to: Earn Trust, Disagree and Commit
+... etc.</pre>
+
+  <div class="tip">
+    <strong>Amazon-Specific Tips:</strong>
+    <ul>
+      <li>Use <strong>data and metrics</strong> in every story ("reduced latency by 40%", "saved $200K annually")</li>
+      <li>Show <strong>customer impact</strong> even for backend work ("this improvement reduced customer-facing errors by 80%")</li>
+      <li>Demonstrate <strong>ownership</strong> -- what did YOU do, not the team</li>
+      <li>Expect <strong>follow-up questions</strong> that probe deeper: "What would you do differently?" "What was the hardest part?"</li>
+      <li>Have a <strong>failure story</strong> ready -- Amazon values learning from mistakes</li>
+    </ul>
+  </div>
+
+  <h2>5. Coding Expectations</h2>
+
+  <h3>Format</h3>
+  <ul>
+    <li>Code in an online editor (Amazon uses their own coding environment)</li>
+    <li>Usually 1 problem per interview (with potential follow-ups)</li>
+    <li>Medium to Medium-Hard difficulty</li>
+    <li>First 15 minutes typically spent on LP behavioral question</li>
+    <li>Remaining 30 minutes for coding</li>
+  </ul>
+
+  <h3>Frequently Tested Topics</h3>
+  <table>
+    <tr><th>Topic</th><th>Common Problems</th></tr>
+    <tr><td>Arrays / Strings</td><td>Sliding window, two pointers, intervals</td></tr>
+    <tr><td>Trees (especially BST)</td><td>Traversals, LCA, validate BST, serialize/deserialize</td></tr>
+    <tr><td>Graphs</td><td>BFS/DFS, topological sort, connected components</td></tr>
+    <tr><td>Dynamic Programming</td><td>Longest subsequence, coin change, word break</td></tr>
+    <tr><td>Hash Maps</td><td>Frequency counting, grouping, two sum variants</td></tr>
+    <tr><td>Design / OOP</td><td>LRU cache, design parking lot, design a file system</td></tr>
+  </table>
+
+  <h2>6. System Design (SDE2+)</h2>
+  <ul>
+    <li>Design for <strong>Amazon-scale</strong> (millions of customers, global)</li>
+    <li>Focus on <strong>availability</strong> and <strong>scalability</strong> (Amazon prefers AP systems for most use cases)</li>
+    <li>Mention AWS services naturally (DynamoDB, SQS, S3, Lambda, CloudFront)</li>
+    <li>Amazon values <strong>operational excellence</strong>: monitoring, alerting, runbooks, on-call</li>
+    <li>Always discuss <strong>failure modes</strong> and how the system recovers</li>
+  </ul>
+
+  <h3>Common Amazon System Design Questions</h3>
+  <table>
+    <tr><th>Question</th><th>Key Considerations</th></tr>
+    <tr><td>Design Amazon's product page</td><td>CDN, caching, catalog service, recommendations</td></tr>
+    <tr><td>Design a URL shortener</td><td>Hash function, read-heavy, redirect performance</td></tr>
+    <tr><td>Design a notification system</td><td>Multi-channel (email, push, SMS), fanout, throttling</td></tr>
+    <tr><td>Design an order tracking system</td><td>Event-driven, state machine, real-time updates</td></tr>
+  </table>
+
+  <h2>7. Level Expectations</h2>
+  <table>
+    <tr><th>Level</th><th>Title</th><th>Coding Bar</th><th>System Design</th><th>LP Depth</th></tr>
+    <tr><td>SDE1 (L4)</td><td>SDE I</td><td>Solve medium, attempt hard</td><td>Basic (may skip)</td><td>Moderate</td></tr>
+    <tr><td>SDE2 (L5)</td><td>SDE II</td><td>Solve medium-hard confidently</td><td>Full round, competent design</td><td>High</td></tr>
+    <tr><td>SDE3 (L6)</td><td>Senior SDE</td><td>Solve hard, discuss trade-offs</td><td>Deep, scalable, operational</td><td>Very High</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "What is unique about the Bar Raiser in Amazon's interview process?",
+        "options": [
+          "They are the hiring manager",
+          "They are from a different team and have veto power over the hiring decision",
+          "They only ask coding questions",
+          "They decide your team placement"
+        ],
+        "answer": 1,
+        "explanation": "The Bar Raiser is from a different team, specially trained to maintain Amazon's hiring bar. They have veto power and evaluate whether the candidate would raise the bar for the team."
+      },
+      {
+        "question": "How many Leadership Principles does Amazon have?",
+        "options": ["10", "12", "14", "16"],
+        "answer": 3,
+        "explanation": "Amazon has 16 Leadership Principles. While you don't need to memorize all names, you should understand what each means and have stories that demonstrate them."
+      },
+      {
+        "question": "What method should you use for behavioral answers at Amazon?",
+        "options": [
+          "Tell a long story with lots of context",
+          "STAR method with quantified results",
+          "Focus on team accomplishments",
+          "Keep answers to 30 seconds"
+        ],
+        "answer": 1,
+        "explanation": "Amazon expects STAR-format answers with specific, quantified results. They want to hear about YOUR actions (use 'I'), the data behind your decisions, and measurable outcomes."
+      },
+      {
+        "question": "Which Leadership Principle is demonstrated when you challenge a decision respectfully?",
+        "options": [
+          "Customer Obsession",
+          "Ownership",
+          "Have Backbone; Disagree and Commit",
+          "Bias for Action"
+        ],
+        "answer": 2,
+        "explanation": "'Have Backbone; Disagree and Commit' means respectfully challenging decisions you disagree with, presenting your case with data, but committing fully once a decision is made."
+      },
+      {
+        "question": "In Amazon's coding interview, how is the time typically split?",
+        "options": [
+          "45 minutes of coding only",
+          "15 minutes behavioral (LP) + 30 minutes coding",
+          "30 minutes behavioral + 15 minutes coding",
+          "All behavioral, no coding"
+        ],
+        "answer": 1,
+        "explanation": "Amazon's coding interviews typically start with 15 minutes of LP behavioral questions, followed by 30 minutes of coding. Both parts are evaluated separately."
+      }
+    ]
+  }
+  </script>
+</article>

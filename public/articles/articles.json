@@ -1,0 +1,814 @@
+[
+  {
+    "slug": "interview-roadmap",
+    "title": "Interview Preparation Roadmap",
+    "description": "Complete 3-month plan for cracking tech interviews — timeline, daily schedule, and what to study.",
+    "date": "2026-03-25",
+    "section": "Interview Essentials"
+  },
+  {
+    "slug": "resume-building",
+    "title": "Building a Standout Tech Resume",
+    "description": "Resume tips for software engineers — format, action verbs, quantifying impact, ATS optimization.",
+    "date": "2026-03-25",
+    "section": "Interview Essentials"
+  },
+  {
+    "slug": "common-interview-mistakes",
+    "title": "Common Interview Mistakes to Avoid",
+    "description": "Top mistakes candidates make and how to avoid them — communication, time management, and more.",
+    "date": "2026-03-25",
+    "section": "Interview Essentials"
+  },
+  {
+    "slug": "time-complexity-guide",
+    "title": "Time & Space Complexity Guide",
+    "description": "Big-O notation, analyzing complexity, amortized analysis, and space complexity fundamentals.",
+    "date": "2026-03-25",
+    "section": "Interview Essentials"
+  },
+  {
+    "slug": "negotiating-offers",
+    "title": "Negotiating Tech Job Offers",
+    "description": "Salary negotiation strategies, equity, benefits, counter-offers, and competing offers.",
+    "date": "2026-03-25",
+    "section": "Interview Essentials"
+  },
+  {
+    "slug": "arrays-and-strings",
+    "title": "Arrays and Strings",
+    "description": "Array operations, string manipulation, common patterns, and 10+ coding problems with solutions.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "linked-lists",
+    "title": "Linked Lists",
+    "description": "Singly/doubly linked lists, cycle detection, reversal, merge, and common interview problems.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "stacks-and-queues",
+    "title": "Stacks and Queues",
+    "description": "Implementation, monotonic stack, queue using stacks, valid parentheses, and min stack problems.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "hash-tables",
+    "title": "Hash Tables and Hash Maps",
+    "description": "Hashing, collision resolution, implementation, and classic problems like Two Sum and Group Anagrams.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "binary-trees",
+    "title": "Binary Trees",
+    "description": "Traversals, properties, and common problems — height, diameter, LCA, path sum with code.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "binary-search-trees",
+    "title": "Binary Search Trees",
+    "description": "BST operations, validation, balancing, kth smallest, and inorder successor problems.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "heaps-priority-queues",
+    "title": "Heaps and Priority Queues",
+    "description": "Min/max heap, heapify, heap sort, top-K problems, and median finding.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "graphs-fundamentals",
+    "title": "Graphs: Representation and Traversal",
+    "description": "Adjacency list/matrix, BFS, DFS, connected components, and cycle detection with code.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "tries",
+    "title": "Tries (Prefix Trees)",
+    "description": "Trie implementation, insert/search/delete, autocomplete, and word search problems.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "advanced-data-structures",
+    "title": "Advanced Data Structures",
+    "description": "Segment trees, Fenwick trees, disjoint set union, and LRU cache implementation.",
+    "date": "2026-03-25",
+    "section": "Data Structures"
+  },
+  {
+    "slug": "sorting-algorithms",
+    "title": "Sorting Algorithms",
+    "description": "Bubble, selection, insertion, merge, quick, and heap sort with complexity comparison.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "searching-algorithms",
+    "title": "Searching Algorithms",
+    "description": "Linear search, binary search variations, rotated array search, and interpolation search.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "recursion-and-backtracking",
+    "title": "Recursion and Backtracking",
+    "description": "Recursion basics, N-Queens, Sudoku solver, permutations, combinations, and subsets.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "dynamic-programming",
+    "title": "Dynamic Programming",
+    "description": "Memoization vs tabulation, knapsack, LCS, LIS, coin change, and edit distance.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "greedy-algorithms",
+    "title": "Greedy Algorithms",
+    "description": "Activity selection, fractional knapsack, Huffman coding, Dijkstra's, and when greedy works.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "graph-algorithms",
+    "title": "Graph Algorithms",
+    "description": "Dijkstra, Bellman-Ford, Floyd-Warshall, topological sort, MST, and SCC algorithms.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "divide-and-conquer",
+    "title": "Divide and Conquer",
+    "description": "Merge sort, quicksort analysis, closest pair, matrix multiplication, and Master theorem.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "bit-manipulation",
+    "title": "Bit Manipulation",
+    "description": "Bitwise operators, common tricks, power of 2 checks, counting set bits, and XOR problems.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "string-algorithms",
+    "title": "String Algorithms",
+    "description": "KMP, Rabin-Karp, longest palindromic substring, string hashing, and interview problems.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "mathematical-algorithms",
+    "title": "Mathematical Algorithms for Interviews",
+    "description": "GCD/LCM, prime sieve, modular arithmetic, fast exponentiation, and combinatorics.",
+    "date": "2026-03-25",
+    "section": "Algorithms"
+  },
+  {
+    "slug": "two-pointers",
+    "title": "Two Pointers Pattern",
+    "description": "Pair sum, remove duplicates, container with most water, 3Sum, and trapping rain water.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "sliding-window",
+    "title": "Sliding Window Pattern",
+    "description": "Fixed and variable size windows, max sum subarray, longest substring, minimum window substring.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "fast-slow-pointers",
+    "title": "Fast & Slow Pointers",
+    "description": "Floyd's cycle detection, find middle of linked list, happy number, and linked list cycle.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "merge-intervals",
+    "title": "Merge Intervals Pattern",
+    "description": "Interval merging, insertion, intersection, meeting rooms, and employee free time.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "topological-sort-pattern",
+    "title": "Topological Sort Pattern",
+    "description": "Kahn's algorithm, DFS approach, course schedule, and alien dictionary problems.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "binary-search-patterns",
+    "title": "Binary Search Patterns",
+    "description": "Classic binary search, rotated array, peak element, 2D matrix, and capacity problems.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "bfs-dfs-patterns",
+    "title": "BFS and DFS Patterns",
+    "description": "Level order traversal, shortest path, number of islands, word ladder, and clone graph.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "dp-patterns",
+    "title": "Dynamic Programming Patterns",
+    "description": "Knapsack, unbounded knapsack, Fibonacci, LCS, and palindrome patterns with code.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "tree-patterns",
+    "title": "Tree Interview Patterns",
+    "description": "DFS patterns, BFS patterns, BST patterns — path sum, zigzag, validate, kth smallest.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "backtracking-patterns",
+    "title": "Backtracking Patterns",
+    "description": "Permutations, combinations, subsets, N-Queens, word search, palindrome partitioning.",
+    "date": "2026-03-25",
+    "section": "Coding Patterns"
+  },
+  {
+    "slug": "javascript-fundamentals",
+    "title": "JavaScript Fundamentals for Interviews",
+    "description": "var/let/const, hoisting, type coercion, == vs ===, typeof, truthy/falsy values.",
+    "date": "2026-03-25",
+    "section": "JavaScript"
+  },
+  {
+    "slug": "closures-and-scope",
+    "title": "Closures and Scope in JavaScript",
+    "description": "Lexical scope, closure examples, IIFE, module pattern, and closure interview questions.",
+    "date": "2026-03-25",
+    "section": "JavaScript"
+  },
+  {
+    "slug": "promises-async-await",
+    "title": "Promises and Async/Await",
+    "description": "Promise states, chaining, Promise.all/race/allSettled, async/await, and error handling.",
+    "date": "2026-03-25",
+    "section": "JavaScript"
+  },
+  {
+    "slug": "prototypes-and-classes",
+    "title": "Prototypes and Classes in JavaScript",
+    "description": "Prototype chain, Object.create, ES6 classes, inheritance, and instanceof.",
+    "date": "2026-03-25",
+    "section": "JavaScript"
+  },
+  {
+    "slug": "event-loop",
+    "title": "The JavaScript Event Loop",
+    "description": "Call stack, task queue, microtask queue, execution order, and predict-the-output questions.",
+    "date": "2026-03-25",
+    "section": "JavaScript"
+  },
+  {
+    "slug": "es6-plus-features",
+    "title": "ES6+ Features for Interviews",
+    "description": "Destructuring, spread/rest, arrow functions, Map/Set, generators, optional chaining.",
+    "date": "2026-03-25",
+    "section": "JavaScript"
+  },
+  {
+    "slug": "javascript-design-patterns",
+    "title": "JavaScript Design Patterns",
+    "description": "Singleton, Observer, Factory, Module, Decorator, and Proxy patterns with examples.",
+    "date": "2026-03-25",
+    "section": "JavaScript"
+  },
+  {
+    "slug": "dom-and-web-apis",
+    "title": "DOM Manipulation and Web APIs",
+    "description": "DOM traversal, event delegation, debounce/throttle, Intersection Observer, fetch API.",
+    "date": "2026-03-25",
+    "section": "JavaScript"
+  },
+  {
+    "slug": "python-fundamentals",
+    "title": "Python Fundamentals for Interviews",
+    "description": "Data types, mutability, comprehensions, generators, decorators, *args/**kwargs.",
+    "date": "2026-03-25",
+    "section": "Python"
+  },
+  {
+    "slug": "python-data-structures",
+    "title": "Python Built-in Data Structures",
+    "description": "Lists, dicts, sets, deque, heapq, Counter, defaultdict, and bisect module.",
+    "date": "2026-03-25",
+    "section": "Python"
+  },
+  {
+    "slug": "python-oop",
+    "title": "Python OOP for Interviews",
+    "description": "Classes, inheritance, MRO, dunder methods, property decorators, and abstract classes.",
+    "date": "2026-03-25",
+    "section": "Python"
+  },
+  {
+    "slug": "python-advanced",
+    "title": "Advanced Python Topics",
+    "description": "Generators, context managers, decorators, concurrency, asyncio, and the GIL.",
+    "date": "2026-03-25",
+    "section": "Python"
+  },
+  {
+    "slug": "python-coding-tricks",
+    "title": "Python Coding Tricks for Interviews",
+    "description": "One-liners, Pythonic patterns, common gotchas, performance tips, and useful stdlib.",
+    "date": "2026-03-25",
+    "section": "Python"
+  },
+  {
+    "slug": "sql-fundamentals",
+    "title": "SQL Fundamentals",
+    "description": "SELECT, WHERE, GROUP BY, HAVING, ORDER BY, aggregate functions, and CASE statements.",
+    "date": "2026-03-25",
+    "section": "SQL & Databases"
+  },
+  {
+    "slug": "sql-joins-subqueries",
+    "title": "SQL Joins and Subqueries",
+    "description": "INNER/LEFT/RIGHT/FULL joins, self-joins, correlated subqueries, EXISTS, and CTEs.",
+    "date": "2026-03-25",
+    "section": "SQL & Databases"
+  },
+  {
+    "slug": "database-normalization",
+    "title": "Database Normalization",
+    "description": "1NF through BCNF, denormalization, when to normalize vs denormalize.",
+    "date": "2026-03-25",
+    "section": "SQL & Databases"
+  },
+  {
+    "slug": "indexing-optimization",
+    "title": "Database Indexing and Optimization",
+    "description": "B-tree indexes, composite indexes, covering indexes, EXPLAIN plans, query optimization.",
+    "date": "2026-03-25",
+    "section": "SQL & Databases"
+  },
+  {
+    "slug": "nosql-databases",
+    "title": "NoSQL Databases",
+    "description": "Document, key-value, column, graph stores, CAP theorem, and eventual consistency.",
+    "date": "2026-03-25",
+    "section": "SQL & Databases"
+  },
+  {
+    "slug": "system-design-basics",
+    "title": "System Design Interview Basics",
+    "description": "Framework for approaching system design, CAP theorem, ACID, BASE, common building blocks.",
+    "date": "2026-03-25",
+    "section": "System Design"
+  },
+  {
+    "slug": "scalability-fundamentals",
+    "title": "Scalability Fundamentals",
+    "description": "Horizontal vs vertical scaling, replication, sharding, partitioning, consistent hashing.",
+    "date": "2026-03-25",
+    "section": "System Design"
+  },
+  {
+    "slug": "load-balancing",
+    "title": "Load Balancing",
+    "description": "Round-robin, least connections, L4 vs L7, health checks, sticky sessions, and CDN.",
+    "date": "2026-03-25",
+    "section": "System Design"
+  },
+  {
+    "slug": "caching-strategies",
+    "title": "Caching Strategies",
+    "description": "Cache-aside, write-through, write-behind, eviction policies, Redis, and CDN caching.",
+    "date": "2026-03-25",
+    "section": "System Design"
+  },
+  {
+    "slug": "database-design-system",
+    "title": "Database Design for System Design",
+    "description": "SQL vs NoSQL, schema design, indexing, replication, sharding, and consistency models.",
+    "date": "2026-03-25",
+    "section": "System Design"
+  },
+  {
+    "slug": "microservices-architecture",
+    "title": "Microservices Architecture",
+    "description": "Monolith vs microservices, gRPC, message queues, API gateway, and circuit breaker.",
+    "date": "2026-03-25",
+    "section": "System Design"
+  },
+  {
+    "slug": "url-shortener-design",
+    "title": "Design: URL Shortener",
+    "description": "Full system design walkthrough — requirements, API, database, encoding, caching, analytics.",
+    "date": "2026-03-25",
+    "section": "System Design"
+  },
+  {
+    "slug": "chat-system-design",
+    "title": "Design: Chat System",
+    "description": "WebSocket vs polling, message storage, presence, group chat, push notifications.",
+    "date": "2026-03-25",
+    "section": "System Design"
+  },
+  {
+    "slug": "oop-principles",
+    "title": "OOP Principles for Interviews",
+    "description": "Encapsulation, inheritance, polymorphism, and abstraction with real-world examples.",
+    "date": "2026-03-25",
+    "section": "Object-Oriented Design"
+  },
+  {
+    "slug": "solid-principles",
+    "title": "SOLID Principles",
+    "description": "Single Responsibility, Open/Closed, Liskov, Interface Segregation, Dependency Inversion.",
+    "date": "2026-03-25",
+    "section": "Object-Oriented Design"
+  },
+  {
+    "slug": "design-patterns-creational",
+    "title": "Creational Design Patterns",
+    "description": "Singleton, Factory Method, Abstract Factory, Builder, and Prototype patterns.",
+    "date": "2026-03-25",
+    "section": "Object-Oriented Design"
+  },
+  {
+    "slug": "design-patterns-structural",
+    "title": "Structural Design Patterns",
+    "description": "Adapter, Bridge, Composite, Decorator, Facade, and Proxy patterns with code.",
+    "date": "2026-03-25",
+    "section": "Object-Oriented Design"
+  },
+  {
+    "slug": "design-patterns-behavioral",
+    "title": "Behavioral Design Patterns",
+    "description": "Observer, Strategy, Command, State, Template Method, and Iterator patterns.",
+    "date": "2026-03-25",
+    "section": "Object-Oriented Design"
+  },
+  {
+    "slug": "lld-parking-lot",
+    "title": "Low-Level Design: Parking Lot",
+    "description": "Full OOD walkthrough — requirements, class diagram, and code implementation.",
+    "date": "2026-03-25",
+    "section": "Object-Oriented Design"
+  },
+  {
+    "slug": "star-method",
+    "title": "The STAR Method",
+    "description": "Situation, Task, Action, Result framework with example responses for common questions.",
+    "date": "2026-03-25",
+    "section": "Behavioral Interview"
+  },
+  {
+    "slug": "leadership-questions",
+    "title": "Leadership Interview Questions",
+    "description": "Leading teams, dealing with ambiguity, making difficult decisions — with STAR examples.",
+    "date": "2026-03-25",
+    "section": "Behavioral Interview"
+  },
+  {
+    "slug": "conflict-resolution",
+    "title": "Conflict Resolution Questions",
+    "description": "Disagreements, pushing back, handling difficult stakeholders — with example responses.",
+    "date": "2026-03-25",
+    "section": "Behavioral Interview"
+  },
+  {
+    "slug": "teamwork-questions",
+    "title": "Teamwork Interview Questions",
+    "description": "Collaboration, cross-functional work, mentoring, and code review examples.",
+    "date": "2026-03-25",
+    "section": "Behavioral Interview"
+  },
+  {
+    "slug": "growth-mindset",
+    "title": "Growth & Failure Questions",
+    "description": "Biggest failure, lessons learned, areas for improvement, and handling feedback.",
+    "date": "2026-03-25",
+    "section": "Behavioral Interview"
+  },
+  {
+    "slug": "html-css-interview",
+    "title": "HTML & CSS Interview Questions",
+    "description": "Semantic HTML, box model, flexbox, grid, positioning, responsive design, specificity.",
+    "date": "2026-03-25",
+    "section": "Web Development"
+  },
+  {
+    "slug": "react-interview-guide",
+    "title": "React Interview Guide",
+    "description": "Virtual DOM, hooks, lifecycle, context, state management, and React patterns.",
+    "date": "2026-03-25",
+    "section": "Web Development"
+  },
+  {
+    "slug": "nodejs-interview",
+    "title": "Node.js Interview Questions",
+    "description": "Event loop, streams, clustering, middleware, Express, and error handling.",
+    "date": "2026-03-25",
+    "section": "Web Development"
+  },
+  {
+    "slug": "rest-api-design",
+    "title": "REST API Design",
+    "description": "REST principles, HTTP methods, status codes, versioning, pagination, JWT, OAuth.",
+    "date": "2026-03-25",
+    "section": "Web Development"
+  },
+  {
+    "slug": "web-security-basics",
+    "title": "Web Security for Interviews",
+    "description": "XSS, CSRF, SQL injection, CORS, CSP, HTTPS/TLS, and authentication best practices.",
+    "date": "2026-03-25",
+    "section": "Web Development"
+  },
+  {
+    "slug": "os-processes-threads",
+    "title": "Processes and Threads",
+    "description": "Process vs thread, context switching, synchronization, mutex, semaphore, deadlock.",
+    "date": "2026-03-25",
+    "section": "Operating Systems"
+  },
+  {
+    "slug": "os-memory-management",
+    "title": "Memory Management",
+    "description": "Virtual memory, paging, segmentation, page replacement algorithms, TLB.",
+    "date": "2026-03-25",
+    "section": "Operating Systems"
+  },
+  {
+    "slug": "os-scheduling",
+    "title": "CPU Scheduling",
+    "description": "FCFS, SJF, Round Robin, Priority, MLFQ scheduling with comparison tables.",
+    "date": "2026-03-25",
+    "section": "Operating Systems"
+  },
+  {
+    "slug": "networking-fundamentals",
+    "title": "Networking Fundamentals",
+    "description": "OSI model, TCP/IP stack, IP addressing, subnetting, DNS, and DHCP.",
+    "date": "2026-03-25",
+    "section": "Computer Networks"
+  },
+  {
+    "slug": "tcp-udp-http",
+    "title": "TCP, UDP, and HTTP",
+    "description": "TCP handshake, congestion control, UDP, HTTP/1.1 vs HTTP/2 vs HTTP/3, WebSockets.",
+    "date": "2026-03-25",
+    "section": "Computer Networks"
+  },
+  {
+    "slug": "api-networking",
+    "title": "API & Networking for Developers",
+    "description": "REST vs GraphQL vs gRPC, WebSockets, SSE, CDN, and DNS resolution flow.",
+    "date": "2026-03-25",
+    "section": "Computer Networks"
+  },
+  {
+    "slug": "big-o-cheatsheet",
+    "title": "Big-O Complexity Cheat Sheet",
+    "description": "Complete table of data structure operations, sorting algorithms, and common pattern complexities.",
+    "date": "2026-03-25",
+    "section": "Quick Reference"
+  },
+  {
+    "slug": "data-structures-cheatsheet",
+    "title": "Data Structures Cheat Sheet",
+    "description": "Quick reference for arrays, linked lists, trees, graphs, heaps, hash tables — operations and complexities.",
+    "date": "2026-03-25",
+    "section": "Quick Reference"
+  },
+  {
+    "slug": "sorting-cheatsheet",
+    "title": "Sorting Algorithms Cheat Sheet",
+    "description": "Visual comparison, stability, in-place, best/avg/worst case for all sorting algorithms.",
+    "date": "2026-03-25",
+    "section": "Quick Reference"
+  },
+  {
+    "slug": "system-design-cheatsheet",
+    "title": "System Design Cheat Sheet",
+    "description": "Numbers every developer should know, common components, and estimation formulas.",
+    "date": "2026-03-25",
+    "section": "Quick Reference"
+  },
+  {
+    "slug": "mock-coding-round-1",
+    "title": "Mock Coding Interview 1",
+    "description": "3 progressive problems: Two Sum, LRU Cache, Median of Two Sorted Arrays — with full solutions.",
+    "date": "2026-03-25",
+    "section": "Mock Interviews"
+  },
+  {
+    "slug": "mock-coding-round-2",
+    "title": "Mock Coding Interview 2",
+    "description": "3 problems: Valid Parentheses, Binary Tree Level Order, Word Break — with hints and solutions.",
+    "date": "2026-03-25",
+    "section": "Mock Interviews"
+  },
+  {
+    "slug": "mock-system-design-1",
+    "title": "Mock System Design: Twitter",
+    "description": "Full mock interview walkthrough designing Twitter — requirements, estimation, schema, architecture.",
+    "date": "2026-03-25",
+    "section": "Mock Interviews"
+  },
+  {
+    "slug": "mock-behavioral-1",
+    "title": "Mock Behavioral Interview",
+    "description": "10 common behavioral questions with sample STAR responses and evaluation criteria.",
+    "date": "2026-03-25",
+    "section": "Mock Interviews"
+  },
+  {
+    "slug": "google-interview-guide",
+    "title": "Google Interview Guide",
+    "description": "Interview process, Googleyness, coding round tips, system design expectations, and timeline.",
+    "date": "2026-03-25",
+    "section": "Company Guide"
+  },
+  {
+    "slug": "amazon-interview-guide",
+    "title": "Amazon Interview Guide",
+    "description": "Leadership Principles, loop interview, bar raiser, behavioral focus, and coding expectations.",
+    "date": "2026-03-25",
+    "section": "Company Guide"
+  },
+  {
+    "slug": "meta-interview-guide",
+    "title": "Meta (Facebook) Interview Guide",
+    "description": "Interview process, coding expectations, system design, and product sense evaluation.",
+    "date": "2026-03-25",
+    "section": "Company Guide"
+  },
+  {
+    "slug": "microsoft-interview-guide",
+    "title": "Microsoft Interview Guide",
+    "description": "Interview loop, growth mindset, coding style, and system design expectations.",
+    "date": "2026-03-25",
+    "section": "Company Guide"
+  },
+  {
+    "slug": "startup-interview-guide",
+    "title": "Startup Interview Guide",
+    "description": "How startup interviews differ, take-home projects, culture fit, equity evaluation.",
+    "date": "2026-03-25",
+    "section": "Company Guide"
+  },
+  {
+    "slug": "how-the-internet-works",
+    "title": "How the Internet Works",
+    "description": "DNS resolution, HTTP lifecycle, what happens when you type a URL, TCP/IP, SSL/TLS handshake.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "git-version-control",
+    "title": "Git & Version Control for Interviews",
+    "description": "Git internals, branching strategies, merge vs rebase, cherry-pick, reflog, and common questions.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "agile-scrum-sdlc",
+    "title": "Agile, Scrum & SDLC",
+    "description": "Waterfall vs Agile, Scrum roles & ceremonies, Kanban, user stories, and process questions.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "cicd-devops",
+    "title": "CI/CD and DevOps Fundamentals",
+    "description": "Build pipelines, Docker, Kubernetes overview, blue-green deployment, canary releases, feature flags.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "cloud-computing-basics",
+    "title": "Cloud Computing Basics",
+    "description": "IaaS/PaaS/SaaS, AWS/GCP/Azure key services, serverless, auto-scaling, cloud interview questions.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "testing-fundamentals",
+    "title": "Software Testing Fundamentals",
+    "description": "Unit, integration, E2E testing, test pyramid, TDD, mocking, coverage, and testable code.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "software-architecture",
+    "title": "Software Architecture Patterns",
+    "description": "Monolithic, microservices, event-driven, CQRS, clean architecture, MVC, and tradeoff questions.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "linux-command-line",
+    "title": "Linux & Command Line for Interviews",
+    "description": "Essential commands, file permissions, process management, shell scripting, and common questions.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "tech-industry-trends",
+    "title": "Tech Industry Trends for Interviews",
+    "description": "AI/ML basics, blockchain, edge computing, quantum computing — how to discuss trends intelligently.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "open-source-contributions",
+    "title": "Open Source & Side Projects",
+    "description": "Contributing to open source, building side projects, GitHub profile optimization, and licenses.",
+    "date": "2026-03-25",
+    "section": "General Knowledge"
+  },
+  {
+    "slug": "tell-me-about-yourself",
+    "title": "Tell Me About Yourself",
+    "description": "The #1 interview question — 2-minute pitch formula, sample responses by career stage, common mistakes.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  },
+  {
+    "slug": "strengths-and-weaknesses",
+    "title": "Strengths and Weaknesses",
+    "description": "How to answer authentically — choosing the right strength, the genuine weakness formula, sample answers.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  },
+  {
+    "slug": "why-this-company",
+    "title": "Why This Company? Why This Role?",
+    "description": "Motivation questions — researching the company, positive framing, why you're leaving, where you see yourself.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  },
+  {
+    "slug": "handling-pressure-stress",
+    "title": "Handling Pressure and Stress",
+    "description": "Working under deadlines, prioritization frameworks, STAR examples showing composure under pressure.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  },
+  {
+    "slug": "decision-making",
+    "title": "Decision Making Questions",
+    "description": "Difficult decisions, incomplete information, unpopular decisions — frameworks and STAR examples.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  },
+  {
+    "slug": "adaptability-change",
+    "title": "Adaptability and Change Management",
+    "description": "Handling shifting priorities, learning quickly, requirements changing mid-project — with examples.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  },
+  {
+    "slug": "communication-skills",
+    "title": "Communication Skills Questions",
+    "description": "Explaining tech to non-tech stakeholders, presentations, miscommunication, keeping teams informed.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  },
+  {
+    "slug": "career-goals-motivation",
+    "title": "Career Goals and Motivation",
+    "description": "What motivates you, 5-year plan, ideal environment, ideal manager — sample answers by career stage.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  },
+  {
+    "slug": "cultural-fit-values",
+    "title": "Cultural Fit and Values Questions",
+    "description": "Ideal culture, work-life balance, remote work, diversity, disagreeing with your manager.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  },
+  {
+    "slug": "ethical-dilemmas",
+    "title": "Ethical Dilemmas and Integrity Questions",
+    "description": "Ethical dilemmas at work, cutting corners, pushing back, confidential information — with STAR examples.",
+    "date": "2026-03-25",
+    "section": "Personal & Behavioral"
+  }
+]

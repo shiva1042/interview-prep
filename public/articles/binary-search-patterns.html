@@ -1,0 +1,533 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Binary Search Patterns</h1>
+
+  <p>Binary search is not just for finding an element in a sorted array. It is a powerful pattern for any problem where you can define a monotonic predicate -- a condition that flips from false to true (or vice versa) at some boundary. Mastering binary search variants is essential for interviews.</p>
+
+  <h2>When to Use Binary Search</h2>
+
+  <table>
+    <tr><th>Signal</th><th>Example Problem</th></tr>
+    <tr><td>Sorted array lookup</td><td>Classic binary search</td></tr>
+    <tr><td>Find boundary / first true / last true</td><td>First Bad Version, Search Insert Position</td></tr>
+    <tr><td>Rotated sorted array</td><td>Search in Rotated Sorted Array</td></tr>
+    <tr><td>Peak or valley finding</td><td>Find Peak Element</td></tr>
+    <tr><td>Binary search on answer (minimize max / maximize min)</td><td>Capacity to Ship Packages, Koko Eating Bananas</td></tr>
+    <tr><td>2D matrix with sorted properties</td><td>Search a 2D Matrix</td></tr>
+  </table>
+
+  <h2>Pattern 1: Classic Binary Search</h2>
+
+  <h4>JavaScript</h4>
+  <pre>
+function binarySearch(nums, target) {
+    let left = 0;
+    let right = nums.length - 1;
+
+    while (left <= right) {
+        const mid = left + Math.floor((right - left) / 2);
+
+        if (nums[mid] === target) {
+            return mid;
+        } else if (nums[mid] < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+
+    return -1; // not found
+}
+
+// Example
+console.log(binarySearch([1, 3, 5, 7, 9, 11], 7));  // 3
+console.log(binarySearch([1, 3, 5, 7, 9, 11], 4));  // -1
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def binary_search(nums: list[int], target: int) -> int:
+    left, right = 0, len(nums) - 1
+
+    while left <= right:
+        mid = left + (right - left) // 2
+
+        if nums[mid] == target:
+            return mid
+        elif nums[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return -1
+
+# Example
+print(binary_search([1, 3, 5, 7, 9, 11], 7))  # 3
+print(binary_search([1, 3, 5, 7, 9, 11], 4))  # -1
+  </pre>
+
+  <div class="warning"><strong>Overflow Bug:</strong> Always compute mid as <code>left + (right - left) / 2</code> instead of <code>(left + right) / 2</code> to avoid integer overflow in languages like Java and C++. In JavaScript and Python this is not strictly necessary but is a good habit.</div>
+
+  <h2>Pattern 2: Find Left Boundary (First Occurrence)</h2>
+  <p>Find the first position where a condition is true. This is the most versatile binary search template.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function findFirst(nums, target) {
+    let left = 0;
+    let right = nums.length - 1;
+    let result = -1;
+
+    while (left <= right) {
+        const mid = left + Math.floor((right - left) / 2);
+
+        if (nums[mid] === target) {
+            result = mid;
+            right = mid - 1; // keep searching left for earlier occurrence
+        } else if (nums[mid] < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+
+    return result;
+}
+
+// Find last occurrence
+function findLast(nums, target) {
+    let left = 0;
+    let right = nums.length - 1;
+    let result = -1;
+
+    while (left <= right) {
+        const mid = left + Math.floor((right - left) / 2);
+
+        if (nums[mid] === target) {
+            result = mid;
+            left = mid + 1; // keep searching right for later occurrence
+        } else if (nums[mid] < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+
+    return result;
+}
+
+// Example: Find first and last position of target
+console.log(findFirst([5,7,7,8,8,10], 8)); // 3
+console.log(findLast([5,7,7,8,8,10], 8));  // 4
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def find_first(nums: list[int], target: int) -> int:
+    left, right = 0, len(nums) - 1
+    result = -1
+
+    while left <= right:
+        mid = left + (right - left) // 2
+        if nums[mid] == target:
+            result = mid
+            right = mid - 1
+        elif nums[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return result
+
+def find_last(nums: list[int], target: int) -> int:
+    left, right = 0, len(nums) - 1
+    result = -1
+
+    while left <= right:
+        mid = left + (right - left) // 2
+        if nums[mid] == target:
+            result = mid
+            left = mid + 1
+        elif nums[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return result
+
+# Example
+print(find_first([5,7,7,8,8,10], 8))  # 3
+print(find_last([5,7,7,8,8,10], 8))   # 4
+  </pre>
+
+  <h2>Pattern 3: Search in Rotated Sorted Array</h2>
+  <p>A sorted array has been rotated at an unknown pivot. Search for a target value.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function search(nums, target) {
+    let left = 0;
+    let right = nums.length - 1;
+
+    while (left <= right) {
+        const mid = left + Math.floor((right - left) / 2);
+
+        if (nums[mid] === target) return mid;
+
+        // Determine which half is sorted
+        if (nums[left] <= nums[mid]) {
+            // Left half is sorted
+            if (nums[left] <= target && target < nums[mid]) {
+                right = mid - 1; // target is in sorted left half
+            } else {
+                left = mid + 1;  // target is in right half
+            }
+        } else {
+            // Right half is sorted
+            if (nums[mid] < target && target <= nums[right]) {
+                left = mid + 1;  // target is in sorted right half
+            } else {
+                right = mid - 1; // target is in left half
+            }
+        }
+    }
+
+    return -1;
+}
+
+// Example
+console.log(search([4,5,6,7,0,1,2], 0)); // 4
+console.log(search([4,5,6,7,0,1,2], 3)); // -1
+console.log(search([1], 0));               // -1
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def search(nums: list[int], target: int) -> int:
+    left, right = 0, len(nums) - 1
+
+    while left <= right:
+        mid = left + (right - left) // 2
+
+        if nums[mid] == target:
+            return mid
+
+        if nums[left] <= nums[mid]:
+            # Left half is sorted
+            if nums[left] <= target < nums[mid]:
+                right = mid - 1
+            else:
+                left = mid + 1
+        else:
+            # Right half is sorted
+            if nums[mid] < target <= nums[right]:
+                left = mid + 1
+            else:
+                right = mid - 1
+
+    return -1
+
+# Example
+print(search([4,5,6,7,0,1,2], 0))  # 4
+print(search([4,5,6,7,0,1,2], 3))  # -1
+  </pre>
+
+  <div class="example"><strong>Key Insight:</strong> In a rotated sorted array, at least one half (left or right of mid) is always sorted. Determine which half is sorted, then check if the target falls within that sorted range.</div>
+
+  <h2>Pattern 4: Find Peak Element</h2>
+  <p>Find any peak element (greater than its neighbors). The array may have multiple peaks.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function findPeakElement(nums) {
+    let left = 0;
+    let right = nums.length - 1;
+
+    while (left < right) {
+        const mid = left + Math.floor((right - left) / 2);
+
+        if (nums[mid] > nums[mid + 1]) {
+            // Descending slope - peak is at mid or to the left
+            right = mid;
+        } else {
+            // Ascending slope - peak is to the right
+            left = mid + 1;
+        }
+    }
+
+    return left; // left === right, the peak index
+}
+
+// Example
+console.log(findPeakElement([1,2,3,1]));     // 2
+console.log(findPeakElement([1,2,1,3,5,6,4])); // 5 (or 1)
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def find_peak_element(nums: list[int]) -> int:
+    left, right = 0, len(nums) - 1
+
+    while left < right:
+        mid = left + (right - left) // 2
+
+        if nums[mid] > nums[mid + 1]:
+            right = mid
+        else:
+            left = mid + 1
+
+    return left
+
+# Example
+print(find_peak_element([1,2,3,1]))        # 2
+print(find_peak_element([1,2,1,3,5,6,4]))  # 5
+  </pre>
+
+  <h2>Pattern 5: Search a 2D Matrix</h2>
+  <p>Search a matrix where each row is sorted left-to-right and the first element of each row is greater than the last element of the previous row.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function searchMatrix(matrix, target) {
+    const m = matrix.length;
+    const n = matrix[0].length;
+    let left = 0;
+    let right = m * n - 1;
+
+    while (left <= right) {
+        const mid = left + Math.floor((right - left) / 2);
+        const row = Math.floor(mid / n);
+        const col = mid % n;
+        const val = matrix[row][col];
+
+        if (val === target) {
+            return true;
+        } else if (val < target) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+
+    return false;
+}
+
+// Example
+const matrix = [
+    [1,  3,  5,  7],
+    [10, 11, 16, 20],
+    [23, 30, 34, 60]
+];
+console.log(searchMatrix(matrix, 3));  // true
+console.log(searchMatrix(matrix, 13)); // false
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def search_matrix(matrix: list[list[int]], target: int) -> bool:
+    m, n = len(matrix), len(matrix[0])
+    left, right = 0, m * n - 1
+
+    while left <= right:
+        mid = left + (right - left) // 2
+        row, col = divmod(mid, n)
+        val = matrix[row][col]
+
+        if val == target:
+            return True
+        elif val < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return False
+
+# Example
+matrix = [[1,3,5,7],[10,11,16,20],[23,30,34,60]]
+print(search_matrix(matrix, 3))   # True
+print(search_matrix(matrix, 13))  # False
+  </pre>
+
+  <div class="tip"><strong>Trick:</strong> Treat the 2D matrix as a flattened 1D sorted array. Map index <code>mid</code> to <code>row = mid / cols</code>, <code>col = mid % cols</code>.</div>
+
+  <h2>Pattern 6: Binary Search on Answer</h2>
+  <p>Instead of searching in an array, search over the space of possible answers. This applies when you can write a predicate function that is monotonic (once it becomes true, it stays true).</p>
+
+  <h3>Problem: Capacity to Ship Packages Within D Days</h3>
+  <p>Given package weights and D days, find the minimum ship capacity to ship all packages in order within D days.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function shipWithinDays(weights, days) {
+    // Binary search on the answer (capacity)
+    let left = Math.max(...weights);           // min capacity = heaviest package
+    let right = weights.reduce((a, b) => a + b, 0); // max capacity = ship everything in 1 day
+
+    function canShip(capacity) {
+        let daysNeeded = 1;
+        let currentLoad = 0;
+
+        for (const w of weights) {
+            if (currentLoad + w > capacity) {
+                daysNeeded++;
+                currentLoad = 0;
+            }
+            currentLoad += w;
+        }
+
+        return daysNeeded <= days;
+    }
+
+    while (left < right) {
+        const mid = left + Math.floor((right - left) / 2);
+
+        if (canShip(mid)) {
+            right = mid; // try smaller capacity
+        } else {
+            left = mid + 1; // need more capacity
+        }
+    }
+
+    return left;
+}
+
+// Example
+console.log(shipWithinDays([1,2,3,4,5,6,7,8,9,10], 5)); // 15
+console.log(shipWithinDays([3,2,2,4,1,4], 3));            // 6
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def ship_within_days(weights: list[int], days: int) -> int:
+    def can_ship(capacity: int) -> bool:
+        days_needed = 1
+        current_load = 0
+
+        for w in weights:
+            if current_load + w > capacity:
+                days_needed += 1
+                current_load = 0
+            current_load += w
+
+        return days_needed <= days
+
+    left = max(weights)
+    right = sum(weights)
+
+    while left < right:
+        mid = left + (right - left) // 2
+
+        if can_ship(mid):
+            right = mid
+        else:
+            left = mid + 1
+
+    return left
+
+# Example
+print(ship_within_days([1,2,3,4,5,6,7,8,9,10], 5))  # 15
+print(ship_within_days([3,2,2,4,1,4], 3))             # 6
+  </pre>
+
+  <div class="example"><strong>Binary Search on Answer Template:</strong><br>
+  1. Define the search space: [minimum possible answer, maximum possible answer].<br>
+  2. Write a predicate function: <code>canAchieve(mid)</code> that returns true/false.<br>
+  3. Binary search to find the first value where the predicate is true (for minimization) or the last value where it is true (for maximization).</div>
+
+  <h2>Complexity Summary</h2>
+
+  <table>
+    <tr><th>Problem</th><th>Time</th><th>Space</th></tr>
+    <tr><td>Classic Binary Search</td><td>O(log n)</td><td>O(1)</td></tr>
+    <tr><td>First/Last Occurrence</td><td>O(log n)</td><td>O(1)</td></tr>
+    <tr><td>Search in Rotated Array</td><td>O(log n)</td><td>O(1)</td></tr>
+    <tr><td>Find Peak Element</td><td>O(log n)</td><td>O(1)</td></tr>
+    <tr><td>Search 2D Matrix</td><td>O(log(m*n))</td><td>O(1)</td></tr>
+    <tr><td>Capacity to Ship</td><td>O(n * log S)</td><td>O(1)</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "Why should you compute mid as left + (right - left) / 2 instead of (left + right) / 2?",
+      "options": [
+        "It is faster",
+        "It prevents integer overflow when left + right exceeds the maximum integer value",
+        "It gives a different result",
+        "It handles negative numbers better"
+      ],
+      "answer": 1,
+      "explanation": "In languages with fixed-size integers (Java, C++), left + right can overflow. Using left + (right - left) / 2 avoids this by never exceeding the range."
+    },
+    {
+      "question": "In a rotated sorted array [4,5,6,7,0,1,2], how do you determine which half is sorted?",
+      "options": [
+        "The half with the smaller first element is sorted",
+        "If nums[left] <= nums[mid], the left half is sorted; otherwise the right half is sorted",
+        "Always check both halves",
+        "Compare nums[mid] with nums[0]"
+      ],
+      "answer": 1,
+      "explanation": "If nums[left] <= nums[mid], the left half [left..mid] is sorted. Otherwise, the right half [mid..right] must be sorted. This lets us determine which half to search."
+    },
+    {
+      "question": "In the Find Peak Element problem, why can we use binary search even though the array is not sorted?",
+      "options": [
+        "Because we sort the array first",
+        "Because we can always determine which direction has a peak by comparing mid with mid+1",
+        "Because peak elements are always at the center",
+        "We cannot actually use binary search for this"
+      ],
+      "answer": 1,
+      "explanation": "If nums[mid] < nums[mid+1], there must be a peak to the right (values are increasing). If nums[mid] > nums[mid+1], there must be a peak at mid or to the left. This monotonic property enables binary search."
+    },
+    {
+      "question": "In 'Binary Search on Answer', what defines the search space?",
+      "options": [
+        "The array indices",
+        "The range of possible answer values, from minimum to maximum feasible",
+        "The sorted input array",
+        "A fixed range from 0 to n"
+      ],
+      "answer": 1,
+      "explanation": "Instead of searching within an array, we search over the space of possible answers. For 'Capacity to Ship', the answer ranges from max(weights) to sum(weights)."
+    },
+    {
+      "question": "When searching a 2D matrix as a 1D array, how do you convert index mid to row and column?",
+      "options": [
+        "row = mid % cols, col = mid / cols",
+        "row = mid / cols, col = mid % cols",
+        "row = mid / rows, col = mid % rows",
+        "row = mid - cols, col = mid + cols"
+      ],
+      "answer": 1,
+      "explanation": "Using integer division: row = mid / numCols and col = mid % numCols. This maps a 1D index back to 2D coordinates in the matrix."
+    },
+    {
+      "question": "What is the key property that makes 'binary search on answer' work?",
+      "options": [
+        "The input must be sorted",
+        "The predicate function must be monotonic (once true, stays true or vice versa)",
+        "The answer must be an integer",
+        "The search space must be small"
+      ],
+      "answer": 1,
+      "explanation": "The predicate (feasibility check) must be monotonic: there exists a threshold where it switches from false to true. Binary search finds this threshold efficiently."
+    }
+  ]
+  </script>
+</article>

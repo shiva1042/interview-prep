@@ -1,0 +1,295 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Database Design for System Design</h1>
+
+  <p>Database selection and schema design are among the most impactful decisions in system design. The wrong choice can mean re-architecting the entire system later. This guide covers how to choose between SQL and NoSQL, design effective schemas, use indexing wisely, and scale databases at massive scale.</p>
+
+  <h2>SQL vs. NoSQL: When to Use What</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TD
+  Start["Choose a Database"] --> Q1{"Need ACID<br/>transactions?"}
+  Q1 -->|"Yes"| SQL["SQL (PostgreSQL, MySQL)"]
+  Q1 -->|"No"| Q2{"Data is<br/>highly structured<br/>with relationships?"}
+  Q2 -->|"Yes"| SQL
+  Q2 -->|"No"| Q3{"Need massive<br/>write scale?"}
+  Q3 -->|"Yes"| NoSQL["NoSQL (Cassandra, DynamoDB)"]
+  Q3 -->|"No"| Q4{"Schema changes<br/>frequently?"}
+  Q4 -->|"Yes"| DocDB["Document DB (MongoDB)"]
+  Q4 -->|"No"| Q5{"Graph<br/>relationships?"}
+  Q5 -->|"Yes"| GraphDB["Graph DB (Neo4j)"]
+  Q5 -->|"No"| SQL
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Feature</th><th>SQL (Relational)</th><th>NoSQL (Non-Relational)</th></tr>
+    <tr><td><strong>Data Model</strong></td><td>Tables with rows and columns; strict schema</td><td>Documents, key-value, wide-column, or graph</td></tr>
+    <tr><td><strong>Schema</strong></td><td>Fixed schema; changes require migrations</td><td>Flexible/schemaless; easy to evolve</td></tr>
+    <tr><td><strong>Transactions</strong></td><td>Full ACID transactions</td><td>Limited (some support single-document ACID)</td></tr>
+    <tr><td><strong>Joins</strong></td><td>Efficient joins across tables</td><td>No joins (denormalize or application-level joins)</td></tr>
+    <tr><td><strong>Scaling</strong></td><td>Primarily vertical; sharding is complex</td><td>Designed for horizontal scaling</td></tr>
+    <tr><td><strong>Consistency</strong></td><td>Strong consistency by default</td><td>Eventual consistency (tunable in some)</td></tr>
+    <tr><td><strong>Query Language</strong></td><td>SQL (standardized, powerful)</td><td>Varies (MongoDB query, CQL, DynamoDB API)</td></tr>
+    <tr><td><strong>Best For</strong></td><td>Financial data, user accounts, orders, complex queries</td><td>Real-time analytics, IoT, content management, caching</td></tr>
+  </table>
+
+  <h3>NoSQL Categories</h3>
+
+  <table>
+    <tr><th>Type</th><th>Examples</th><th>Data Model</th><th>Best For</th></tr>
+    <tr><td><strong>Key-Value</strong></td><td>Redis, DynamoDB, Memcached</td><td>Simple key → value pairs</td><td>Caching, sessions, simple lookups</td></tr>
+    <tr><td><strong>Document</strong></td><td>MongoDB, CouchDB, Firestore</td><td>JSON-like documents with nested structures</td><td>Content management, catalogs, user profiles</td></tr>
+    <tr><td><strong>Wide-Column</strong></td><td>Cassandra, HBase, Bigtable</td><td>Rows with dynamic columns; column families</td><td>Time-series, IoT, analytics, write-heavy workloads</td></tr>
+    <tr><td><strong>Graph</strong></td><td>Neo4j, Amazon Neptune</td><td>Nodes and edges with properties</td><td>Social networks, recommendations, fraud detection</td></tr>
+  </table>
+
+  <h2>Schema Design Principles</h2>
+
+  <h3>Normalization vs. Denormalization</h3>
+
+  <table>
+    <tr><th>Approach</th><th>Description</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>Normalized</strong> (3NF)</td><td>No data duplication; related data in separate tables linked by foreign keys</td><td>Data consistency; smaller storage; easy updates</td><td>Requires joins (slow at scale); complex queries</td></tr>
+    <tr><td><strong>Denormalized</strong></td><td>Intentionally duplicate data to avoid joins</td><td>Faster reads (no joins); simpler queries</td><td>Data redundancy; harder to keep consistent on updates</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>Example: Blog Post with Author</strong><br/><br/>
+    <strong>Normalized (SQL):</strong>
+    <pre>
+-- Two tables, no duplication
+CREATE TABLE users (
+    id BIGINT PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(255)
+);
+
+CREATE TABLE posts (
+    id BIGINT PRIMARY KEY,
+    user_id BIGINT REFERENCES users(id),
+    title VARCHAR(255),
+    content TEXT,
+    created_at TIMESTAMP
+);
+
+-- Query requires JOIN
+SELECT p.title, u.name FROM posts p
+JOIN users u ON p.user_id = u.id
+WHERE p.id = 123;
+    </pre>
+    <strong>Denormalized (NoSQL Document):</strong>
+    <pre>
+// Single document, author info embedded
+{
+    "post_id": "123",
+    "title": "System Design Guide",
+    "content": "...",
+    "author": {
+        "id": "456",
+        "name": "Jane Doe",
+        "email": "jane@example.com"
+    },
+    "created_at": "2025-01-15T10:00:00Z"
+}
+    </pre>
+  </div>
+
+  <div class="tip">
+    <strong>Rule of Thumb:</strong> Normalize for <em>write-heavy</em> workloads (data changes frequently). Denormalize for <em>read-heavy</em> workloads (data is read far more often than written). In practice, most systems use a mix.
+  </div>
+
+  <h2>Indexing Strategies</h2>
+
+  <p>Indexes dramatically speed up reads but slow down writes and consume storage. Choosing the right indexes is critical.</p>
+
+  <h3>Index Types</h3>
+
+  <table>
+    <tr><th>Index Type</th><th>Structure</th><th>Best For</th><th>Example</th></tr>
+    <tr><td><strong>B-Tree</strong></td><td>Balanced tree; ordered keys</td><td>Range queries, equality, sorting</td><td><code>WHERE age BETWEEN 20 AND 30</code></td></tr>
+    <tr><td><strong>Hash</strong></td><td>Hash table</td><td>Exact equality lookups only</td><td><code>WHERE email = 'jane@example.com'</code></td></tr>
+    <tr><td><strong>Composite</strong></td><td>Multi-column B-Tree</td><td>Queries filtering on multiple columns</td><td><code>INDEX(country, city, zip)</code></td></tr>
+    <tr><td><strong>Full-Text</strong></td><td>Inverted index</td><td>Text search</td><td><code>WHERE MATCH(body) AGAINST('design')</code></td></tr>
+    <tr><td><strong>Geospatial</strong></td><td>R-Tree or GeoHash</td><td>Location-based queries</td><td><code>ST_Distance(point, location) < 5000</code></td></tr>
+  </table>
+
+  <h3>Composite Index Ordering</h3>
+
+  <div class="warning">
+    <strong>Important:</strong> Column order in composite indexes matters! Follow the <strong>ESR rule</strong>:
+    <ol>
+      <li><strong>E</strong>quality columns first (exact match filters)</li>
+      <li><strong>S</strong>ort columns next (ORDER BY)</li>
+      <li><strong>R</strong>ange columns last (BETWEEN, &gt;, &lt;)</li>
+    </ol>
+  </div>
+
+  <pre>
+-- Query: Find active users in "US" ordered by created_at, age > 18
+SELECT * FROM users
+WHERE country = 'US' AND status = 'active' AND age > 18
+ORDER BY created_at DESC;
+
+-- Optimal composite index (ESR rule):
+CREATE INDEX idx_users ON users(country, status, created_at, age);
+-- Equality: country, status
+-- Sort: created_at
+-- Range: age
+  </pre>
+
+  <h2>Database Replication</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  App["Application"] -->|"Writes"| Primary["Primary<br/>(Leader)"]
+  App -->|"Reads"| R1["Replica 1"]
+  App -->|"Reads"| R2["Replica 2"]
+  App -->|"Reads"| R3["Replica 3"]
+  Primary -->|"WAL Stream"| R1
+  Primary -->|"WAL Stream"| R2
+  Primary -->|"WAL Stream"| R3
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Replication Type</th><th>Consistency</th><th>Latency</th><th>Data Safety</th></tr>
+    <tr><td><strong>Synchronous</strong></td><td>Strong -- replicas always up-to-date</td><td>High (wait for replica ACK)</td><td>No data loss on primary failure</td></tr>
+    <tr><td><strong>Asynchronous</strong></td><td>Eventual -- replication lag</td><td>Low (don't wait)</td><td>Possible data loss on primary failure</td></tr>
+    <tr><td><strong>Semi-synchronous</strong></td><td>At least one replica is in sync</td><td>Medium</td><td>Minimal data loss risk</td></tr>
+  </table>
+
+  <h2>Sharding Strategies</h2>
+
+  <h3>Choosing a Shard Key</h3>
+
+  <p>The shard key determines how data is distributed. A poor choice leads to hotspots and uneven distribution.</p>
+
+  <table>
+    <tr><th>Shard Key Strategy</th><th>Example</th><th>Distribution</th><th>Pitfall</th></tr>
+    <tr><td><strong>User ID (hash)</strong></td><td><code>shard = hash(user_id) % N</code></td><td>Uniform</td><td>Cross-user queries require scatter-gather</td></tr>
+    <tr><td><strong>Geographic Region</strong></td><td><code>shard = user.country</code></td><td>Uneven (US shard is huge)</td><td>Hotspot on popular regions</td></tr>
+    <tr><td><strong>Time-Based</strong></td><td><code>shard = month(created_at)</code></td><td>Uneven (current month is hot)</td><td>Write hotspot on latest shard</td></tr>
+    <tr><td><strong>Compound Key</strong></td><td><code>shard = hash(user_id + date)</code></td><td>Balanced</td><td>Complex routing logic</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>Good Shard Key Properties:</strong>
+    <ul>
+      <li><strong>High cardinality</strong> -- many distinct values for even distribution</li>
+      <li><strong>Even distribution</strong> -- no value dominates (avoid celebrity problem)</li>
+      <li><strong>Query locality</strong> -- common queries should hit a single shard</li>
+      <li><strong>Immutable</strong> -- changing the shard key means moving data</li>
+    </ul>
+  </div>
+
+  <h2>Consistency Models</h2>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  Strong["Strong<br/>Consistency"] -->|"Weaker"| Linear["Linearizable"]
+  Linear -->|"Weaker"| Sequential["Sequential<br/>Consistency"]
+  Sequential -->|"Weaker"| Causal["Causal<br/>Consistency"]
+  Causal -->|"Weaker"| Eventual["Eventual<br/>Consistency"]
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Model</th><th>Guarantee</th><th>Performance</th><th>Use Case</th></tr>
+    <tr><td><strong>Strong (Linearizable)</strong></td><td>Every read returns the most recent write</td><td>Slowest (coordination required)</td><td>Banking, inventory, leader election</td></tr>
+    <tr><td><strong>Sequential</strong></td><td>All clients see operations in the same order</td><td>Moderate</td><td>Collaborative editing</td></tr>
+    <tr><td><strong>Causal</strong></td><td>Causally related operations are seen in order; concurrent ops may differ</td><td>Good</td><td>Social media comments (replies appear after parent)</td></tr>
+    <tr><td><strong>Eventual</strong></td><td>Given enough time, all replicas converge</td><td>Fastest (no coordination)</td><td>DNS, likes/view counts, CDN</td></tr>
+  </table>
+
+  <h3>Strategies to Achieve Consistency</h3>
+
+  <table>
+    <tr><th>Strategy</th><th>How</th><th>Trade-off</th></tr>
+    <tr><td><strong>Read-your-writes</strong></td><td>After a write, route reads to the primary (or wait for replication)</td><td>Slightly higher read latency</td></tr>
+    <tr><td><strong>Quorum reads/writes</strong></td><td>W + R > N (write to W nodes, read from R nodes, N total)</td><td>Tunable consistency vs. availability</td></tr>
+    <tr><td><strong>Two-phase commit (2PC)</strong></td><td>Coordinator ensures all nodes commit or all abort</td><td>Blocking; coordinator is single point of failure</td></tr>
+    <tr><td><strong>Paxos / Raft</strong></td><td>Consensus algorithm; majority of nodes must agree</td><td>Complex; higher latency for writes</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>Quorum Example (DynamoDB-style):</strong><br/>
+    N = 3 (total replicas), W = 2 (write to 2), R = 2 (read from 2)<br/>
+    W + R = 4 > N = 3, so at least one node has the latest data in every read.<br/>
+    This guarantees strong consistency while allowing one node to be down.
+  </div>
+
+  <h2>Database Selection Cheat Sheet</h2>
+
+  <table>
+    <tr><th>System</th><th>Recommended DB</th><th>Why</th></tr>
+    <tr><td>E-commerce (orders, payments)</td><td>PostgreSQL / MySQL</td><td>ACID transactions for money</td></tr>
+    <tr><td>Social media feed</td><td>Cassandra + Redis</td><td>Write-heavy, eventually consistent</td></tr>
+    <tr><td>Real-time analytics</td><td>ClickHouse / Druid</td><td>Columnar, fast aggregation</td></tr>
+    <tr><td>Chat messages</td><td>Cassandra / HBase</td><td>Time-series, write-heavy, wide-column</td></tr>
+    <tr><td>User sessions</td><td>Redis / DynamoDB</td><td>Key-value, low latency, TTL support</td></tr>
+    <tr><td>Content management</td><td>MongoDB</td><td>Flexible schema, nested documents</td></tr>
+    <tr><td>Social graph (friends)</td><td>Neo4j / Neptune</td><td>Graph traversal queries</td></tr>
+    <tr><td>Search</td><td>Elasticsearch</td><td>Inverted index, full-text search</td></tr>
+    <tr><td>Metrics / time-series</td><td>InfluxDB / TimescaleDB</td><td>Optimized for time-series writes/queries</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "When should you choose a NoSQL document database over a relational database?",
+      "options": ["When you need ACID transactions across multiple entities", "When your schema changes frequently and data is semi-structured", "When you need complex JOIN queries", "When referential integrity is critical"],
+      "answer": 1,
+      "explanation": "Document databases like MongoDB excel when the schema is flexible and evolving, and the data naturally fits a nested document structure. Relational databases are better when you need strict schemas, complex joins, and full ACID transactions."
+    },
+    {
+      "question": "What is the ESR rule for composite index ordering?",
+      "options": ["Equality, Sort, Range -- put equality columns first, then sort columns, then range columns", "Every Single Row -- index every row in the table", "Exact, Substring, Regex -- order by query type", "Earliest, Sequential, Recent -- order by time"],
+      "answer": 0,
+      "explanation": "The ESR rule says to order composite index columns as: Equality (exact match) first, Sort (ORDER BY) second, Range (>, <, BETWEEN) last. This maximizes the usefulness of the index because equality narrows results most, and ranges terminate index scanning."
+    },
+    {
+      "question": "In a quorum-based system with N=3, W=2, R=2, what happens if one node goes down?",
+      "options": ["The system becomes unavailable", "Reads and writes still work because W=2 and R=2 can be satisfied with 2 remaining nodes", "Only reads work, writes fail", "Data is lost"],
+      "answer": 1,
+      "explanation": "With N=3, W=2, R=2, you need 2 nodes for writes and 2 for reads. If one node goes down, 2 remain -- exactly enough for both operations. However, if two nodes go down, neither reads nor writes can achieve quorum."
+    },
+    {
+      "question": "Why is denormalization preferred for read-heavy workloads?",
+      "options": ["It uses less storage", "It eliminates the need for expensive JOIN operations by duplicating data", "It ensures stronger consistency", "It makes writes faster"],
+      "answer": 1,
+      "explanation": "Denormalization embeds related data directly in the same record, eliminating the need for JOIN operations at read time. This trades increased storage and write complexity for significantly faster reads. It's the standard approach in NoSQL and for read-optimized SQL tables."
+    },
+    {
+      "question": "What is the main problem with using a timestamp (created_at) as a shard key?",
+      "options": ["Timestamps are not unique", "All recent writes go to the same shard, creating a write hotspot", "Timestamps cannot be indexed", "It prevents range queries"],
+      "answer": 1,
+      "explanation": "Time-based sharding means all new data (current time period) goes to a single shard, creating a write hotspot while older shards sit idle. A better approach is to combine timestamp with another field (like user_id) to distribute writes evenly."
+    },
+    {
+      "question": "Which consistency model is appropriate for a 'likes' counter on a social media post?",
+      "options": ["Strong consistency (linearizable)", "Sequential consistency", "Causal consistency", "Eventual consistency"],
+      "answer": 3,
+      "explanation": "Like counts don't need to be perfectly accurate in real-time. Eventual consistency is sufficient -- if one user sees 1,042 likes and another sees 1,039, that's acceptable. The count will converge. Strong consistency would add unnecessary latency for a non-critical metric."
+    }
+  ]
+  </script>
+</article>

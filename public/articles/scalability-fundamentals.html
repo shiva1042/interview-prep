@@ -1,0 +1,266 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Scalability Fundamentals</h1>
+
+  <p>Scalability is the ability of a system to handle increasing amounts of work by adding resources. Understanding how to scale systems is critical for system design interviews because nearly every design question involves handling millions or billions of users.</p>
+
+  <h2>Horizontal vs. Vertical Scaling</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  subgraph "Vertical Scaling (Scale Up)"
+    V1["Small Server<br/>4 CPU, 8GB RAM"] -->|"Upgrade"| V2["Big Server<br/>64 CPU, 512GB RAM"]
+  end
+  subgraph "Horizontal Scaling (Scale Out)"
+    H1["Server 1<br/>4 CPU, 8GB"]
+    H2["Server 2<br/>4 CPU, 8GB"]
+    H3["Server 3<br/>4 CPU, 8GB"]
+    H4["Server N<br/>4 CPU, 8GB"]
+  end
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Aspect</th><th>Vertical Scaling (Scale Up)</th><th>Horizontal Scaling (Scale Out)</th></tr>
+    <tr><td><strong>How</strong></td><td>Add more power to existing machine (CPU, RAM, SSD)</td><td>Add more machines to the pool</td></tr>
+    <tr><td><strong>Cost</strong></td><td>Expensive -- premium hardware costs grow exponentially</td><td>Cheaper -- use commodity hardware</td></tr>
+    <tr><td><strong>Limit</strong></td><td>Hard ceiling on single machine capacity</td><td>Virtually unlimited (add more nodes)</td></tr>
+    <tr><td><strong>Complexity</strong></td><td>Simple -- no distributed system concerns</td><td>Complex -- distributed state, consistency, networking</td></tr>
+    <tr><td><strong>Availability</strong></td><td>Single point of failure</td><td>Built-in redundancy</td></tr>
+    <tr><td><strong>Downtime</strong></td><td>Often requires downtime for upgrades</td><td>Can add/remove nodes without downtime</td></tr>
+    <tr><td><strong>Best For</strong></td><td>Databases, early-stage startups</td><td>Stateless services, web servers, read-heavy workloads</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> Most real-world systems use a combination of both. You scale vertically first (it's simpler), then scale horizontally when you hit limits. Databases often scale vertically longer than application servers.
+  </div>
+
+  <h2>Database Replication</h2>
+
+  <p>Replication creates copies of data across multiple nodes to improve read performance and fault tolerance.</p>
+
+  <h3>Leader-Follower (Master-Slave) Replication</h3>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  App["Application"] -->|"Writes"| Leader["Leader (Primary)"]
+  App -->|"Reads"| F1["Follower 1"]
+  App -->|"Reads"| F2["Follower 2"]
+  App -->|"Reads"| F3["Follower 3"]
+  Leader -->|"Replication<br/>Stream"| F1
+  Leader -->|"Replication<br/>Stream"| F2
+  Leader -->|"Replication<br/>Stream"| F3
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Replication Type</th><th>How It Works</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>Synchronous</strong></td><td>Leader waits for follower ACK before confirming write</td><td>Strong consistency; no data loss</td><td>Higher write latency; leader blocked if follower is slow</td></tr>
+    <tr><td><strong>Asynchronous</strong></td><td>Leader confirms write immediately, replicates in background</td><td>Fast writes; leader never blocked</td><td>Replication lag; potential data loss on leader failure</td></tr>
+    <tr><td><strong>Semi-synchronous</strong></td><td>Leader waits for at least one follower ACK</td><td>Balance of consistency and speed</td><td>Still some latency; complexity</td></tr>
+  </table>
+
+  <h3>Leader-Leader (Multi-Master) Replication</h3>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  Leader1["Leader 1<br/>(Data Center A)"] <-->|"Bidirectional<br/>Replication"| Leader2["Leader 2<br/>(Data Center B)"]
+  C1["Clients (Region A)"] --> Leader1
+  C2["Clients (Region B)"] --> Leader2
+    </pre>
+  </div>
+
+  <p>Multi-master allows writes to multiple nodes but introduces <strong>write conflicts</strong>. Conflict resolution strategies include:</p>
+  <ul>
+    <li><strong>Last Write Wins (LWW)</strong> -- use timestamps; simple but can lose data</li>
+    <li><strong>Application-level resolution</strong> -- let the app decide (e.g., merge changes)</li>
+    <li><strong>CRDTs</strong> (Conflict-Free Replicated Data Types) -- data structures that automatically resolve conflicts</li>
+  </ul>
+
+  <h2>Sharding (Partitioning)</h2>
+
+  <p>Sharding splits data across multiple databases so each shard holds a subset of the total data. This is essential when a single database can no longer handle the data volume or write throughput.</p>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  App["Application"] --> Router["Shard Router"]
+  Router --> S1["Shard 1<br/>Users A-F"]
+  Router --> S2["Shard 2<br/>Users G-M"]
+  Router --> S3["Shard 3<br/>Users N-S"]
+  Router --> S4["Shard 4<br/>Users T-Z"]
+    </pre>
+  </div>
+
+  <h3>Sharding Strategies</h3>
+
+  <table>
+    <tr><th>Strategy</th><th>How It Works</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>Range-Based</strong></td><td>Partition by ranges of the shard key (e.g., A-F, G-M)</td><td>Simple; efficient range queries</td><td>Hotspots if data is unevenly distributed</td></tr>
+    <tr><td><strong>Hash-Based</strong></td><td>Hash the shard key and mod by number of shards</td><td>Even distribution</td><td>Range queries require scatter-gather; resharding is painful</td></tr>
+    <tr><td><strong>Directory-Based</strong></td><td>Lookup table maps keys to shards</td><td>Flexible; easy to rebalance</td><td>Lookup table is a single point of failure</td></tr>
+    <tr><td><strong>Geographic</strong></td><td>Partition by region (US, EU, Asia)</td><td>Low latency for local users; data sovereignty</td><td>Uneven load; cross-region queries are expensive</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Sharding Challenges:</strong>
+    <ul>
+      <li><strong>Joins across shards</strong> are expensive or impossible -- denormalize data</li>
+      <li><strong>Resharding</strong> when adding/removing nodes is complex and disruptive</li>
+      <li><strong>Hotspots</strong> -- celebrity users on one shard create uneven load</li>
+      <li><strong>Referential integrity</strong> across shards is not enforced</li>
+    </ul>
+  </div>
+
+  <h2>Consistent Hashing</h2>
+
+  <p>Consistent hashing solves the resharding problem. In simple hash-based sharding, adding a node means <code>hash(key) % N</code> changes for almost all keys, causing massive data migration. Consistent hashing minimizes this disruption.</p>
+
+  <h3>How It Works</h3>
+
+  <div class="mermaid">
+    <pre>
+graph TD
+  subgraph "Hash Ring (0 to 2^32)"
+    direction TB
+    A["Node A at position 100"]
+    B["Node B at position 300"]
+    C["Node C at position 600"]
+    D["Key 'user:42'<br/>hashes to 250<br/>→ assigned to Node B"]
+  end
+    </pre>
+  </div>
+
+  <ol>
+    <li>Both servers and keys are hashed onto a circular ring (0 to 2^32 - 1)</li>
+    <li>Each key is assigned to the first server encountered going clockwise on the ring</li>
+    <li>When a server is added, only keys between the new server and its predecessor need to move</li>
+    <li>When a server is removed, only its keys move to the next server clockwise</li>
+  </ol>
+
+  <h3>Virtual Nodes</h3>
+
+  <p>To ensure even distribution, each physical node is mapped to multiple <strong>virtual nodes</strong> on the ring. A server with more capacity can have more virtual nodes.</p>
+
+  <pre>
+Physical Node A → Virtual Nodes: A0 (pos 50), A1 (pos 250), A2 (pos 700)
+Physical Node B → Virtual Nodes: B0 (pos 150), B1 (pos 400), B2 (pos 850)
+Physical Node C → Virtual Nodes: C0 (pos 100), C1 (pos 500), C2 (pos 900)
+
+Key "user:42" → hash = 160 → clockwise → B1 (pos 400) → Physical Node B
+  </pre>
+
+  <table>
+    <tr><th>Aspect</th><th>Simple Hash (mod N)</th><th>Consistent Hashing</th></tr>
+    <tr><td>Adding a node</td><td>~100% of keys remapped</td><td>~K/N keys remapped (K=total keys, N=nodes)</td></tr>
+    <tr><td>Removing a node</td><td>~100% of keys remapped</td><td>Only keys on removed node move</td></tr>
+    <tr><td>Distribution</td><td>Uniform if hash is good</td><td>Requires virtual nodes for uniformity</td></tr>
+    <tr><td>Used By</td><td>Simple caches</td><td>DynamoDB, Cassandra, Memcached, CDNs</td></tr>
+  </table>
+
+  <h2>Load Factors and Capacity Planning</h2>
+
+  <p>Understanding load factors helps you determine when and how to scale.</p>
+
+  <h3>Key Metrics</h3>
+
+  <table>
+    <tr><th>Metric</th><th>Description</th><th>Scaling Trigger</th></tr>
+    <tr><td><strong>CPU Utilization</strong></td><td>Percentage of CPU time in use</td><td>Scale when sustained &gt; 70-80%</td></tr>
+    <tr><td><strong>Memory Utilization</strong></td><td>Percentage of RAM in use</td><td>Scale when &gt; 80% (leave room for spikes)</td></tr>
+    <tr><td><strong>Disk I/O</strong></td><td>Read/write operations per second</td><td>Scale when I/O wait becomes bottleneck</td></tr>
+    <tr><td><strong>Network Bandwidth</strong></td><td>Data transfer rate</td><td>Scale when approaching NIC capacity</td></tr>
+    <tr><td><strong>Request Queue Depth</strong></td><td>Pending requests waiting to be served</td><td>Scale when queue grows faster than drain rate</td></tr>
+    <tr><td><strong>Response Latency (p99)</strong></td><td>99th percentile response time</td><td>Scale when exceeding SLA thresholds</td></tr>
+  </table>
+
+  <h3>Read-Heavy vs. Write-Heavy Scaling</h3>
+
+  <table>
+    <tr><th>Workload</th><th>Scaling Strategy</th><th>Examples</th></tr>
+    <tr><td><strong>Read-Heavy</strong> (100:1 read/write)</td><td>Add read replicas, caching layers, CDN</td><td>News sites, social media feeds, product catalogs</td></tr>
+    <tr><td><strong>Write-Heavy</strong> (high write throughput)</td><td>Sharding, write-ahead logs, async writes, message queues</td><td>Logging, IoT sensor data, analytics events</td></tr>
+    <tr><td><strong>Mixed</strong></td><td>CQRS (separate read/write paths), sharding + replicas</td><td>E-commerce (browse + purchase), social networks</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>Auto-Scaling Example (AWS):</strong><br/>
+    <code>Target tracking policy: CPU &gt; 70% → add 2 instances</code><br/>
+    <code>Step policy: CPU &gt; 90% → add 5 instances (emergency)</code><br/>
+    <code>Cooldown: 300 seconds between scaling actions</code><br/>
+    <code>Min instances: 3, Max instances: 50</code>
+  </div>
+
+  <h2>Scalability Patterns Summary</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  Scale["Scalability<br/>Patterns"] --> Stateless["Stateless Services<br/>Easy horizontal scaling"]
+  Scale --> Caching["Caching<br/>Reduce DB load"]
+  Scale --> Async["Async Processing<br/>Message queues"]
+  Scale --> Partition["Data Partitioning<br/>Sharding"]
+  Scale --> Replicate["Replication<br/>Read scaling + HA"]
+  Scale --> CDN2["CDN<br/>Edge caching"]
+    </pre>
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What is the primary advantage of horizontal scaling over vertical scaling?",
+      "options": ["It's simpler to implement", "It has virtually no upper limit", "It requires no code changes", "It's always cheaper per unit of compute"],
+      "answer": 1,
+      "explanation": "Horizontal scaling has virtually no upper limit -- you can keep adding more commodity machines. Vertical scaling is limited by the maximum hardware capacity of a single machine. However, horizontal scaling is more complex to implement due to distributed systems challenges."
+    },
+    {
+      "question": "In leader-follower replication, what is the main trade-off of asynchronous replication?",
+      "options": ["Higher write latency", "Potential data loss if the leader fails before replication", "Followers cannot serve reads", "It requires more network bandwidth"],
+      "answer": 1,
+      "explanation": "With asynchronous replication, the leader confirms writes before they're replicated to followers. If the leader fails before the data is replicated, those writes are lost. The benefit is much faster write performance since the leader doesn't wait."
+    },
+    {
+      "question": "When using consistent hashing, what happens when a new node is added to the ring?",
+      "options": ["All keys are redistributed across all nodes", "Only keys between the new node and its predecessor need to move", "The ring must be rebuilt from scratch", "Half of all keys are redistributed"],
+      "answer": 1,
+      "explanation": "With consistent hashing, only keys in the range between the new node's position and the next node counter-clockwise need to move. This is approximately K/N keys (total keys divided by number of nodes), which is far less disruptive than rehashing everything."
+    },
+    {
+      "question": "Why are virtual nodes used in consistent hashing?",
+      "options": ["To reduce memory usage", "To enable encryption of keys", "To ensure more even data distribution across physical nodes", "To speed up hash computation"],
+      "answer": 2,
+      "explanation": "With only one position on the ring per physical node, the distribution can be very uneven, especially with few nodes. Virtual nodes give each physical node multiple positions on the ring, resulting in a much more uniform distribution of keys."
+    },
+    {
+      "question": "Which sharding strategy is best for supporting range queries (e.g., 'get all orders from January')?",
+      "options": ["Hash-based sharding", "Range-based sharding", "Directory-based sharding", "Random sharding"],
+      "answer": 1,
+      "explanation": "Range-based sharding keeps sequential keys on the same shard, making range queries efficient because you only need to query one (or a few adjacent) shards. Hash-based sharding destroys ordering, requiring scatter-gather across all shards for range queries."
+    },
+    {
+      "question": "For a read-heavy workload with a 100:1 read-to-write ratio, which scaling strategy is most effective?",
+      "options": ["Add more write shards", "Add read replicas and caching layers", "Switch to a write-optimized database", "Use synchronous replication"],
+      "answer": 1,
+      "explanation": "Read replicas allow you to distribute read load across multiple copies of the data, and caching (Redis, CDN) intercepts reads before they reach the database at all. For a 100:1 read/write ratio, reducing read load on the primary database yields the most benefit."
+    }
+  ]
+  </script>
+</article>

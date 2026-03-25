@@ -1,0 +1,345 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Processes and Threads</h1>
+
+  <h2>1. Process vs Thread</h2>
+
+  <h3>What is a Process?</h3>
+  <p>A process is an instance of a running program. It has its own memory space (code, data, heap, stack), file descriptors, and system resources. The OS isolates processes from each other for security and stability.</p>
+
+  <h3>What is a Thread?</h3>
+  <p>A thread is the smallest unit of CPU execution within a process. Threads within the same process share the same memory space (code, data, heap) but each has its own stack and register set.</p>
+
+  <h3>Comparison Table</h3>
+  <table>
+    <tr><th>Feature</th><th>Process</th><th>Thread</th></tr>
+    <tr><td>Memory</td><td>Separate address space</td><td>Shared address space (within process)</td></tr>
+    <tr><td>Creation cost</td><td>Expensive (fork, copy page tables)</td><td>Cheap (shared resources)</td></tr>
+    <tr><td>Communication</td><td>IPC: pipes, sockets, shared memory, message queues</td><td>Direct shared memory access</td></tr>
+    <tr><td>Context switch</td><td>Expensive (TLB flush, page table switch)</td><td>Cheaper (same address space)</td></tr>
+    <tr><td>Crash impact</td><td>One process crash doesn't affect others</td><td>One thread crash can kill the entire process</td></tr>
+    <tr><td>Security</td><td>Strong isolation</td><td>No isolation between threads</td></tr>
+    <tr><td>Overhead</td><td>Higher memory and resource overhead</td><td>Lower overhead</td></tr>
+  </table>
+
+  <h3>Process States</h3>
+  <pre>
+  New --[admitted]--> Ready --[dispatched]--> Running
+                       ^                        |
+                       |                        |
+                   [I/O done]              [I/O wait]
+                       |                        |
+                       +---- Waiting/Blocked <---+
+                                                |
+                  Running --[exit]--> Terminated
+  </pre>
+
+  <table>
+    <tr><th>State</th><th>Description</th></tr>
+    <tr><td>New</td><td>Process is being created</td></tr>
+    <tr><td>Ready</td><td>Waiting to be assigned to a CPU</td></tr>
+    <tr><td>Running</td><td>Instructions are being executed</td></tr>
+    <tr><td>Waiting (Blocked)</td><td>Waiting for an event (I/O, signal)</td></tr>
+    <tr><td>Terminated</td><td>Process has finished execution</td></tr>
+  </table>
+
+  <h2>2. Context Switching</h2>
+  <p>A context switch is the process of saving the state of the currently running process/thread and loading the state of the next one to execute.</p>
+
+  <h3>What Gets Saved (Process Control Block - PCB)</h3>
+  <ul>
+    <li>Program counter (PC)</li>
+    <li>CPU registers</li>
+    <li>Memory management info (page tables)</li>
+    <li>I/O status</li>
+    <li>Scheduling info (priority, state)</li>
+  </ul>
+
+  <h3>Context Switch Costs</h3>
+  <table>
+    <tr><th>Type</th><th>Typical Cost</th><th>What Happens</th></tr>
+    <tr><td>Thread switch (same process)</td><td>~1-10 microseconds</td><td>Save/restore registers, stack pointer</td></tr>
+    <tr><td>Process switch</td><td>~10-100 microseconds</td><td>Above + flush TLB, switch page tables, cache pollution</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Point:</strong> The direct cost of context switching (saving/loading registers) is small. The indirect costs -- TLB misses, cache misses, pipeline flushes -- are the real performance killers.
+  </div>
+
+  <h2>3. Multithreading Models</h2>
+  <table>
+    <tr><th>Model</th><th>Mapping</th><th>Description</th><th>Example</th></tr>
+    <tr><td>Many-to-One</td><td>N user threads : 1 kernel thread</td><td>All threads managed in user space; one blocks = all block</td><td>Green threads (early Java)</td></tr>
+    <tr><td>One-to-One</td><td>1 user thread : 1 kernel thread</td><td>True parallelism; higher overhead per thread</td><td>Linux (pthreads), Windows</td></tr>
+    <tr><td>Many-to-Many</td><td>N user threads : M kernel threads</td><td>Best of both worlds; complex to implement</td><td>Solaris, Go goroutines (M:N)</td></tr>
+  </table>
+
+  <h2>4. Synchronization</h2>
+
+  <h3>The Critical Section Problem</h3>
+  <p>When multiple threads access shared data concurrently, we need to ensure only one thread executes in the critical section at a time. A solution must satisfy:</p>
+  <ol>
+    <li><strong>Mutual Exclusion:</strong> Only one thread in the critical section at a time</li>
+    <li><strong>Progress:</strong> If no thread is in the critical section, a waiting thread must be able to enter</li>
+    <li><strong>Bounded Waiting:</strong> A thread cannot wait indefinitely to enter the critical section</li>
+  </ol>
+
+  <h3>Mutex (Mutual Exclusion Lock)</h3>
+  <pre>// Pseudocode
+mutex lock;
+
+// Thread A
+lock.acquire();        // Block if already locked
+// -- critical section --
+shared_counter++;
+lock.release();
+
+// Only the thread that locked can unlock (ownership)
+
+// C pthreads example
+pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_lock(&mutex);
+shared_data++;  // critical section
+pthread_mutex_unlock(&mutex);</pre>
+
+  <h3>Semaphore</h3>
+  <pre>// Semaphore: integer counter with atomic wait/signal operations
+// Binary semaphore (0 or 1) acts like a mutex
+// Counting semaphore (0 to N) controls access to N resources
+
+semaphore S = 3;  // Allow 3 concurrent accesses
+
+// Thread
+wait(S);   // S-- ; if S < 0, block (also called P() or down())
+// -- critical section --
+signal(S); // S++ ; wake one blocked thread (also called V() or up())
+
+// Example: Connection pool with max 5 connections
+semaphore pool = 5;
+
+void use_connection() {
+    wait(pool);    // Acquire a connection (blocks if all 5 in use)
+    // ... use connection ...
+    signal(pool);  // Release connection
+}</pre>
+
+  <h3>Mutex vs Semaphore</h3>
+  <table>
+    <tr><th>Feature</th><th>Mutex</th><th>Semaphore</th></tr>
+    <tr><td>Purpose</td><td>Mutual exclusion (1 thread)</td><td>Resource counting (N threads)</td></tr>
+    <tr><td>Ownership</td><td>Yes (only owner can unlock)</td><td>No (any thread can signal)</td></tr>
+    <tr><td>Value</td><td>Binary (locked/unlocked)</td><td>Integer (0 to N)</td></tr>
+    <tr><td>Use case</td><td>Protecting critical sections</td><td>Controlling access to pool of resources</td></tr>
+  </table>
+
+  <h2>5. Deadlock</h2>
+  <p>Deadlock occurs when two or more threads are waiting for each other to release resources, creating a circular dependency where none can proceed.</p>
+
+  <h3>Four Necessary Conditions (Coffman Conditions)</h3>
+  <table>
+    <tr><th>Condition</th><th>Description</th></tr>
+    <tr><td><strong>Mutual Exclusion</strong></td><td>At least one resource is non-shareable</td></tr>
+    <tr><td><strong>Hold and Wait</strong></td><td>A thread holds resources while waiting for others</td></tr>
+    <tr><td><strong>No Preemption</strong></td><td>Resources cannot be forcibly taken away</td></tr>
+    <tr><td><strong>Circular Wait</strong></td><td>A circular chain of threads, each waiting for a resource held by the next</td></tr>
+  </table>
+
+  <h3>Deadlock Example</h3>
+  <pre>// Thread A                    Thread B
+lock(mutex1);                 lock(mutex2);
+// ... does work ...          // ... does work ...
+lock(mutex2);  // BLOCKS!     lock(mutex1);  // BLOCKS!
+// Both threads waiting for each other = DEADLOCK
+
+// SOLUTION: Always acquire locks in the same order
+// Thread A                    Thread B
+lock(mutex1);                 lock(mutex1);  // same order!
+lock(mutex2);                 lock(mutex2);
+// ... critical section ...   // ... critical section ...
+unlock(mutex2);               unlock(mutex2);
+unlock(mutex1);               unlock(mutex1);</pre>
+
+  <h3>Deadlock Handling Strategies</h3>
+  <table>
+    <tr><th>Strategy</th><th>Method</th><th>Approach</th></tr>
+    <tr><td>Prevention</td><td>Break one of the 4 conditions</td><td>Lock ordering, request all resources at once</td></tr>
+    <tr><td>Avoidance</td><td>Banker's Algorithm</td><td>Check if granting a request leads to unsafe state</td></tr>
+    <tr><td>Detection</td><td>Resource allocation graph</td><td>Detect cycles, then recover (kill process or preempt)</td></tr>
+    <tr><td>Ignorance</td><td>Ostrich Algorithm</td><td>Ignore it -- used by most OS (Linux, Windows)</td></tr>
+  </table>
+
+  <h2>6. Classic Synchronization Problems</h2>
+
+  <h3>Producer-Consumer (Bounded Buffer)</h3>
+  <pre>// Shared buffer of size N
+semaphore empty = N;   // tracks empty slots
+semaphore full = 0;    // tracks filled slots
+mutex lock;            // protects buffer access
+
+// Producer
+void producer() {
+    while (true) {
+        item = produce_item();
+        wait(empty);       // wait for empty slot
+        lock.acquire();
+        buffer.add(item);  // critical section
+        lock.release();
+        signal(full);      // signal item available
+    }
+}
+
+// Consumer
+void consumer() {
+    while (true) {
+        wait(full);          // wait for item
+        lock.acquire();
+        item = buffer.remove(); // critical section
+        lock.release();
+        signal(empty);       // signal empty slot
+        consume(item);
+    }
+}</pre>
+
+  <h3>Readers-Writers Problem</h3>
+  <pre>// Multiple readers can read simultaneously
+// Only one writer at a time, with no readers
+semaphore rw_lock = 1;    // controls access to resource
+mutex read_lock;           // protects reader_count
+int reader_count = 0;
+
+// Reader
+void reader() {
+    read_lock.acquire();
+    reader_count++;
+    if (reader_count == 1)
+        wait(rw_lock);     // first reader locks writers out
+    read_lock.release();
+
+    // -- read data --
+
+    read_lock.acquire();
+    reader_count--;
+    if (reader_count == 0)
+        signal(rw_lock);   // last reader lets writers in
+    read_lock.release();
+}
+
+// Writer
+void writer() {
+    wait(rw_lock);
+    // -- write data --
+    signal(rw_lock);
+}</pre>
+
+  <div class="warning">
+    <strong>Starvation Risk:</strong> The readers-preference solution above can starve writers if readers continuously arrive. The writers-preference solution prioritizes waiting writers, but can starve readers.
+  </div>
+
+  <h3>Dining Philosophers Problem</h3>
+  <p>Five philosophers sit at a table with 5 forks. Each needs 2 forks to eat. A naive solution where each picks up their left fork first can deadlock.</p>
+  <pre>// Solution: Asymmetric -- one philosopher picks up right first
+semaphore fork[5] = {1, 1, 1, 1, 1};
+
+void philosopher(int id) {
+    while (true) {
+        think();
+        if (id == 4) {
+            wait(fork[(id + 1) % 5]); // pick up right first
+            wait(fork[id]);            // then left
+        } else {
+            wait(fork[id]);            // pick up left first
+            wait(fork[(id + 1) % 5]);  // then right
+        }
+        eat();
+        signal(fork[id]);
+        signal(fork[(id + 1) % 5]);
+    }
+}</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "What do threads within the same process share?",
+        "options": [
+          "Stack only",
+          "Code, data, and heap (but not stack)",
+          "Nothing -- threads are fully isolated",
+          "Only the program counter"
+        ],
+        "answer": 1,
+        "explanation": "Threads share the process's code segment, data segment, and heap memory. Each thread has its own stack and set of registers."
+      },
+      {
+        "question": "Which is NOT a necessary condition for deadlock?",
+        "options": [
+          "Mutual Exclusion",
+          "Hold and Wait",
+          "Starvation",
+          "Circular Wait"
+        ],
+        "answer": 2,
+        "explanation": "The four Coffman conditions for deadlock are: Mutual Exclusion, Hold and Wait, No Preemption, and Circular Wait. Starvation is a separate problem."
+      },
+      {
+        "question": "In the Producer-Consumer problem, what does the `empty` semaphore represent?",
+        "options": [
+          "The number of items in the buffer",
+          "The number of empty slots in the buffer",
+          "Whether the buffer is locked",
+          "The number of consumers waiting"
+        ],
+        "answer": 1,
+        "explanation": "The `empty` semaphore counts available (empty) slots. The producer waits on `empty` before adding an item. The `full` semaphore counts items available for consumption."
+      },
+      {
+        "question": "What is the main indirect cost of context switching?",
+        "options": [
+          "Saving registers",
+          "Loading the program counter",
+          "Cache and TLB pollution (misses)",
+          "Creating a new process"
+        ],
+        "answer": 2,
+        "explanation": "While saving/restoring registers is fast, the real cost comes from losing cache locality and TLB entries, leading to many cache misses after the switch."
+      },
+      {
+        "question": "Which multithreading model do most modern operating systems (Linux, Windows) use?",
+        "options": [
+          "Many-to-One",
+          "One-to-One",
+          "Many-to-Many",
+          "One-to-Many"
+        ],
+        "answer": 1,
+        "explanation": "Linux and Windows use One-to-One mapping where each user thread maps to a kernel thread. This allows true parallelism on multicore systems."
+      },
+      {
+        "question": "What problem can occur in the readers-preference solution to the Readers-Writers problem?",
+        "options": [
+          "Deadlock",
+          "Writer starvation",
+          "Reader starvation",
+          "Buffer overflow"
+        ],
+        "answer": 1,
+        "explanation": "In readers-preference, continuous arriving readers prevent writers from ever getting access, causing writer starvation."
+      }
+    ]
+  }
+  </script>
+</article>

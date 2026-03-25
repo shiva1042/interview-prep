@@ -1,0 +1,453 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>OOP Principles for Interviews</h1>
+
+  <p>Object-Oriented Programming (OOP) is the foundation of most software design. In interviews, you'll be expected to apply these four pillars when designing classes, solving low-level design problems, and discussing design patterns. This guide covers each principle with practical examples in both Java and Python.</p>
+
+  <h2>The Four Pillars of OOP</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TD
+  OOP["Object-Oriented<br/>Programming"] --> E["Encapsulation<br/>Hide internal state"]
+  OOP --> I["Inheritance<br/>Reuse via hierarchy"]
+  OOP --> P["Polymorphism<br/>One interface,<br/>many forms"]
+  OOP --> A["Abstraction<br/>Hide complexity,<br/>expose essentials"]
+    </pre>
+  </div>
+
+  <h2>1. Encapsulation</h2>
+
+  <p>Encapsulation bundles data (attributes) and the methods that operate on that data into a single unit (class), and restricts direct access to some of the object's components. This protects the internal state from invalid modifications.</p>
+
+  <h3>Java Example</h3>
+  <pre>
+public class BankAccount {
+    // Private fields -- cannot be accessed directly from outside
+    private String accountId;
+    private double balance;
+    private List&lt;String&gt; transactionHistory;
+
+    public BankAccount(String accountId, double initialBalance) {
+        this.accountId = accountId;
+        this.balance = initialBalance;
+        this.transactionHistory = new ArrayList&lt;&gt;();
+    }
+
+    // Public method -- controlled access to modify balance
+    public void deposit(double amount) {
+        if (amount &lt;= 0) {
+            throw new IllegalArgumentException("Deposit must be positive");
+        }
+        this.balance += amount;
+        transactionHistory.add("Deposit: +" + amount);
+    }
+
+    public void withdraw(double amount) {
+        if (amount &lt;= 0) {
+            throw new IllegalArgumentException("Withdrawal must be positive");
+        }
+        if (amount &gt; this.balance) {
+            throw new IllegalStateException("Insufficient funds");
+        }
+        this.balance -= amount;
+        transactionHistory.add("Withdrawal: -" + amount);
+    }
+
+    // Getter -- read-only access to balance
+    public double getBalance() {
+        return this.balance;
+    }
+
+    // Return a copy to prevent external modification of the list
+    public List&lt;String&gt; getTransactionHistory() {
+        return Collections.unmodifiableList(transactionHistory);
+    }
+}
+  </pre>
+
+  <h3>Python Example</h3>
+  <pre>
+class BankAccount:
+    def __init__(self, account_id: str, initial_balance: float):
+        self._account_id = account_id        # Convention: _ prefix = protected
+        self.__balance = initial_balance      # Name mangling: __ prefix = private
+        self.__transaction_history = []
+
+    def deposit(self, amount: float) -> None:
+        if amount <= 0:
+            raise ValueError("Deposit must be positive")
+        self.__balance += amount
+        self.__transaction_history.append(f"Deposit: +{amount}")
+
+    def withdraw(self, amount: float) -> None:
+        if amount <= 0:
+            raise ValueError("Withdrawal must be positive")
+        if amount > self.__balance:
+            raise ValueError("Insufficient funds")
+        self.__balance -= amount
+        self.__transaction_history.append(f"Withdrawal: -{amount}")
+
+    @property
+    def balance(self) -> float:
+        return self.__balance
+
+    @property
+    def transaction_history(self) -> tuple:
+        return tuple(self.__transaction_history)  # Return immutable copy
+  </pre>
+
+  <div class="tip">
+    <strong>Key Point:</strong> Encapsulation is not just about making fields private. It's about providing a <strong>controlled interface</strong> that enforces business rules (e.g., "balance can never be negative") and hides implementation details that may change.
+  </div>
+
+  <h2>2. Inheritance</h2>
+
+  <p>Inheritance allows a class (child/subclass) to inherit attributes and methods from another class (parent/superclass), promoting code reuse and establishing an "is-a" relationship.</p>
+
+  <h3>Java Example</h3>
+  <pre>
+// Base class
+public abstract class Vehicle {
+    protected String make;
+    protected String model;
+    protected int year;
+    protected double fuelLevel;
+
+    public Vehicle(String make, String model, int year) {
+        this.make = make;
+        this.model = model;
+        this.year = year;
+        this.fuelLevel = 100.0;
+    }
+
+    public void refuel(double amount) {
+        this.fuelLevel = Math.min(100.0, this.fuelLevel + amount);
+    }
+
+    // Abstract method -- subclasses MUST implement
+    public abstract double getFuelEfficiency();
+
+    public double calculateRange() {
+        return fuelLevel * getFuelEfficiency();
+    }
+}
+
+// Child class -- inherits from Vehicle
+public class Car extends Vehicle {
+    private int numDoors;
+
+    public Car(String make, String model, int year, int numDoors) {
+        super(make, model, year);  // Call parent constructor
+        this.numDoors = numDoors;
+    }
+
+    @Override
+    public double getFuelEfficiency() {
+        return 30.0;  // miles per gallon equivalent
+    }
+}
+
+public class Truck extends Vehicle {
+    private double payloadCapacity;
+
+    public Truck(String make, String model, int year, double payloadCapacity) {
+        super(make, model, year);
+        this.payloadCapacity = payloadCapacity;
+    }
+
+    @Override
+    public double getFuelEfficiency() {
+        return 15.0;  // Trucks are less fuel-efficient
+    }
+}
+  </pre>
+
+  <h3>Python Example</h3>
+  <pre>
+from abc import ABC, abstractmethod
+
+class Vehicle(ABC):
+    def __init__(self, make: str, model: str, year: int):
+        self.make = make
+        self.model = model
+        self.year = year
+        self.fuel_level = 100.0
+
+    def refuel(self, amount: float) -> None:
+        self.fuel_level = min(100.0, self.fuel_level + amount)
+
+    @abstractmethod
+    def get_fuel_efficiency(self) -> float:
+        pass
+
+    def calculate_range(self) -> float:
+        return self.fuel_level * self.get_fuel_efficiency()
+
+
+class Car(Vehicle):
+    def __init__(self, make: str, model: str, year: int, num_doors: int):
+        super().__init__(make, model, year)
+        self.num_doors = num_doors
+
+    def get_fuel_efficiency(self) -> float:
+        return 30.0
+
+
+class Truck(Vehicle):
+    def __init__(self, make: str, model: str, year: int, payload_capacity: float):
+        super().__init__(make, model, year)
+        self.payload_capacity = payload_capacity
+
+    def get_fuel_efficiency(self) -> float:
+        return 15.0
+  </pre>
+
+  <div class="warning">
+    <strong>Favor Composition Over Inheritance:</strong> While inheritance models "is-a" relationships, overuse leads to fragile hierarchies. If a class only needs <em>some</em> behavior from another, use <strong>composition</strong> ("has-a") instead. For example, a <code>Car</code> <em>has an</em> <code>Engine</code> rather than <em>is an</em> <code>Engine</code>.
+  </div>
+
+  <h2>3. Polymorphism</h2>
+
+  <p>Polymorphism means "many forms" -- the same interface or method name behaves differently depending on the object type. There are two kinds:</p>
+
+  <table>
+    <tr><th>Type</th><th>Also Called</th><th>How</th><th>When Resolved</th></tr>
+    <tr><td><strong>Compile-time</strong></td><td>Method Overloading</td><td>Same method name, different parameters</td><td>Compile time</td></tr>
+    <tr><td><strong>Runtime</strong></td><td>Method Overriding</td><td>Subclass provides its own implementation of a parent's method</td><td>Runtime (dynamic dispatch)</td></tr>
+  </table>
+
+  <h3>Runtime Polymorphism (Most Important for Interviews)</h3>
+  <pre>
+// Java: Using polymorphism to process different shapes uniformly
+public abstract class Shape {
+    public abstract double area();
+    public abstract double perimeter();
+}
+
+public class Circle extends Shape {
+    private double radius;
+    public Circle(double radius) { this.radius = radius; }
+
+    @Override
+    public double area() { return Math.PI * radius * radius; }
+
+    @Override
+    public double perimeter() { return 2 * Math.PI * radius; }
+}
+
+public class Rectangle extends Shape {
+    private double width, height;
+    public Rectangle(double w, double h) { this.width = w; this.height = h; }
+
+    @Override
+    public double area() { return width * height; }
+
+    @Override
+    public double perimeter() { return 2 * (width + height); }
+}
+
+// Polymorphic usage -- code works with ANY shape
+public class AreaCalculator {
+    public static double totalArea(List&lt;Shape&gt; shapes) {
+        double total = 0;
+        for (Shape shape : shapes) {
+            total += shape.area();  // Calls the correct implementation at runtime
+        }
+        return total;
+    }
+}
+
+// Usage:
+List&lt;Shape&gt; shapes = Arrays.asList(new Circle(5), new Rectangle(4, 6));
+double total = AreaCalculator.totalArea(shapes);  // Works for any Shape subclass
+  </pre>
+
+  <h3>Python: Duck Typing</h3>
+  <pre>
+# Python uses duck typing -- "If it walks like a duck and quacks like a duck..."
+# No need for explicit interfaces or inheritance for polymorphism
+
+class Circle:
+    def __init__(self, radius):
+        self.radius = radius
+
+    def area(self):
+        return 3.14159 * self.radius ** 2
+
+class Rectangle:
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
+    def area(self):
+        return self.width * self.height
+
+# Works with ANY object that has an area() method
+def total_area(shapes):
+    return sum(shape.area() for shape in shapes)
+
+shapes = [Circle(5), Rectangle(4, 6)]
+print(total_area(shapes))  # 102.54
+  </pre>
+
+  <h2>4. Abstraction</h2>
+
+  <p>Abstraction hides complex implementation details and exposes only the essential interface. Users of a class only need to know <em>what</em> it does, not <em>how</em> it does it.</p>
+
+  <h3>Java: Interface-Based Abstraction</h3>
+  <pre>
+// Interface defines WHAT a payment processor does
+public interface PaymentProcessor {
+    PaymentResult processPayment(double amount, String currency);
+    PaymentResult refund(String transactionId, double amount);
+    PaymentStatus checkStatus(String transactionId);
+}
+
+// Stripe implementation -- HOW it works is hidden
+public class StripeProcessor implements PaymentProcessor {
+    private StripeClient client;
+
+    public StripeProcessor(String apiKey) {
+        this.client = new StripeClient(apiKey);
+    }
+
+    @Override
+    public PaymentResult processPayment(double amount, String currency) {
+        // Complex Stripe API interaction hidden behind simple interface
+        StripeCharge charge = client.charges().create(
+            ChargeCreateParams.builder()
+                .setAmount((long)(amount * 100))
+                .setCurrency(currency)
+                .build()
+        );
+        return new PaymentResult(charge.getId(), charge.getStatus());
+    }
+    // ... other implementations
+}
+
+// PayPal implementation -- completely different internals, same interface
+public class PayPalProcessor implements PaymentProcessor {
+    @Override
+    public PaymentResult processPayment(double amount, String currency) {
+        // Different implementation, same interface
+        // ...
+    }
+}
+
+// Client code doesn't care which processor is used
+public class OrderService {
+    private PaymentProcessor processor;  // Abstraction!
+
+    public OrderService(PaymentProcessor processor) {
+        this.processor = processor;
+    }
+
+    public void checkout(Order order) {
+        PaymentResult result = processor.processPayment(
+            order.getTotal(), "USD"
+        );
+        // Works with Stripe, PayPal, or any future processor
+    }
+}
+  </pre>
+
+  <h2>Composition vs. Inheritance</h2>
+
+  <table>
+    <tr><th>Aspect</th><th>Inheritance (is-a)</th><th>Composition (has-a)</th></tr>
+    <tr><td><strong>Relationship</strong></td><td>Dog <em>is a</em> Animal</td><td>Car <em>has an</em> Engine</td></tr>
+    <tr><td><strong>Coupling</strong></td><td>Tight -- child depends on parent's implementation</td><td>Loose -- components can be swapped</td></tr>
+    <tr><td><strong>Flexibility</strong></td><td>Fixed at compile time</td><td>Can change behavior at runtime</td></tr>
+    <tr><td><strong>Reuse</strong></td><td>Inherits everything (even unwanted methods)</td><td>Cherry-pick only needed behaviors</td></tr>
+    <tr><td><strong>Testing</strong></td><td>Harder to test in isolation</td><td>Easy to mock/stub components</td></tr>
+  </table>
+
+  <pre>
+# Composition example (Python) -- preferred approach
+class Engine:
+    def start(self):
+        return "Engine started"
+
+class GPS:
+    def get_location(self):
+        return "40.7128, -74.0060"
+
+class Car:
+    def __init__(self):
+        self.engine = Engine()        # Car HAS-A Engine
+        self.gps = GPS()              # Car HAS-A GPS
+
+    def start(self):
+        return self.engine.start()
+
+    def navigate(self):
+        return f"Navigating from {self.gps.get_location()}"
+  </pre>
+
+  <h2>Summary: When to Use Each Principle</h2>
+
+  <table>
+    <tr><th>Principle</th><th>Use When</th><th>Interview Signal</th></tr>
+    <tr><td><strong>Encapsulation</strong></td><td>Always -- protect internal state with controlled access</td><td>Make fields private, use getters/setters with validation</td></tr>
+    <tr><td><strong>Inheritance</strong></td><td>Clear "is-a" relationship with shared behavior</td><td>Extract common behavior into base class; don't overuse</td></tr>
+    <tr><td><strong>Polymorphism</strong></td><td>Need uniform interface for different implementations</td><td>Use interfaces/abstract classes; program to interface, not implementation</td></tr>
+    <tr><td><strong>Abstraction</strong></td><td>Hide complexity; define clear contracts</td><td>Use interfaces; depend on abstractions, not concrete classes</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What is the primary purpose of encapsulation?",
+      "options": ["To make code run faster", "To protect internal state and provide controlled access through a public interface", "To allow multiple inheritance", "To enable polymorphism"],
+      "answer": 1,
+      "explanation": "Encapsulation bundles data with the methods that operate on it and restricts direct access to internal state. This ensures objects are always in a valid state by enforcing business rules through controlled methods (e.g., preventing negative balances)."
+    },
+    {
+      "question": "What is the difference between compile-time and runtime polymorphism?",
+      "options": ["There is no difference", "Compile-time uses method overloading (same name, different parameters); runtime uses method overriding (subclass provides its own implementation)", "Compile-time is faster; runtime is slower", "Compile-time only works in Python; runtime only works in Java"],
+      "answer": 1,
+      "explanation": "Compile-time polymorphism (method overloading) is resolved by the compiler based on parameter types. Runtime polymorphism (method overriding) is resolved at runtime through dynamic dispatch -- the actual object type determines which implementation is called."
+    },
+    {
+      "question": "Why is 'composition over inheritance' a recommended practice?",
+      "options": ["Inheritance doesn't work in modern languages", "Composition provides loose coupling, greater flexibility, and easier testing compared to inheritance's tight coupling to parent implementation", "Composition is always faster at runtime", "Inheritance violates encapsulation"],
+      "answer": 1,
+      "explanation": "Composition creates loose coupling -- components can be swapped at runtime, tested independently, and reused selectively. Inheritance creates tight coupling to the parent class, inherits unwanted behaviors, and creates fragile hierarchies that are hard to change."
+    },
+    {
+      "question": "In Python, what is the difference between a single underscore (_) and double underscore (__) prefix on an attribute?",
+      "options": ["No difference -- both make the attribute private", "Single underscore is a convention meaning 'protected'; double underscore triggers name mangling for stronger access restriction", "Single underscore is for methods; double underscore is for attributes", "Double underscore makes the attribute public"],
+      "answer": 1,
+      "explanation": "Single underscore (_attr) is a naming convention signaling 'internal use' but doesn't prevent access. Double underscore (__attr) triggers Python's name mangling, renaming it to _ClassName__attr, making accidental access from subclasses harder (though not truly private)."
+    },
+    {
+      "question": "What does 'program to an interface, not an implementation' mean?",
+      "options": ["Always use Java interfaces instead of classes", "Depend on abstractions (interfaces/abstract classes) rather than concrete implementations so you can swap implementations without changing client code", "Write code using only interface keywords", "Avoid using classes entirely"],
+      "answer": 1,
+      "explanation": "This principle means your code should depend on abstract types (interfaces) rather than specific classes. For example, use PaymentProcessor (interface) instead of StripeProcessor (concrete class). This allows switching implementations (Stripe → PayPal) without changing the code that uses the processor."
+    },
+    {
+      "question": "Which OOP principle is being demonstrated when a Shape class has an abstract area() method that Circle and Rectangle implement differently?",
+      "options": ["Only Encapsulation", "Only Inheritance", "Abstraction and Polymorphism", "Only Composition"],
+      "answer": 2,
+      "explanation": "This demonstrates both Abstraction (the Shape class defines a contract without implementation details) and Polymorphism (different shapes provide different implementations of area(), and client code can call area() on any Shape without knowing the specific type)."
+    }
+  ]
+  </script>
+</article>

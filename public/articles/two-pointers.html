@@ -1,0 +1,426 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Two Pointers Pattern</h1>
+
+  <p>The Two Pointers technique uses two references that move through a data structure (usually an array or string) to solve problems efficiently, typically reducing O(n^2) brute force to O(n). The pointers can move toward each other, away from each other, or in the same direction at different speeds.</p>
+
+  <h2>When to Use Two Pointers</h2>
+
+  <table>
+    <tr><th>Signal</th><th>Example Problem</th></tr>
+    <tr><td>Sorted array + pair search</td><td>Two Sum (sorted), 3Sum</td></tr>
+    <tr><td>In-place removal / deduplication</td><td>Remove Duplicates, Remove Element</td></tr>
+    <tr><td>Palindrome checking</td><td>Valid Palindrome, Palindrome Linked List</td></tr>
+    <tr><td>Comparing from both ends</td><td>Container With Most Water, Trapping Rain Water</td></tr>
+    <tr><td>Merging sorted structures</td><td>Merge Sorted Arrays, Sort Colors</td></tr>
+  </table>
+
+  <div class="tip"><strong>Key Insight:</strong> If the problem involves a sorted array and you need to find a pair with a specific property, two pointers from opposite ends is almost always the right approach.</div>
+
+  <h2>Pattern 1: Opposite Direction Pointers</h2>
+  <p>Place one pointer at the start and one at the end, then move them toward each other based on a condition.</p>
+
+  <h3>Problem: Two Sum II (Sorted Array)</h3>
+  <p>Given a sorted array and a target, find two numbers that add up to the target. Return their 1-indexed positions.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function twoSum(numbers, target) {
+    let left = 0;
+    let right = numbers.length - 1;
+
+    while (left < right) {
+        const sum = numbers[left] + numbers[right];
+        if (sum === target) {
+            return [left + 1, right + 1]; // 1-indexed
+        } else if (sum < target) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+
+    return [-1, -1]; // no solution found
+}
+
+// Example
+console.log(twoSum([2, 7, 11, 15], 9));  // [1, 2]
+console.log(twoSum([2, 3, 4], 6));        // [1, 3]
+console.log(twoSum([-1, 0], -1));          // [1, 2]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def two_sum(numbers: list[int], target: int) -> list[int]:
+    left, right = 0, len(numbers) - 1
+
+    while left < right:
+        current_sum = numbers[left] + numbers[right]
+        if current_sum == target:
+            return [left + 1, right + 1]  # 1-indexed
+        elif current_sum < target:
+            left += 1
+        else:
+            right -= 1
+
+    return [-1, -1]
+
+# Example
+print(two_sum([2, 7, 11, 15], 9))  # [1, 2]
+print(two_sum([2, 3, 4], 6))        # [1, 3]
+  </pre>
+
+  <div class="example"><strong>Why it works:</strong> Since the array is sorted, if the sum is too large we decrease the right pointer (smaller value), and if too small we increase the left pointer (larger value). Each step eliminates at least one candidate, so we cover all pairs in O(n).</div>
+
+  <h3>Problem: Container With Most Water</h3>
+  <p>Given n non-negative integers representing heights of vertical lines, find two lines that together with the x-axis form a container holding the most water.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function maxArea(height) {
+    let left = 0;
+    let right = height.length - 1;
+    let maxWater = 0;
+
+    while (left < right) {
+        const width = right - left;
+        const h = Math.min(height[left], height[right]);
+        maxWater = Math.max(maxWater, width * h);
+
+        // Move the pointer with the shorter line
+        if (height[left] < height[right]) {
+            left++;
+        } else {
+            right--;
+        }
+    }
+
+    return maxWater;
+}
+
+// Example
+console.log(maxArea([1,8,6,2,5,4,8,3,7])); // 49
+console.log(maxArea([1,1]));                  // 1
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def max_area(height: list[int]) -> int:
+    left, right = 0, len(height) - 1
+    max_water = 0
+
+    while left < right:
+        width = right - left
+        h = min(height[left], height[right])
+        max_water = max(max_water, width * h)
+
+        if height[left] < height[right]:
+            left += 1
+        else:
+            right -= 1
+
+    return max_water
+
+# Example
+print(max_area([1,8,6,2,5,4,8,3,7]))  # 49
+  </pre>
+
+  <div class="tip"><strong>Greedy Insight:</strong> We always move the shorter pointer because keeping it cannot produce a larger area (width decreases, and height is capped by the shorter line).</div>
+
+  <h3>Problem: 3Sum</h3>
+  <p>Find all unique triplets in the array that sum to zero.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function threeSum(nums) {
+    nums.sort((a, b) => a - b);
+    const result = [];
+
+    for (let i = 0; i < nums.length - 2; i++) {
+        // Skip duplicate values for the first element
+        if (i > 0 && nums[i] === nums[i - 1]) continue;
+
+        let left = i + 1;
+        let right = nums.length - 1;
+
+        while (left < right) {
+            const sum = nums[i] + nums[left] + nums[right];
+
+            if (sum === 0) {
+                result.push([nums[i], nums[left], nums[right]]);
+
+                // Skip duplicates for second and third elements
+                while (left < right && nums[left] === nums[left + 1]) left++;
+                while (left < right && nums[right] === nums[right - 1]) right--;
+
+                left++;
+                right--;
+            } else if (sum < 0) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+    }
+
+    return result;
+}
+
+// Example
+console.log(threeSum([-1, 0, 1, 2, -1, -4]));
+// [[-1, -1, 2], [-1, 0, 1]]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def three_sum(nums: list[int]) -> list[list[int]]:
+    nums.sort()
+    result = []
+
+    for i in range(len(nums) - 2):
+        if i > 0 and nums[i] == nums[i - 1]:
+            continue
+
+        left, right = i + 1, len(nums) - 1
+
+        while left < right:
+            total = nums[i] + nums[left] + nums[right]
+
+            if total == 0:
+                result.append([nums[i], nums[left], nums[right]])
+                while left < right and nums[left] == nums[left + 1]:
+                    left += 1
+                while left < right and nums[right] == nums[right - 1]:
+                    right -= 1
+                left += 1
+                right -= 1
+            elif total < 0:
+                left += 1
+            else:
+                right -= 1
+
+    return result
+
+# Example
+print(three_sum([-1, 0, 1, 2, -1, -4]))
+# [[-1, -1, 2], [-1, 0, 1]]
+  </pre>
+
+  <div class="warning"><strong>Common Mistake:</strong> Forgetting to skip duplicates leads to duplicate triplets in the result. Always skip duplicate values at every pointer position.</div>
+
+  <h2>Pattern 2: Same Direction Pointers (Read/Write)</h2>
+  <p>Use a slow pointer for writing and a fast pointer for reading. This is ideal for in-place array modifications.</p>
+
+  <h3>Problem: Remove Duplicates from Sorted Array</h3>
+
+  <h4>JavaScript</h4>
+  <pre>
+function removeDuplicates(nums) {
+    if (nums.length === 0) return 0;
+
+    let write = 1; // slow pointer - where to write next unique value
+
+    for (let read = 1; read < nums.length; read++) {
+        if (nums[read] !== nums[read - 1]) {
+            nums[write] = nums[read];
+            write++;
+        }
+    }
+
+    return write; // new length
+}
+
+// Example
+const nums = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4];
+const k = removeDuplicates(nums);
+console.log(k);                    // 5
+console.log(nums.slice(0, k));     // [0, 1, 2, 3, 4]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def remove_duplicates(nums: list[int]) -> int:
+    if not nums:
+        return 0
+
+    write = 1
+
+    for read in range(1, len(nums)):
+        if nums[read] != nums[read - 1]:
+            nums[write] = nums[read]
+            write += 1
+
+    return write
+
+# Example
+nums = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4]
+k = remove_duplicates(nums)
+print(k, nums[:k])  # 5 [0, 1, 2, 3, 4]
+  </pre>
+
+  <h2>Pattern 3: Trapping Rain Water</h2>
+  <p>This is the hardest two-pointer problem and a frequent interview question. Calculate how much rainwater can be trapped between bars.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function trap(height) {
+    let left = 0;
+    let right = height.length - 1;
+    let leftMax = 0;
+    let rightMax = 0;
+    let water = 0;
+
+    while (left < right) {
+        if (height[left] < height[right]) {
+            if (height[left] >= leftMax) {
+                leftMax = height[left];
+            } else {
+                water += leftMax - height[left];
+            }
+            left++;
+        } else {
+            if (height[right] >= rightMax) {
+                rightMax = height[right];
+            } else {
+                water += rightMax - height[right];
+            }
+            right--;
+        }
+    }
+
+    return water;
+}
+
+// Example
+console.log(trap([0,1,0,2,1,0,1,3,2,1,2,1])); // 6
+console.log(trap([4,2,0,3,2,5]));                // 9
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def trap(height: list[int]) -> int:
+    left, right = 0, len(height) - 1
+    left_max, right_max = 0, 0
+    water = 0
+
+    while left < right:
+        if height[left] < height[right]:
+            if height[left] >= left_max:
+                left_max = height[left]
+            else:
+                water += left_max - height[left]
+            left += 1
+        else:
+            if height[right] >= right_max:
+                right_max = height[right]
+            else:
+                water += right_max - height[right]
+            right -= 1
+
+    return water
+
+# Example
+print(trap([0,1,0,2,1,0,1,3,2,1,2,1]))  # 6
+print(trap([4,2,0,3,2,5]))                # 9
+  </pre>
+
+  <div class="example"><strong>How it works:</strong> At each step, we process the side with the smaller height. The water at any position equals <code>min(leftMax, rightMax) - height[i]</code>. By always processing the smaller side, we know the water is determined by that side's max, because the other side has an equal or taller bar.</div>
+
+  <h2>Complexity Summary</h2>
+
+  <table>
+    <tr><th>Problem</th><th>Time</th><th>Space</th></tr>
+    <tr><td>Two Sum II</td><td>O(n)</td><td>O(1)</td></tr>
+    <tr><td>Container With Most Water</td><td>O(n)</td><td>O(1)</td></tr>
+    <tr><td>3Sum</td><td>O(n^2)</td><td>O(1) extra</td></tr>
+    <tr><td>Remove Duplicates</td><td>O(n)</td><td>O(1)</td></tr>
+    <tr><td>Trapping Rain Water</td><td>O(n)</td><td>O(1)</td></tr>
+  </table>
+
+  <h2>Pattern Recognition Cheat Sheet</h2>
+  <div class="tip">
+    <strong>Use Opposite Pointers when:</strong> Array is sorted and you need a pair/triplet with a target sum, or you are comparing from both ends.<br>
+    <strong>Use Same-Direction Pointers when:</strong> You need to do in-place modifications (remove, deduplicate, partition).<br>
+    <strong>Use Two Pointers on Strings when:</strong> Palindrome checks, comparing characters from both ends.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What is the time complexity of the two-pointer approach for Two Sum on a sorted array?",
+      "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+      "answer": 2,
+      "explanation": "Each pointer moves at most n steps total, so the algorithm is O(n). Sorting is not needed since the input is already sorted."
+    },
+    {
+      "question": "In the Container With Most Water problem, why do we move the pointer pointing to the shorter line?",
+      "options": [
+        "To make the container wider",
+        "Because keeping the shorter line cannot produce a larger area as width decreases",
+        "Because the taller line is always optimal",
+        "To balance the two pointers"
+      ],
+      "answer": 1,
+      "explanation": "Moving the shorter pointer gives a chance of finding a taller line that increases height, whereas keeping it means the area can only decrease since the width shrinks."
+    },
+    {
+      "question": "In 3Sum, what is the purpose of skipping duplicate values?",
+      "options": [
+        "To improve time complexity from O(n^3) to O(n^2)",
+        "To avoid duplicate triplets in the result",
+        "To ensure the array remains sorted",
+        "To reduce space complexity"
+      ],
+      "answer": 1,
+      "explanation": "Skipping duplicates at each pointer position prevents the same triplet from being added multiple times to the result."
+    },
+    {
+      "question": "In the Remove Duplicates problem, what do the two pointers represent?",
+      "options": [
+        "Start and end of the array",
+        "Current element and next unique element",
+        "A write position (slow) and a read position (fast)",
+        "Two elements being compared for equality"
+      ],
+      "answer": 2,
+      "explanation": "The slow pointer tracks where to write the next unique value, while the fast pointer reads through the array looking for new unique values."
+    },
+    {
+      "question": "In Trapping Rain Water, why do we process the side with the smaller height first?",
+      "options": [
+        "It does not matter which side we process first",
+        "Because the smaller side determines the water level at that position",
+        "Because it makes the algorithm faster",
+        "Because larger heights trap more water"
+      ],
+      "answer": 1,
+      "explanation": "Water at any position is min(leftMax, rightMax) - height. By processing the smaller side, we know that side's max is the bottleneck, since the other side has an equal or taller maximum."
+    },
+    {
+      "question": "Which problem is NOT typically solved with the two-pointer pattern?",
+      "options": [
+        "Valid Palindrome",
+        "Merge Sorted Array",
+        "Maximum Subarray Sum",
+        "Sort Colors (Dutch National Flag)"
+      ],
+      "answer": 2,
+      "explanation": "Maximum Subarray Sum is solved with Kadane's algorithm (dynamic programming), not two pointers. The others all use variations of the two-pointer technique."
+    }
+  ]
+  </script>
+</article>

@@ -1,0 +1,342 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Mock Coding Interview 2</h1>
+  <p>Three problems testing different skills: stack manipulation, tree traversal, and dynamic programming.</p>
+
+  <h2>Problem 1: Valid Parentheses (Easy) -- 15 minutes</h2>
+
+  <h3>Problem Statement</h3>
+  <p>Given a string <code>s</code> containing only the characters <code>(</code>, <code>)</code>, <code>{</code>, <code>}</code>, <code>[</code>, <code>]</code>, determine if the input string is valid. A string is valid if:</p>
+  <ul>
+    <li>Every open bracket is closed by the same type of bracket</li>
+    <li>Brackets are closed in the correct order</li>
+    <li>Every close bracket has a corresponding open bracket</li>
+  </ul>
+
+  <div class="example">
+    <pre>Input: s = "()"       Output: true
+Input: s = "()[]{}"   Output: true
+Input: s = "(]"       Output: false
+Input: s = "([)]"     Output: false
+Input: s = "{[]}"     Output: true</pre>
+  </div>
+
+  <h3>Hints</h3>
+  <div class="tip"><strong>Hint 1:</strong> What data structure follows LIFO order, matching how brackets nest?</div>
+  <div class="tip"><strong>Hint 2:</strong> Use a stack. Push opening brackets, pop on closing brackets and check if they match.</div>
+
+  <h3>Solution</h3>
+  <pre>function isValid(s) {
+  const stack = [];
+  const matching = {
+    ')': '(',
+    '}': '{',
+    ']': '['
+  };
+
+  for (const char of s) {
+    if (char === '(' || char === '{' || char === '[') {
+      stack.push(char);
+    } else {
+      // Closing bracket
+      if (stack.length === 0 || stack[stack.length - 1] !== matching[char]) {
+        return false;
+      }
+      stack.pop();
+    }
+  }
+
+  return stack.length === 0; // all brackets must be matched
+}
+
+// Walk-through: s = "{[]}"
+// '{' -> push: ['{']
+// '[' -> push: ['{', '[']
+// ']' -> top is '[', matches -> pop: ['{']
+// '}' -> top is '{', matches -> pop: []
+// Stack empty -> return true
+
+// Edge cases:
+// ""       -> true (empty is valid)
+// "("      -> false (unmatched open)
+// ")("     -> false (close before open)
+// "(())"   -> true (nested)</pre>
+
+  <h3>Complexity</h3>
+  <table>
+    <tr><th>Time</th><th>Space</th></tr>
+    <tr><td>O(n) -- single pass</td><td>O(n) -- stack can hold all opening brackets</td></tr>
+  </table>
+
+  <h2>Problem 2: Binary Tree Level Order Traversal (Medium) -- 25 minutes</h2>
+
+  <h3>Problem Statement</h3>
+  <p>Given the root of a binary tree, return the level order traversal of its nodes' values (i.e., from left to right, level by level).</p>
+
+  <div class="example">
+    <pre>Input:     3
+          / \
+         9   20
+            /  \
+           15   7
+
+Output: [[3], [9, 20], [15, 7]]
+
+Input:  1
+Output: [[1]]
+
+Input: (empty tree)
+Output: []</pre>
+  </div>
+
+  <h3>Hints</h3>
+  <div class="tip"><strong>Hint 1:</strong> Level order = BFS. What data structure does BFS use?</div>
+  <div class="tip"><strong>Hint 2:</strong> Use a queue. Process all nodes at the current level before moving to the next. Track level size at the start of each iteration.</div>
+
+  <h3>Solution</h3>
+  <pre>// BFS approach (iterative)
+function levelOrder(root) {
+  if (!root) return [];
+
+  const result = [];
+  const queue = [root];
+
+  while (queue.length > 0) {
+    const levelSize = queue.length; // number of nodes at current level
+    const currentLevel = [];
+
+    for (let i = 0; i &lt; levelSize; i++) {
+      const node = queue.shift();
+      currentLevel.push(node.val);
+
+      if (node.left)  queue.push(node.left);
+      if (node.right) queue.push(node.right);
+    }
+
+    result.push(currentLevel);
+  }
+
+  return result;
+}
+
+// Walk-through:
+// Queue: [3]
+// Level 0: size=1, process 3, enqueue 9,20 -> result: [[3]]
+// Queue: [9, 20]
+// Level 1: size=2, process 9,20, enqueue 15,7 -> result: [[3],[9,20]]
+// Queue: [15, 7]
+// Level 2: size=2, process 15,7, no children -> result: [[3],[9,20],[15,7]]
+
+// DFS approach (recursive)
+function levelOrderDFS(root) {
+  const result = [];
+
+  function dfs(node, level) {
+    if (!node) return;
+    if (result.length === level) result.push([]); // new level
+    result[level].push(node.val);
+    dfs(node.left, level + 1);
+    dfs(node.right, level + 1);
+  }
+
+  dfs(root, 0);
+  return result;
+}</pre>
+
+  <h3>Complexity</h3>
+  <table>
+    <tr><th>Approach</th><th>Time</th><th>Space</th></tr>
+    <tr><td>BFS</td><td>O(n)</td><td>O(n) -- queue holds up to n/2 nodes (last level)</td></tr>
+    <tr><td>DFS</td><td>O(n)</td><td>O(h) -- recursion depth = tree height</td></tr>
+  </table>
+
+  <h3>Follow-up Variations</h3>
+  <table>
+    <tr><th>Variation</th><th>Modification</th></tr>
+    <tr><td>Zigzag level order</td><td>Alternate left-to-right and right-to-left per level</td></tr>
+    <tr><td>Bottom-up level order</td><td>Reverse the result array</td></tr>
+    <tr><td>Right side view</td><td>Take last element of each level</td></tr>
+    <tr><td>Average of levels</td><td>Compute average instead of collecting values</td></tr>
+  </table>
+
+  <h2>Problem 3: Word Break (Medium-Hard) -- 30 minutes</h2>
+
+  <h3>Problem Statement</h3>
+  <p>Given a string <code>s</code> and a dictionary of strings <code>wordDict</code>, return <code>true</code> if <code>s</code> can be segmented into a space-separated sequence of one or more dictionary words.</p>
+
+  <div class="example">
+    <pre>Input: s = "leetcode", wordDict = ["leet", "code"]
+Output: true ("leet code")
+
+Input: s = "applepenapple", wordDict = ["apple", "pen"]
+Output: true ("apple pen apple")
+
+Input: s = "catsandog", wordDict = ["cats", "dog", "sand", "and", "cat"]
+Output: false</pre>
+  </div>
+
+  <h3>Hints</h3>
+  <div class="tip"><strong>Hint 1:</strong> Can you express whether s[0..i] is breakable in terms of smaller subproblems?</div>
+  <div class="tip"><strong>Hint 2:</strong> s[0..i] is breakable if there exists some j where s[0..j] is breakable AND s[j..i] is in the dictionary.</div>
+  <div class="tip"><strong>Hint 3:</strong> Use dynamic programming. dp[i] = true if s[0..i-1] can be segmented.</div>
+
+  <h3>Solution</h3>
+  <pre>// Dynamic Programming: O(n^2 * k) where k is avg word length for substring comparison
+function wordBreak(s, wordDict) {
+  const wordSet = new Set(wordDict);
+  const n = s.length;
+
+  // dp[i] = true if s[0..i-1] can be segmented into dictionary words
+  const dp = new Array(n + 1).fill(false);
+  dp[0] = true; // empty string is valid
+
+  for (let i = 1; i &lt;= n; i++) {
+    for (let j = 0; j &lt; i; j++) {
+      // If s[0..j-1] is breakable AND s[j..i-1] is a word
+      if (dp[j] &amp;&amp; wordSet.has(s.substring(j, i))) {
+        dp[i] = true;
+        break; // no need to check more j values
+      }
+    }
+  }
+
+  return dp[n];
+}
+
+// Walk-through: s="leetcode", words={"leet","code"}
+// dp = [T, F, F, F, F, F, F, F, F]
+//
+// i=1: j=0: dp[0]=T, s[0..0]="l" not in dict -> F
+// i=2: j=0: "le" not in dict; j=1: dp[1]=F -> skip
+// i=3: j=0: "lee" not in dict; ...
+// i=4: j=0: dp[0]=T, s[0..3]="leet" IN DICT! -> dp[4]=T, break
+// i=5: j=0: "leetc" no; ... j=4: dp[4]=T, "c" no
+// i=6: j=4: dp[4]=T, "co" no
+// i=7: j=4: dp[4]=T, "cod" no
+// i=8: j=4: dp[4]=T, s[4..7]="code" IN DICT! -> dp[8]=T
+//
+// dp[8] = true!
+
+// Optimization: limit j to max word length
+function wordBreakOptimized(s, wordDict) {
+  const wordSet = new Set(wordDict);
+  const maxLen = Math.max(...wordDict.map(w =&gt; w.length));
+  const n = s.length;
+  const dp = new Array(n + 1).fill(false);
+  dp[0] = true;
+
+  for (let i = 1; i &lt;= n; i++) {
+    for (let j = Math.max(0, i - maxLen); j &lt; i; j++) {
+      if (dp[j] &amp;&amp; wordSet.has(s.substring(j, i))) {
+        dp[i] = true;
+        break;
+      }
+    }
+  }
+
+  return dp[n];
+}</pre>
+
+  <h3>Alternative: BFS Approach</h3>
+  <pre>function wordBreakBFS(s, wordDict) {
+  const wordSet = new Set(wordDict);
+  const visited = new Set();
+  const queue = [0]; // start indices
+
+  while (queue.length > 0) {
+    const start = queue.shift();
+    if (visited.has(start)) continue;
+    visited.add(start);
+
+    for (let end = start + 1; end &lt;= s.length; end++) {
+      if (wordSet.has(s.substring(start, end))) {
+        if (end === s.length) return true;
+        queue.push(end);
+      }
+    }
+  }
+
+  return false;
+}</pre>
+
+  <h3>Complexity</h3>
+  <table>
+    <tr><th>Approach</th><th>Time</th><th>Space</th></tr>
+    <tr><td>DP</td><td>O(n^2 * k)</td><td>O(n)</td></tr>
+    <tr><td>DP (optimized)</td><td>O(n * maxLen * k)</td><td>O(n)</td></tr>
+    <tr><td>BFS</td><td>O(n^2 * k)</td><td>O(n)</td></tr>
+    <tr><td>Brute force recursion</td><td>O(2^n)</td><td>O(n)</td></tr>
+  </table>
+  <p>k = average word length for substring comparison/hashing</p>
+
+  <h3>Follow-up: Word Break II</h3>
+  <div class="tip">
+    <strong>If asked to return ALL valid segmentations:</strong> Use backtracking with memoization. The DP approach can be extended: instead of storing boolean, store all valid starting points for each position.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "What data structure is key to solving Valid Parentheses?",
+        "options": ["Queue", "Stack", "Hash Map", "Linked List"],
+        "answer": 1,
+        "explanation": "A stack's LIFO property naturally matches bracket nesting. Opening brackets are pushed, and when a closing bracket is encountered, the top of the stack should be its matching opening bracket."
+      },
+      {
+        "question": "In level order traversal, how do you know when one level ends and the next begins?",
+        "options": [
+          "Use a null marker in the queue",
+          "Record the queue size at the start of each level",
+          "Use DFS instead",
+          "Count the nodes"
+        ],
+        "answer": 1,
+        "explanation": "At the start of processing each level, queue.length gives the exact number of nodes at that level. Process exactly that many nodes, and all newly enqueued children form the next level."
+      },
+      {
+        "question": "In the Word Break DP solution, what does dp[i] represent?",
+        "options": [
+          "The word at position i",
+          "Whether s[0..i-1] can be segmented into dictionary words",
+          "The number of words needed to segment s[0..i]",
+          "Whether character i is in the dictionary"
+        ],
+        "answer": 1,
+        "explanation": "dp[i] is a boolean indicating whether the substring s[0..i-1] (first i characters) can be segmented into valid dictionary words. dp[0] = true (empty string base case)."
+      },
+      {
+        "question": "What is the time complexity of the Valid Parentheses solution?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+        "answer": 2,
+        "explanation": "We iterate through the string once. Each character is pushed or popped from the stack at most once, so all operations are O(1) per character, giving O(n) total."
+      },
+      {
+        "question": "Why does the brute-force recursive Word Break have exponential time complexity?",
+        "options": [
+          "It sorts the dictionary",
+          "It has overlapping subproblems that are recomputed",
+          "It uses too much memory",
+          "The dictionary is too large"
+        ],
+        "answer": 1,
+        "explanation": "Without memoization, the recursive solution recomputes the same subproblems many times. For each position, it branches into multiple recursive calls, leading to O(2^n) worst case. DP/memoization eliminates this redundancy."
+      }
+    ]
+  }
+  </script>
+</article>

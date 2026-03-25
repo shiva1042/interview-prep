@@ -1,0 +1,559 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Time &amp; Space Complexity Guide</h1>
+
+  <p>Understanding time and space complexity is fundamental to technical interviews. Interviewers expect you to analyze the efficiency of your solutions and discuss trade-offs. This guide covers Big-O notation, common complexities, how to analyze code, amortized analysis, and space complexity.</p>
+
+  <h2>What is Big-O Notation?</h2>
+
+  <p>Big-O notation describes the upper bound of an algorithm's growth rate. It tells us how the runtime or memory usage scales as the input size grows toward infinity. We drop constants and lower-order terms because we care about the <em>growth rate</em>, not exact operation counts.</p>
+
+  <div class="example">
+    <strong>Key idea:</strong> If an algorithm performs <code>3n^2 + 5n + 100</code> operations, its Big-O is <code>O(n^2)</code> because the n^2 term dominates as n grows large.
+  </div>
+
+  <h3>Formal Definition</h3>
+  <p>f(n) = O(g(n)) means there exist constants c > 0 and n0 > 0 such that f(n) &le; c * g(n) for all n &ge; n0.</p>
+
+  <h3>Related Notations</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Notation</th>
+        <th>Meaning</th>
+        <th>Analogy</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>O (Big-O)</td>
+        <td>Upper bound (worst case)</td>
+        <td>&le; (at most this fast)</td>
+      </tr>
+      <tr>
+        <td>&Omega; (Omega)</td>
+        <td>Lower bound (best case)</td>
+        <td>&ge; (at least this slow)</td>
+      </tr>
+      <tr>
+        <td>&Theta; (Theta)</td>
+        <td>Tight bound (exact growth rate)</td>
+        <td>= (exactly this fast)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Common Time Complexities</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Complexity</th>
+        <th>Name</th>
+        <th>n=10</th>
+        <th>n=100</th>
+        <th>n=1000</th>
+        <th>n=1M</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>O(1)</td>
+        <td>Constant</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1</td>
+      </tr>
+      <tr>
+        <td>O(log n)</td>
+        <td>Logarithmic</td>
+        <td>3</td>
+        <td>7</td>
+        <td>10</td>
+        <td>20</td>
+      </tr>
+      <tr>
+        <td>O(n)</td>
+        <td>Linear</td>
+        <td>10</td>
+        <td>100</td>
+        <td>1,000</td>
+        <td>1,000,000</td>
+      </tr>
+      <tr>
+        <td>O(n log n)</td>
+        <td>Linearithmic</td>
+        <td>33</td>
+        <td>664</td>
+        <td>9,966</td>
+        <td>20,000,000</td>
+      </tr>
+      <tr>
+        <td>O(n^2)</td>
+        <td>Quadratic</td>
+        <td>100</td>
+        <td>10,000</td>
+        <td>1,000,000</td>
+        <td>10^12</td>
+      </tr>
+      <tr>
+        <td>O(n^3)</td>
+        <td>Cubic</td>
+        <td>1,000</td>
+        <td>1,000,000</td>
+        <td>10^9</td>
+        <td>10^18</td>
+      </tr>
+      <tr>
+        <td>O(2^n)</td>
+        <td>Exponential</td>
+        <td>1,024</td>
+        <td>10^30</td>
+        <td>10^301</td>
+        <td>--</td>
+      </tr>
+      <tr>
+        <td>O(n!)</td>
+        <td>Factorial</td>
+        <td>3,628,800</td>
+        <td>--</td>
+        <td>--</td>
+        <td>--</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Examples of Each Complexity</h2>
+
+  <h3>O(1) - Constant Time</h3>
+  <pre>
+// Array access by index
+function getElement(arr, index) {
+    return arr[index];  // O(1)
+}
+
+// Hash map lookup
+function hasKey(map, key) {
+    return key in map;  // O(1) average
+}
+
+// Stack push/pop
+function stackPush(stack, val) {
+    stack.push(val);  // O(1)
+}</pre>
+
+  <h3>O(log n) - Logarithmic Time</h3>
+  <pre>
+// Binary search
+function binarySearch(arr, target) {
+    let left = 0, right = arr.length - 1;
+
+    while (left &lt;= right) {
+        const mid = Math.floor((left + right) / 2);
+        if (arr[mid] === target) return mid;
+        if (arr[mid] &lt; target) left = mid + 1;
+        else right = mid - 1;
+    }
+    return -1;  // O(log n) - halve search space each iteration
+}</pre>
+
+  <pre>
+# Python: Binary search
+def binary_search(arr, target):
+    left, right = 0, len(arr) - 1
+
+    while left &lt;= right:
+        mid = (left + right) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] &lt; target:
+            left = mid + 1
+        else:
+            right = mid - 1
+    return -1  # O(log n)</pre>
+
+  <h3>O(n) - Linear Time</h3>
+  <pre>
+// Find maximum element
+function findMax(arr) {
+    let max = arr[0];
+    for (let i = 1; i &lt; arr.length; i++) {
+        if (arr[i] &gt; max) max = arr[i];
+    }
+    return max;  // O(n) - visit each element once
+}</pre>
+
+  <h3>O(n log n) - Linearithmic Time</h3>
+  <pre>
+// Merge sort
+function mergeSort(arr) {
+    if (arr.length &lt;= 1) return arr;
+
+    const mid = Math.floor(arr.length / 2);
+    const left = mergeSort(arr.slice(0, mid));   // T(n/2)
+    const right = mergeSort(arr.slice(mid));      // T(n/2)
+
+    return merge(left, right);                     // O(n)
+}
+// Recurrence: T(n) = 2T(n/2) + O(n) = O(n log n)</pre>
+
+  <h3>O(n^2) - Quadratic Time</h3>
+  <pre>
+// Bubble sort
+function bubbleSort(arr) {
+    const n = arr.length;
+    for (let i = 0; i &lt; n; i++) {           // O(n)
+        for (let j = 0; j &lt; n - i - 1; j++) { // O(n)
+            if (arr[j] &gt; arr[j + 1]) {
+                [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+            }
+        }
+    }
+    return arr;  // O(n^2) - nested loops over n
+}</pre>
+
+  <h3>O(2^n) - Exponential Time</h3>
+  <pre>
+// Naive recursive Fibonacci
+function fib(n) {
+    if (n &lt;= 1) return n;
+    return fib(n - 1) + fib(n - 2);  // O(2^n)
+}
+
+// With memoization: O(n)
+function fibMemo(n, memo = {}) {
+    if (n in memo) return memo[n];
+    if (n &lt;= 1) return n;
+    memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);
+    return memo[n];
+}</pre>
+
+  <h2>How to Analyze Time Complexity</h2>
+
+  <h3>Rule 1: Simple Loops</h3>
+  <pre>
+// Single loop over n elements = O(n)
+for (let i = 0; i &lt; n; i++) {
+    // O(1) work
+}
+
+// Loop that doubles = O(log n)
+for (let i = 1; i &lt; n; i *= 2) {
+    // O(1) work
+}
+
+// Loop that halves = O(log n)
+for (let i = n; i &gt;= 1; i = Math.floor(i / 2)) {
+    // O(1) work
+}</pre>
+
+  <h3>Rule 2: Nested Loops</h3>
+  <pre>
+// Nested loops = multiply
+for (let i = 0; i &lt; n; i++) {       // O(n)
+    for (let j = 0; j &lt; n; j++) {   // O(n)
+        // O(1) work
+    }
+}
+// Total: O(n) * O(n) = O(n^2)
+
+// Careful! Not always n^2:
+for (let i = 0; i &lt; n; i++) {       // O(n)
+    for (let j = 0; j &lt; m; j++) {   // O(m)
+        // O(1) work
+    }
+}
+// Total: O(n * m) -- different variables!</pre>
+
+  <h3>Rule 3: Sequential Statements</h3>
+  <pre>
+// Add complexities for sequential blocks, take the max
+function example(arr) {
+    // Block 1: O(n)
+    for (let i = 0; i &lt; arr.length; i++) { /* ... */ }
+
+    // Block 2: O(n^2)
+    for (let i = 0; i &lt; arr.length; i++) {
+        for (let j = 0; j &lt; arr.length; j++) { /* ... */ }
+    }
+
+    // Block 3: O(n log n)
+    arr.sort();
+
+    // Total: O(n) + O(n^2) + O(n log n) = O(n^2)
+}</pre>
+
+  <h3>Rule 4: Recursive Functions</h3>
+  <pre>
+// Use the recurrence relation and Master Theorem
+
+// Example: Binary search
+// T(n) = T(n/2) + O(1)
+// By Master Theorem: O(log n)
+
+// Example: Merge sort
+// T(n) = 2T(n/2) + O(n)
+// By Master Theorem: O(n log n)
+
+// Example: Naive recursion on all subsets
+// T(n) = 2T(n-1) + O(1)
+// Solves to: O(2^n)</pre>
+
+  <h2>The Master Theorem</h2>
+
+  <p>For recurrences of the form T(n) = aT(n/b) + O(n^d):</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Condition</th>
+        <th>Result</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>d &gt; log_b(a)</td>
+        <td>T(n) = O(n^d)</td>
+      </tr>
+      <tr>
+        <td>d = log_b(a)</td>
+        <td>T(n) = O(n^d * log n)</td>
+      </tr>
+      <tr>
+        <td>d &lt; log_b(a)</td>
+        <td>T(n) = O(n^(log_b(a)))</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="example">
+    <strong>Example:</strong> Merge sort: T(n) = 2T(n/2) + O(n)<br>
+    a = 2, b = 2, d = 1<br>
+    log_b(a) = log_2(2) = 1 = d<br>
+    Case 2: T(n) = O(n^1 * log n) = O(n log n)
+  </div>
+
+  <h2>Amortized Analysis</h2>
+
+  <p>Amortized analysis averages the cost of operations over a sequence. Even if one operation is expensive, if it happens rarely, the amortized cost per operation can be low.</p>
+
+  <h3>Example: Dynamic Array (ArrayList)</h3>
+  <pre>
+// When a dynamic array is full and we add an element:
+// - Allocate new array of 2x size
+// - Copy all elements: O(n)
+// - Add new element: O(1)
+//
+// Seems like O(n) per insertion, but resizing happens rarely:
+//
+// Insertions: 1, 2, 3, 4, 5, 6, 7, 8, 9...
+// Resize at:     2     4        8         16
+// Copy cost:     2     4        8         16
+//
+// Total cost for n insertions:
+// n (regular inserts) + 1 + 2 + 4 + 8 + ... + n = n + 2n = 3n
+// Amortized cost per insertion: 3n / n = O(1)
+
+// This is why array.push() is considered O(1) amortized!</pre>
+
+  <h3>Example: Hash Table</h3>
+  <pre>
+// Hash table operations are O(1) amortized because:
+// - Most insertions are O(1) (no collision or short chain)
+// - Occasionally, the table needs to resize: O(n)
+// - With a good load factor (0.75), resizing is rare
+// - Amortized cost per operation: O(1)</pre>
+
+  <h2>Space Complexity</h2>
+
+  <p>Space complexity measures the additional memory an algorithm needs beyond the input.</p>
+
+  <h3>Common Space Complexities</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Space</th>
+        <th>Example</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>O(1)</td>
+        <td>In-place sorting (bubble sort), two pointers</td>
+      </tr>
+      <tr>
+        <td>O(log n)</td>
+        <td>Recursive binary search (call stack depth)</td>
+      </tr>
+      <tr>
+        <td>O(n)</td>
+        <td>Hash map of n elements, merge sort auxiliary array</td>
+      </tr>
+      <tr>
+        <td>O(n^2)</td>
+        <td>2D DP table, adjacency matrix</td>
+      </tr>
+      <tr>
+        <td>O(2^n)</td>
+        <td>Generating all subsets, recursive without memoization</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Recursive Space: The Call Stack</h3>
+  <pre>
+# Python: Recursive function space analysis
+def factorial(n):
+    if n &lt;= 1:
+        return 1
+    return n * factorial(n - 1)
+
+# Call stack depth: n
+# Space complexity: O(n) due to call stack
+
+# Iterative version:
+def factorial_iterative(n):
+    result = 1
+    for i in range(2, n + 1):
+        result *= i
+    return result
+
+# Space complexity: O(1)</pre>
+
+  <h2>Interview Complexity Cheat Sheet</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Algorithm/Data Structure</th>
+        <th>Time (Average)</th>
+        <th>Time (Worst)</th>
+        <th>Space</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Array access</td><td>O(1)</td><td>O(1)</td><td>O(n)</td></tr>
+      <tr><td>Array search</td><td>O(n)</td><td>O(n)</td><td>O(1)</td></tr>
+      <tr><td>Binary search</td><td>O(log n)</td><td>O(log n)</td><td>O(1)</td></tr>
+      <tr><td>Hash table insert/lookup</td><td>O(1)</td><td>O(n)</td><td>O(n)</td></tr>
+      <tr><td>BST insert/search</td><td>O(log n)</td><td>O(n)</td><td>O(n)</td></tr>
+      <tr><td>Heap insert/extract</td><td>O(log n)</td><td>O(log n)</td><td>O(n)</td></tr>
+      <tr><td>Merge sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td></tr>
+      <tr><td>Quick sort</td><td>O(n log n)</td><td>O(n^2)</td><td>O(log n)</td></tr>
+      <tr><td>BFS/DFS</td><td>O(V+E)</td><td>O(V+E)</td><td>O(V)</td></tr>
+      <tr><td>Dijkstra's</td><td>O((V+E) log V)</td><td>O((V+E) log V)</td><td>O(V)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>How to Discuss Complexity in Interviews</h2>
+
+  <div class="tip">
+    <strong>The proper way to present your analysis:</strong>
+    <ol>
+      <li>"The time complexity of my solution is O(n log n) because we sort the array once (O(n log n)) and then do a single pass (O(n)), so the sort dominates."</li>
+      <li>"The space complexity is O(n) because we use a hash map that could store up to n elements in the worst case."</li>
+      <li>"We could reduce the space to O(1) by sorting in-place, but that would modify the input array. Should I proceed with that trade-off?"</li>
+    </ol>
+  </div>
+
+  <h2>Practice: Analyze These Functions</h2>
+
+  <pre>
+// What is the time complexity?
+
+// Function 1
+function mystery1(n) {
+    let count = 0;
+    for (let i = n; i &gt; 0; i = Math.floor(i / 2)) {
+        for (let j = 0; j &lt; i; j++) {
+            count++;
+        }
+    }
+    return count;
+}
+// Answer: O(n) - Geometric series: n + n/2 + n/4 + ... = 2n
+
+// Function 2
+function mystery2(arr) {
+    const n = arr.length;
+    for (let i = 0; i &lt; n; i++) {
+        for (let j = i; j &lt; n; j++) {
+            // O(1) work
+        }
+    }
+}
+// Answer: O(n^2) - Sum: n + (n-1) + (n-2) + ... + 1 = n(n+1)/2
+
+// Function 3
+function mystery3(n) {
+    if (n &lt;= 1) return;
+    mystery3(n - 1);
+    mystery3(n - 1);
+}
+// Answer: O(2^n) - Binary recursion tree of depth n</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Time & Space Complexity Quiz",
+    "questions": [
+      {
+        "question": "What is the time complexity of binary search?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+        "answer": 1,
+        "explanation": "Binary search halves the search space each iteration, giving O(log n) time complexity."
+      },
+      {
+        "question": "What is the space complexity of merge sort?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+        "answer": 2,
+        "explanation": "Merge sort requires O(n) auxiliary space for the temporary arrays used during merging."
+      },
+      {
+        "question": "If a function has two nested loops, each iterating n times, and a separate single loop iterating n times, what is the total time complexity?",
+        "options": ["O(n)", "O(n + n^2)", "O(n^2)", "O(n^3)"],
+        "answer": 2,
+        "explanation": "The total is O(n^2) + O(n) = O(n^2). We take the dominant term when adding complexities."
+      },
+      {
+        "question": "What is the amortized time complexity of appending to a dynamic array?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+        "answer": 0,
+        "explanation": "While individual resizes cost O(n), they happen so infrequently that the amortized cost per append is O(1)."
+      },
+      {
+        "question": "What is the time complexity of this code: for (let i = 1; i < n; i *= 2) { doSomethingO1(); }",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+        "answer": 1,
+        "explanation": "The loop variable doubles each iteration, so it takes log2(n) iterations to reach n. This gives O(log n)."
+      },
+      {
+        "question": "For the recurrence T(n) = 2T(n/2) + O(n), what is the solution?",
+        "options": ["O(n)", "O(n log n)", "O(n^2)", "O(2^n)"],
+        "answer": 1,
+        "explanation": "By the Master Theorem with a=2, b=2, d=1: since d = log_b(a), T(n) = O(n^d * log n) = O(n log n)."
+      },
+      {
+        "question": "What is the worst-case time complexity of hash table lookup?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+        "answer": 2,
+        "explanation": "In the worst case, all keys hash to the same bucket, degenerating to a linked list search of O(n). Average case is O(1)."
+      }
+    ]
+  }
+  </script>
+</article>

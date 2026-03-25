@@ -1,0 +1,214 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Google Interview Guide</h1>
+
+  <h2>1. Interview Process Overview</h2>
+
+  <h3>Timeline (typical: 6-10 weeks total)</h3>
+  <table>
+    <tr><th>Stage</th><th>Format</th><th>Duration</th><th>Details</th></tr>
+    <tr><td>Recruiter Screen</td><td>Phone call</td><td>30 min</td><td>Background, motivations, logistics</td></tr>
+    <tr><td>Phone/Video Screen</td><td>1 coding interview</td><td>45 min</td><td>Medium-hard algorithm problem on Google Docs or remote IDE</td></tr>
+    <tr><td>On-site (Virtual Loop)</td><td>4-5 interviews</td><td>45 min each</td><td>See breakdown below</td></tr>
+    <tr><td>Hiring Committee</td><td>Review</td><td>1-3 weeks</td><td>Committee reviews all feedback packets</td></tr>
+    <tr><td>Team Matching</td><td>Conversations with teams</td><td>1-4 weeks</td><td>Find a team fit (you can talk to multiple teams)</td></tr>
+    <tr><td>Offer Review</td><td>SVP approval</td><td>1-2 weeks</td><td>Compensation finalized</td></tr>
+  </table>
+
+  <h3>On-site Interview Breakdown</h3>
+  <table>
+    <tr><th>Interview</th><th>Focus</th><th>What They Test</th></tr>
+    <tr><td>Coding 1</td><td>Data structures &amp; algorithms</td><td>Problem solving, code quality, optimization</td></tr>
+    <tr><td>Coding 2</td><td>Data structures &amp; algorithms</td><td>Different topic area than Coding 1</td></tr>
+    <tr><td>Coding 3</td><td>Data structures &amp; algorithms</td><td>May include some system design elements</td></tr>
+    <tr><td>System Design</td><td>Large-scale system design</td><td>Architecture, trade-offs, scalability (L4+)</td></tr>
+    <tr><td>Googleyness &amp; Leadership (G&amp;L)</td><td>Behavioral</td><td>Culture fit, collaboration, ambiguity handling</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Note:</strong> For L3 (new grad / junior), you may have 4 coding rounds instead of 3 + system design. System design becomes more important at L5+ (senior).
+  </div>
+
+  <h2>2. What Google Looks For</h2>
+
+  <h3>Four Key Attributes</h3>
+  <table>
+    <tr><th>Attribute</th><th>What It Means</th><th>How It's Evaluated</th></tr>
+    <tr><td><strong>General Cognitive Ability</strong></td><td>How you approach and solve problems</td><td>Coding interviews: approach, optimization, handling ambiguity</td></tr>
+    <tr><td><strong>Leadership</strong></td><td>Emergent leadership -- stepping up when needed</td><td>G&amp;L interview: examples of influence without authority</td></tr>
+    <tr><td><strong>Role-Related Knowledge</strong></td><td>Technical skills for the role</td><td>Coding + system design: algorithms, architecture, code quality</td></tr>
+    <tr><td><strong>Googleyness</strong></td><td>Culture fit: collaborative, humble, driven</td><td>G&amp;L interview: working with others, handling disagreement</td></tr>
+  </table>
+
+  <h3>Googleyness Signals</h3>
+  <ul>
+    <li><strong>Comfortable with ambiguity:</strong> Can navigate unclear requirements</li>
+    <li><strong>Bias to action:</strong> Proactively takes initiative</li>
+    <li><strong>Collaborative:</strong> Brings others along, values diverse perspectives</li>
+    <li><strong>Humble:</strong> Open to feedback, admits mistakes, credits teammates</li>
+    <li><strong>Conscientiousness:</strong> Pushes back constructively, does the right thing</li>
+    <li><strong>Fun:</strong> Someone people enjoy working with</li>
+  </ul>
+
+  <h2>3. Coding Round Tips</h2>
+
+  <h3>What to Expect</h3>
+  <ul>
+    <li>Usually 1-2 problems per 45-minute session</li>
+    <li>Medium to Hard difficulty (LeetCode equivalent)</li>
+    <li>Code in a Google Doc or simple IDE (no autocomplete or compilation)</li>
+    <li>Expected to write clean, compilable code (not pseudocode)</li>
+  </ul>
+
+  <h3>How to Approach Each Problem</h3>
+  <pre>1. UNDERSTAND (3-5 min)
+   - Repeat the problem in your own words
+   - Ask clarifying questions (input size, edge cases, constraints)
+   - Work through 1-2 examples
+
+2. PLAN (5-7 min)
+   - Discuss brute force approach and its complexity
+   - Optimize: identify patterns (hash map, two pointers, DP, etc.)
+   - State the approach and get interviewer buy-in before coding
+
+3. CODE (15-20 min)
+   - Write clean, well-structured code
+   - Use meaningful variable names
+   - Talk through your logic as you code
+
+4. TEST (5-7 min)
+   - Walk through your code with the example
+   - Test edge cases (empty input, single element, large input)
+   - Fix any bugs
+
+5. OPTIMIZE (5 min)
+   - Discuss time and space complexity
+   - Can you improve? Trade-offs?</pre>
+
+  <h3>Common Topics (frequency-ranked)</h3>
+  <table>
+    <tr><th>Topic</th><th>Frequency</th><th>Example Problems</th></tr>
+    <tr><td>Arrays &amp; Strings</td><td>Very High</td><td>Sliding window, two pointers, intervals</td></tr>
+    <tr><td>Trees &amp; Graphs</td><td>Very High</td><td>BFS/DFS, shortest path, tree traversals</td></tr>
+    <tr><td>Dynamic Programming</td><td>High</td><td>Subsequences, knapsack, grid paths</td></tr>
+    <tr><td>Hash Maps / Sets</td><td>High</td><td>Frequency counting, grouping</td></tr>
+    <tr><td>Recursion / Backtracking</td><td>Medium</td><td>Permutations, combinations, word search</td></tr>
+    <tr><td>Sorting / Searching</td><td>Medium</td><td>Binary search variants, merge intervals</td></tr>
+    <tr><td>Stacks / Queues</td><td>Medium</td><td>Monotonic stack, BFS</td></tr>
+    <tr><td>Heaps</td><td>Medium</td><td>Top K, median of stream</td></tr>
+  </table>
+
+  <h2>4. System Design Expectations</h2>
+
+  <h3>By Level</h3>
+  <table>
+    <tr><th>Level</th><th>Expectation</th></tr>
+    <tr><td>L3 (Junior)</td><td>Usually no system design; may have a basic design question</td></tr>
+    <tr><td>L4 (Mid-level)</td><td>Design a well-known system (URL shortener, chat system)</td></tr>
+    <tr><td>L5 (Senior)</td><td>Design complex systems with deep dives into components</td></tr>
+    <tr><td>L6+ (Staff)</td><td>Design at scale with focus on trade-offs, constraints, novel solutions</td></tr>
+  </table>
+
+  <h3>Google-Specific System Design Tips</h3>
+  <ul>
+    <li>Google values <strong>scalability</strong> thinking -- design for Google-scale (billions of users)</li>
+    <li>Show familiarity with distributed systems concepts (consensus, partitioning, replication)</li>
+    <li>Discuss <strong>trade-offs</strong> explicitly -- there's no single right answer</li>
+    <li>Google cares about <strong>data modeling</strong> -- spend time on the schema</li>
+    <li>Mention Google technologies naturally if you know them (Bigtable, Spanner, Pub/Sub) but don't force it</li>
+  </ul>
+
+  <h2>5. The Hiring Committee</h2>
+  <p>Unlike most companies where the hiring manager decides, Google uses a <strong>hiring committee</strong> of senior engineers who review all interview feedback. This reduces individual bias.</p>
+
+  <ul>
+    <li>Each interviewer submits written feedback with a rating (Strong No Hire to Strong Hire)</li>
+    <li>The committee looks for consensus and consistent signals</li>
+    <li>One bad interview doesn't necessarily mean rejection if others are strong</li>
+    <li>The bar is "would this person make Google better?"</li>
+  </ul>
+
+  <div class="warning">
+    <strong>Important:</strong> Team matching happens AFTER the hiring committee approves you. This means you can be approved but not find a team match. Your recruiter will help you connect with teams. You can (and should) talk to multiple teams before choosing.
+  </div>
+
+  <h2>6. Preparation Plan</h2>
+  <table>
+    <tr><th>Timeline</th><th>Focus</th><th>Resources</th></tr>
+    <tr><td>8-12 weeks out</td><td>Fundamentals: DS&amp;A review, easy/medium problems</td><td>LeetCode (tagged Google), Blind 75</td></tr>
+    <tr><td>4-8 weeks out</td><td>Medium/hard problems, system design basics</td><td>LeetCode premium (Google tag), DDIA book</td></tr>
+    <tr><td>2-4 weeks out</td><td>Mock interviews, behavioral prep, system design practice</td><td>Pramp, friends as mock interviewers</td></tr>
+    <tr><td>Final week</td><td>Review weak areas, light practice, rest</td><td>Review notes, get good sleep</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "Who makes the hiring decision at Google?",
+        "options": [
+          "The hiring manager",
+          "The recruiter",
+          "A hiring committee of senior engineers",
+          "The interviewers vote"
+        ],
+        "answer": 2,
+        "explanation": "Google uses a hiring committee process where senior engineers review all interview feedback packets. This reduces individual interviewer bias and ensures consistency."
+      },
+      {
+        "question": "What does 'Googleyness' evaluate?",
+        "options": [
+          "Technical algorithms knowledge",
+          "System design ability",
+          "Cultural fit: collaboration, humility, initiative, comfort with ambiguity",
+          "Previous work experience"
+        ],
+        "answer": 2,
+        "explanation": "Googleyness is about cultural fit: being collaborative, humble, proactive, comfortable with ambiguity, and someone people enjoy working with. It's evaluated in the G&L (Googleyness & Leadership) interview."
+      },
+      {
+        "question": "When does team matching happen in Google's interview process?",
+        "options": [
+          "Before the interview",
+          "During the on-site",
+          "After the hiring committee approves you",
+          "After you accept the offer"
+        ],
+        "answer": 2,
+        "explanation": "At Google, you're hired into the company first, then matched to a team. Team matching happens after the hiring committee approves your candidacy, giving you the opportunity to explore multiple teams."
+      },
+      {
+        "question": "What coding environment does Google typically use for interviews?",
+        "options": [
+          "LeetCode",
+          "A full IDE with autocomplete",
+          "Google Docs or a simple editor (no autocomplete)",
+          "Whiteboard only"
+        ],
+        "answer": 2,
+        "explanation": "Google interviews typically use Google Docs or a simple text editor without autocomplete, syntax highlighting, or compilation. You should practice coding without IDE assistance."
+      },
+      {
+        "question": "At what level does system design become a formal interview round at Google?",
+        "options": ["L3 (Junior)", "L4 (Mid-level)", "L5 (Senior)", "L6 (Staff)"],
+        "answer": 1,
+        "explanation": "System design becomes a formal interview round starting at L4 (mid-level). L3 candidates may get a basic design question but the bar is lower. At L5+, the system design expectations are significantly higher."
+      }
+    ]
+  }
+  </script>
+</article>

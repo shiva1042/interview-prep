@@ -1,0 +1,446 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Common Interview Mistakes to Avoid</h1>
+
+  <p>Even the most talented engineers can fail technical interviews by making avoidable mistakes. Knowing what <em>not</em> to do is just as important as knowing how to solve problems. This guide covers the most common pitfalls candidates face during coding, system design, and behavioral interviews, along with practical strategies to avoid them.</p>
+
+  <h2>Mistake #1: Jumping Straight to Code</h2>
+
+  <p>This is the single most common mistake in technical interviews. When given a problem, many candidates immediately start typing code without fully understanding the requirements.</p>
+
+  <h3>What Happens</h3>
+  <ul>
+    <li>You misunderstand the problem and solve the wrong thing</li>
+    <li>You miss edge cases that would have been obvious with clarification</li>
+    <li>You pick a suboptimal approach and have to restart</li>
+    <li>The interviewer cannot follow your thought process</li>
+  </ul>
+
+  <h3>The Right Approach</h3>
+  <div class="example">
+    <strong>Step-by-step framework (spend 5-7 minutes before coding):</strong>
+    <ol>
+      <li><strong>Restate the problem</strong> in your own words</li>
+      <li><strong>Clarify</strong> inputs, outputs, constraints, and edge cases</li>
+      <li><strong>Walk through examples</strong> (use the given ones + create your own)</li>
+      <li><strong>Discuss your approach</strong> and get interviewer buy-in</li>
+      <li><strong>Analyze time/space complexity</strong> before coding</li>
+      <li><strong>Then</strong> start coding</li>
+    </ol>
+  </div>
+
+  <h3>Example: Clarifying Questions to Ask</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Problem Type</th>
+        <th>Questions to Ask</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Array problem</td>
+        <td>Is the array sorted? Can it contain duplicates? Can values be negative? What if the array is empty?</td>
+      </tr>
+      <tr>
+        <td>String problem</td>
+        <td>ASCII or Unicode? Case-sensitive? Can the string be empty? Are there spaces?</td>
+      </tr>
+      <tr>
+        <td>Graph problem</td>
+        <td>Directed or undirected? Weighted? Can there be cycles? Is the graph connected?</td>
+      </tr>
+      <tr>
+        <td>Tree problem</td>
+        <td>BST or general binary tree? Can it be empty? Are values unique?</td>
+      </tr>
+      <tr>
+        <td>Design problem</td>
+        <td>What is the expected scale? Read-heavy or write-heavy? Latency requirements?</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Mistake #2: Poor Communication</h2>
+
+  <p>Silent coding is a red flag for interviewers. They need to evaluate your thought process, not just your code. Many candidates who write correct code still receive poor scores because the interviewer could not follow their reasoning.</p>
+
+  <h3>Communication Anti-Patterns</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Bad</th>
+        <th>Good</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Coding in silence for 10+ minutes</td>
+        <td>Narrating your thought process as you go</td>
+      </tr>
+      <tr>
+        <td>"I think I'll use a hash map" (no explanation)</td>
+        <td>"I'll use a hash map because we need O(1) lookup to check if we've seen a complement"</td>
+      </tr>
+      <tr>
+        <td>Getting stuck and saying nothing</td>
+        <td>"I'm stuck on the base case. Let me think about what happens when the input is empty..."</td>
+      </tr>
+      <tr>
+        <td>"This is obvious" or "This is trivial"</td>
+        <td>Explaining even simple steps shows thoroughness</td>
+      </tr>
+      <tr>
+        <td>Arguing with the interviewer</td>
+        <td>Considering their hints as guidance and incorporating them</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tip">
+    <strong>Tip:</strong> Practice "thinking out loud" by explaining your solutions to a rubber duck, a friend, or a recording device. This skill feels unnatural at first but becomes second nature with practice.
+  </div>
+
+  <h2>Mistake #3: Not Testing Your Code</h2>
+
+  <p>Many candidates write their solution and say "I think this is right" without verifying. Always trace through your code with examples.</p>
+
+  <h3>How to Test Effectively</h3>
+  <pre>
+// After writing your solution, trace through it:
+
+// Example: Two Sum - find indices of two numbers that add to target
+function twoSum(nums, target) {
+    const map = {};
+    for (let i = 0; i &lt; nums.length; i++) {
+        const complement = target - nums[i];
+        if (complement in map) {
+            return [map[complement], i];
+        }
+        map[nums[i]] = i;
+    }
+    return [];
+}
+
+// Trace with: nums = [2, 7, 11, 15], target = 9
+// i=0: complement = 9-2 = 7, map={}, 7 not in map, map={2:0}
+// i=1: complement = 9-7 = 2, map={2:0}, 2 IS in map, return [0, 1] ✓
+
+// Edge cases to test:
+// - Empty array: [] -> []
+// - No solution: [1, 2, 3], target=10 -> []
+// - Duplicate values: [3, 3], target=6 -> [0, 1]
+// - Negative numbers: [-1, 4, 5], target=3 -> [0, 1]</pre>
+
+  <h2>Mistake #4: Poor Time Management</h2>
+
+  <p>A typical coding round is 45 minutes. Here is how time gets wasted and how to manage it:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Phase</th>
+        <th>Bad Time Allocation</th>
+        <th>Good Time Allocation</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Understanding &amp; Clarifying</td>
+        <td>1-2 minutes</td>
+        <td>5-7 minutes</td>
+      </tr>
+      <tr>
+        <td>Planning Approach</td>
+        <td>0 minutes (skip)</td>
+        <td>3-5 minutes</td>
+      </tr>
+      <tr>
+        <td>Coding</td>
+        <td>35 minutes (with restarts)</td>
+        <td>15-20 minutes</td>
+      </tr>
+      <tr>
+        <td>Testing &amp; Debugging</td>
+        <td>2 minutes</td>
+        <td>5-8 minutes</td>
+      </tr>
+      <tr>
+        <td>Optimization Discussion</td>
+        <td>0 minutes</td>
+        <td>3-5 minutes</td>
+      </tr>
+      <tr>
+        <td>Questions for Interviewer</td>
+        <td>0 minutes</td>
+        <td>3-5 minutes</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="warning">
+    <strong>Warning:</strong> If you have been stuck on one approach for more than 10 minutes, it is time to step back and reconsider. Tell the interviewer: "My current approach isn't working. Let me think about this differently." This is much better than silently struggling.
+  </div>
+
+  <h2>Mistake #5: Ignoring Edge Cases</h2>
+
+  <p>Experienced interviewers pay close attention to whether you handle edge cases. Ignoring them signals a lack of thoroughness.</p>
+
+  <h3>Common Edge Cases by Data Type</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Input Type</th>
+        <th>Edge Cases</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Numbers</td>
+        <td>0, negative, very large (overflow), floating point precision</td>
+      </tr>
+      <tr>
+        <td>Strings</td>
+        <td>Empty string, single character, all same characters, unicode, spaces only</td>
+      </tr>
+      <tr>
+        <td>Arrays</td>
+        <td>Empty, single element, all duplicates, already sorted, reverse sorted</td>
+      </tr>
+      <tr>
+        <td>Trees</td>
+        <td>Null root, single node, skewed (all left or all right), complete vs incomplete</td>
+      </tr>
+      <tr>
+        <td>Graphs</td>
+        <td>Disconnected, single node, self-loops, no edges, fully connected</td>
+      </tr>
+      <tr>
+        <td>Linked Lists</td>
+        <td>Null head, single node, cycle, very long list</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Mistake #6: Writing Messy, Unreadable Code</h2>
+
+  <p>Your code should be clean and readable during an interview, just as it would be in production. Interviewers evaluate code quality.</p>
+
+  <h3>Code Quality Comparison</h3>
+  <pre>
+// BAD: Unreadable variable names, no structure
+function f(a, t) {
+    let m = {};
+    for (let i = 0; i &lt; a.length; i++) {
+        let c = t - a[i];
+        if (m[c] !== undefined) return [m[c], i];
+        m[a[i]] = i;
+    }
+}
+
+// GOOD: Clear names, well-structured
+function twoSum(nums, target) {
+    const numToIndex = {};
+
+    for (let i = 0; i &lt; nums.length; i++) {
+        const complement = target - nums[i];
+
+        if (complement in numToIndex) {
+            return [numToIndex[complement], i];
+        }
+
+        numToIndex[nums[i]] = i;
+    }
+
+    return []; // No valid pair found
+}</pre>
+
+  <h2>Mistake #7: Not Knowing Your Resume</h2>
+
+  <p>Interviewers will ask about projects on your resume. If you cannot explain a project in detail, it raises serious red flags.</p>
+
+  <div class="tip">
+    <strong>For every project on your resume, prepare:</strong>
+    <ul>
+      <li>A 30-second elevator pitch of what it does</li>
+      <li>The architecture and key technical decisions</li>
+      <li>The biggest challenge you faced and how you solved it</li>
+      <li>Specific metrics or outcomes</li>
+      <li>What you would do differently in hindsight</li>
+    </ul>
+  </div>
+
+  <h2>Mistake #8: Failing the Behavioral Interview</h2>
+
+  <p>Technical skills alone are not enough. Companies evaluate culture fit, collaboration, and leadership through behavioral questions.</p>
+
+  <h3>Common Behavioral Mistakes</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Mistake</th>
+        <th>Fix</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Giving vague, generic answers</td>
+        <td>Use specific stories with concrete details and outcomes</td>
+      </tr>
+      <tr>
+        <td>Taking credit for the entire team's work</td>
+        <td>Use "I" for your contributions, "we" for team efforts</td>
+      </tr>
+      <tr>
+        <td>Badmouthing previous employers or coworkers</td>
+        <td>Frame challenges as learning opportunities</td>
+      </tr>
+      <tr>
+        <td>Not having stories prepared</td>
+        <td>Prepare 6-8 STAR stories covering different themes</td>
+      </tr>
+      <tr>
+        <td>Rambling for 10+ minutes</td>
+        <td>Keep STAR responses to 2-3 minutes each</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Mistake #9: Not Asking Good Questions</h2>
+
+  <p>When the interviewer asks "Do you have any questions for me?", saying "No" is a missed opportunity. Good questions show genuine interest and research.</p>
+
+  <h3>Strong Questions to Ask</h3>
+  <ul>
+    <li>"What does a typical day look like for someone in this role?"</li>
+    <li>"What is the team's biggest technical challenge right now?"</li>
+    <li>"How does the team handle code reviews and technical disagreements?"</li>
+    <li>"What does the promotion process look like for engineers?"</li>
+    <li>"Can you tell me about a recent project the team shipped and what went well?"</li>
+  </ul>
+
+  <div class="warning">
+    <strong>Questions to avoid:</strong>
+    <ul>
+      <li>"What does your company do?" (shows no research)</li>
+      <li>"How soon can I get promoted?" (sounds entitled)</li>
+      <li>"How much does this role pay?" (save for recruiter/HR)</li>
+      <li>"Do I have to work weekends?" (sounds uncommitted)</li>
+    </ul>
+  </div>
+
+  <h2>Mistake #10: Panicking When Stuck</h2>
+
+  <p>Getting stuck is normal and expected. How you handle it matters more than whether it happens.</p>
+
+  <h3>Recovery Strategies</h3>
+  <ol>
+    <li><strong>Revisit the examples:</strong> Walk through the example again, paying attention to each step</li>
+    <li><strong>Simplify the problem:</strong> "What if the input were only 3 elements? How would I solve it by hand?"</li>
+    <li><strong>Consider related problems:</strong> "This reminds me of [similar problem]. Could a similar approach work?"</li>
+    <li><strong>Think about data structures:</strong> "What data structure would make this operation efficient?"</li>
+    <li><strong>Ask for a hint:</strong> "I'm considering [approach X] but I'm not sure about [specific part]. Could you point me in the right direction?"</li>
+  </ol>
+
+  <div class="tip">
+    <strong>Tip:</strong> Asking for a hint is not a failure. Interviewers expect it and often have hints prepared. A candidate who asks for a hint and then runs with it is evaluated more favorably than one who freezes silently for 10 minutes.
+  </div>
+
+  <h2>Summary: The Interview Day Checklist</h2>
+
+  <ul>
+    <li>Read the problem completely before starting anything</li>
+    <li>Ask clarifying questions (at least 2-3)</li>
+    <li>Discuss your approach before coding</li>
+    <li>Communicate your thought process throughout</li>
+    <li>Write clean, readable code with meaningful names</li>
+    <li>Test with examples and edge cases</li>
+    <li>Analyze time and space complexity</li>
+    <li>Stay calm when stuck -- use recovery strategies</li>
+    <li>Ask thoughtful questions at the end</li>
+    <li>Be respectful, positive, and collaborative</li>
+  </ul>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Common Interview Mistakes Quiz",
+    "questions": [
+      {
+        "question": "What should you do FIRST when given a coding problem in an interview?",
+        "options": [
+          "Start writing code immediately to save time",
+          "Restate the problem and ask clarifying questions",
+          "Write the optimal solution from memory",
+          "Start with a brute force approach"
+        ],
+        "answer": 1,
+        "explanation": "Always start by restating the problem in your own words and asking clarifying questions about inputs, outputs, constraints, and edge cases."
+      },
+      {
+        "question": "How much time should you spend on understanding and planning before coding in a 45-minute interview?",
+        "options": ["1-2 minutes", "5-12 minutes", "20 minutes", "0 minutes"],
+        "answer": 1,
+        "explanation": "You should spend about 5-7 minutes understanding the problem and 3-5 minutes planning your approach. This investment saves time by preventing false starts."
+      },
+      {
+        "question": "What is the best thing to do when you get stuck during a coding interview?",
+        "options": [
+          "Sit silently until you figure it out",
+          "Give up and move on",
+          "Verbalize where you're stuck, try simplifying the problem, and ask for a hint if needed",
+          "Start over with a completely different approach"
+        ],
+        "answer": 2,
+        "explanation": "Verbalizing your thought process when stuck shows problem-solving ability. Simplifying the problem and asking for hints when needed demonstrates collaboration."
+      },
+      {
+        "question": "Which of these is a red flag in behavioral interview responses?",
+        "options": [
+          "Using the STAR method",
+          "Giving a 2-minute response with specific examples",
+          "Badmouthing a previous employer while explaining why you left",
+          "Acknowledging what you learned from a failure"
+        ],
+        "answer": 2,
+        "explanation": "Badmouthing previous employers or coworkers is a major red flag. Frame negative experiences as learning opportunities instead."
+      },
+      {
+        "question": "After writing your solution, what should you do before declaring it complete?",
+        "options": [
+          "Move on to discuss optimization",
+          "Trace through the code with test cases and edge cases",
+          "Explain what libraries you would use in production",
+          "Rewrite it in a different language"
+        ],
+        "answer": 1,
+        "explanation": "Always trace through your code with the given examples and at least one edge case. This catches bugs and shows thoroughness."
+      },
+      {
+        "question": "Which question should you NOT ask at the end of an interview?",
+        "options": [
+          "What is the team's biggest technical challenge?",
+          "What does your company do?",
+          "How does the team handle code reviews?",
+          "Can you tell me about a recent project the team shipped?"
+        ],
+        "answer": 1,
+        "explanation": "Asking 'What does your company do?' shows you did not do basic research. Always research the company before your interview."
+      }
+    ]
+  }
+  </script>
+</article>

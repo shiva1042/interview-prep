@@ -1,0 +1,381 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Database Indexing and Optimization</h1>
+
+  <h2>1. What is an Index?</h2>
+
+  <p>An index is a data structure that speeds up data retrieval at the cost of additional storage and slower writes. Think of it like a book's index - instead of scanning every page, you look up the topic and jump directly to the right page.</p>
+
+  <table>
+    <tr><th>Without Index</th><th>With Index</th></tr>
+    <tr><td>Full table scan: O(n)</td><td>Index lookup: O(log n)</td></tr>
+    <tr><td>Fast writes (no index maintenance)</td><td>Slower writes (must update index)</td></tr>
+    <tr><td>No extra storage</td><td>Additional storage required</td></tr>
+  </table>
+
+  <pre>
+-- Create an index
+CREATE INDEX idx_employees_department ON employees(department);
+
+-- Create a unique index
+CREATE UNIQUE INDEX idx_users_email ON users(email);
+
+-- Drop an index
+DROP INDEX idx_employees_department;
+
+-- Check existing indexes (PostgreSQL)
+SELECT indexname, indexdef
+FROM pg_indexes
+WHERE tablename = 'employees';
+</pre>
+
+  <h2>2. B-Tree Indexes</h2>
+
+  <p>B-tree (balanced tree) is the default index type in most databases. It maintains data in sorted order and supports equality and range queries efficiently.</p>
+
+  <pre>
+-- B-tree is the default type
+CREATE INDEX idx_salary ON employees(salary);
+
+-- B-tree supports these operations efficiently:
+-- Equality: WHERE salary = 80000
+-- Range: WHERE salary > 60000 AND salary < 100000
+-- Sorting: ORDER BY salary
+-- Min/Max: SELECT MIN(salary), MAX(salary)
+-- BETWEEN: WHERE salary BETWEEN 60000 AND 100000
+-- Prefix matching: WHERE name LIKE 'Alice%' (but NOT '%Alice')
+
+-- B-tree does NOT help with:
+-- Pattern matching in the middle: WHERE name LIKE '%smith%'
+-- Functions on indexed column: WHERE UPPER(name) = 'ALICE'
+--   (use expression index instead)
+</pre>
+
+  <div class="example">
+    <strong>B-Tree Structure (simplified):</strong>
+    <pre>
+           [50]
+          /    \
+      [20,35]  [65,80]
+      / | \    / | \
+   [10] [25] [40] [55] [70] [90]
+   Each leaf node points to the actual table rows
+</pre>
+  </div>
+
+  <h2>3. Composite (Multi-Column) Indexes</h2>
+
+  <pre>
+-- Composite index on (department, salary)
+CREATE INDEX idx_dept_salary ON employees(department, salary);
+
+-- This index is useful for:
+-- 1. WHERE department = 'Engineering'
+-- 2. WHERE department = 'Engineering' AND salary > 80000
+-- 3. WHERE department = 'Engineering' ORDER BY salary
+
+-- But NOT useful for:
+-- WHERE salary > 80000  (leftmost column not used!)
+-- This is the "leftmost prefix" rule
+</pre>
+
+  <div class="warning">
+    <strong>Leftmost Prefix Rule:</strong> A composite index on (A, B, C) can be used for queries filtering on:
+    <ul>
+      <li>A only</li>
+      <li>A and B</li>
+      <li>A, B, and C</li>
+    </ul>
+    But NOT for queries filtering on only B, only C, or B and C without A.
+  </div>
+
+  <table>
+    <tr><th>Query</th><th>Uses Index (A, B, C)?</th></tr>
+    <tr><td><code>WHERE A = 1</code></td><td>Yes (uses A)</td></tr>
+    <tr><td><code>WHERE A = 1 AND B = 2</code></td><td>Yes (uses A, B)</td></tr>
+    <tr><td><code>WHERE A = 1 AND B = 2 AND C = 3</code></td><td>Yes (uses all)</td></tr>
+    <tr><td><code>WHERE B = 2</code></td><td>No (A not used)</td></tr>
+    <tr><td><code>WHERE A = 1 AND C = 3</code></td><td>Partial (uses A only)</td></tr>
+    <tr><td><code>WHERE B = 2 AND C = 3</code></td><td>No</td></tr>
+    <tr><td><code>WHERE A = 1 ORDER BY B</code></td><td>Yes (index helps both)</td></tr>
+  </table>
+
+  <h2>4. Covering Indexes</h2>
+
+  <p>A covering index includes all columns needed by a query, allowing the database to satisfy the query entirely from the index without accessing the main table.</p>
+
+  <pre>
+-- Query we want to optimize
+SELECT department, AVG(salary)
+FROM employees
+WHERE department IN ('Engineering', 'Marketing')
+GROUP BY department;
+
+-- Covering index: includes both the WHERE and SELECT columns
+CREATE INDEX idx_dept_salary_covering ON employees(department, salary);
+
+-- Now the query can be answered entirely from the index (Index Only Scan)
+-- No need to read the actual table rows!
+
+-- Another example: covering index for a login query
+CREATE INDEX idx_users_login ON users(email, password_hash, name);
+-- Covers: SELECT name FROM users WHERE email = ? AND password_hash = ?
+
+-- PostgreSQL INCLUDE syntax (non-key columns in index)
+CREATE INDEX idx_orders_customer ON orders(customer_id)
+    INCLUDE (order_date, total);
+-- customer_id is searchable, order_date and total are just stored for covering
+</pre>
+
+  <h2>5. Other Index Types</h2>
+
+  <table>
+    <tr><th>Index Type</th><th>Best For</th><th>Database Support</th></tr>
+    <tr><td>B-Tree</td><td>Equality, range, sorting</td><td>All databases (default)</td></tr>
+    <tr><td>Hash</td><td>Equality lookups only</td><td>PostgreSQL, MySQL (Memory)</td></tr>
+    <tr><td>GIN</td><td>Full-text search, JSONB, arrays</td><td>PostgreSQL</td></tr>
+    <tr><td>GiST</td><td>Geometric/spatial data, range types</td><td>PostgreSQL</td></tr>
+    <tr><td>BRIN</td><td>Very large tables with natural ordering</td><td>PostgreSQL</td></tr>
+    <tr><td>Full-text</td><td>Text search</td><td>MySQL, PostgreSQL</td></tr>
+  </table>
+
+  <pre>
+-- Hash index (PostgreSQL): only equality, no range
+CREATE INDEX idx_email_hash ON users USING hash(email);
+-- Fast for: WHERE email = 'alice@example.com'
+-- Cannot do: WHERE email LIKE 'alice%'
+
+-- Expression index: index on a function result
+CREATE INDEX idx_lower_email ON users(LOWER(email));
+-- Now this query uses the index:
+SELECT * FROM users WHERE LOWER(email) = 'alice@example.com';
+
+-- Partial index: index only a subset of rows
+CREATE INDEX idx_active_users ON users(email)
+    WHERE active = true;
+-- Smaller index, useful when you usually query active users
+
+-- GIN index for JSONB (PostgreSQL)
+CREATE INDEX idx_metadata ON products USING gin(metadata);
+SELECT * FROM products WHERE metadata @> '{"color": "red"}';
+</pre>
+
+  <h2>6. EXPLAIN Plans</h2>
+
+  <pre>
+-- EXPLAIN shows the query execution plan
+EXPLAIN SELECT * FROM employees WHERE department = 'Engineering';
+
+-- EXPLAIN ANALYZE actually runs the query and shows real timing
+EXPLAIN ANALYZE
+SELECT e.name, d.name
+FROM employees e
+JOIN departments d ON e.department_id = d.id
+WHERE e.salary > 80000;
+
+-- Sample output:
+-- Hash Join  (cost=1.04..2.15 rows=3 width=64) (actual time=0.03..0.04 rows=3 loops=1)
+--   Hash Cond: (e.department_id = d.id)
+--   ->  Seq Scan on employees e  (cost=0.00..1.08 rows=3 width=40)
+--         Filter: (salary > 80000)
+--         Rows Removed by Filter: 5
+--   ->  Hash  (cost=1.03..1.03 rows=3 width=28)
+--         ->  Seq Scan on departments d  (cost=0.00..1.03 rows=3 width=28)
+</pre>
+
+  <table>
+    <tr><th>Scan Type</th><th>Meaning</th><th>Performance</th></tr>
+    <tr><td>Seq Scan</td><td>Full table scan, reads every row</td><td>Slow for large tables</td></tr>
+    <tr><td>Index Scan</td><td>Uses index, then fetches from table</td><td>Fast for selective queries</td></tr>
+    <tr><td>Index Only Scan</td><td>Uses covering index, no table access</td><td>Fastest</td></tr>
+    <tr><td>Bitmap Index Scan</td><td>Uses index to build bitmap, then scan</td><td>Good for moderate selectivity</td></tr>
+  </table>
+
+  <h2>7. Query Optimization Techniques</h2>
+
+  <pre>
+-- 1. Avoid SELECT * (fetch only needed columns)
+-- BAD:
+SELECT * FROM employees WHERE department = 'Engineering';
+-- GOOD:
+SELECT name, salary FROM employees WHERE department = 'Engineering';
+
+-- 2. Avoid functions on indexed columns in WHERE
+-- BAD (can't use index):
+SELECT * FROM employees WHERE YEAR(hire_date) = 2024;
+-- GOOD (can use index):
+SELECT * FROM employees
+WHERE hire_date >= '2024-01-01' AND hire_date < '2025-01-01';
+
+-- 3. Use EXISTS instead of IN for large subqueries
+-- Slower:
+SELECT * FROM customers
+WHERE id IN (SELECT customer_id FROM orders WHERE amount > 1000);
+-- Faster:
+SELECT * FROM customers c
+WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.amount > 1000);
+
+-- 4. Avoid OR on different columns (hard to index)
+-- BAD:
+SELECT * FROM employees WHERE department = 'Eng' OR salary > 100000;
+-- BETTER (if both columns are indexed):
+SELECT * FROM employees WHERE department = 'Eng'
+UNION
+SELECT * FROM employees WHERE salary > 100000;
+
+-- 5. Use LIMIT for pagination
+SELECT * FROM orders ORDER BY created_at DESC LIMIT 20 OFFSET 0;
+
+-- 6. Better pagination with keyset/cursor (for large offsets)
+-- Instead of OFFSET 10000:
+SELECT * FROM orders
+WHERE created_at < '2024-06-15T10:30:00'
+ORDER BY created_at DESC
+LIMIT 20;
+
+-- 7. Batch operations instead of row-by-row
+-- BAD:
+-- INSERT INTO logs VALUES (1, 'msg1');
+-- INSERT INTO logs VALUES (2, 'msg2');
+-- GOOD:
+INSERT INTO logs VALUES (1, 'msg1'), (2, 'msg2'), (3, 'msg3');
+</pre>
+
+  <h2>8. When NOT to Index</h2>
+
+  <div class="warning">
+    <strong>Indexes are not always the answer:</strong>
+    <ul>
+      <li><strong>Small tables:</strong> Sequential scan may be faster than index lookup</li>
+      <li><strong>Low selectivity:</strong> If a column has few distinct values (e.g., boolean), an index may not help</li>
+      <li><strong>Write-heavy tables:</strong> Every INSERT/UPDATE/DELETE must also update the index</li>
+      <li><strong>Columns rarely used in WHERE/JOIN/ORDER BY:</strong> No benefit from indexing</li>
+      <li><strong>Too many indexes:</strong> Each index slows down writes and uses storage</li>
+    </ul>
+  </div>
+
+  <pre>
+-- Rule of thumb for indexing decisions:
+
+-- ALWAYS index:
+-- 1. Primary keys (automatic)
+-- 2. Foreign keys (used in JOINs)
+-- 3. Columns frequently used in WHERE clauses
+-- 4. Columns used in ORDER BY
+
+-- CONSIDER indexing:
+-- 1. Columns used in GROUP BY
+-- 2. Columns used in DISTINCT
+-- 3. Columns in JOIN conditions
+
+-- Monitor index usage (PostgreSQL)
+SELECT
+    schemaname,
+    tablename,
+    indexname,
+    idx_scan AS times_used,
+    pg_size_pretty(pg_relation_size(indexrelid)) AS index_size
+FROM pg_stat_user_indexes
+ORDER BY idx_scan ASC;  -- Find unused indexes
+</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Database Indexing Quiz",
+    "questions": [
+      {
+        "id": "idx1",
+        "type": "multiple-choice",
+        "question": "For a composite index on (A, B, C), which query can use the index?",
+        "options": [
+          "WHERE B = 5",
+          "WHERE C = 10",
+          "WHERE A = 1 AND C = 3",
+          "WHERE B = 5 AND C = 10"
+        ],
+        "answer": 2,
+        "explanation": "Due to the leftmost prefix rule, queries must use columns from the left side. WHERE A = 1 AND C = 3 can use the A part of the index (partial usage). Queries without A in the filter cannot use this index at all."
+      },
+      {
+        "id": "idx2",
+        "type": "multiple-choice",
+        "question": "What is a covering index?",
+        "options": [
+          "An index that covers all tables in a database",
+          "An index that includes all columns needed by a query, avoiding table access",
+          "An index that covers both equality and range queries",
+          "An index that automatically covers new columns added to the table"
+        ],
+        "answer": 1,
+        "explanation": "A covering index contains all the columns referenced by a query (in WHERE, SELECT, ORDER BY, etc.). The database can satisfy the query entirely from the index without reading the actual table rows, which is shown as 'Index Only Scan' in execution plans."
+      },
+      {
+        "id": "idx3",
+        "type": "multiple-choice",
+        "question": "Why does WHERE YEAR(hire_date) = 2024 prevent index usage?",
+        "options": [
+          "YEAR() is too slow to compute",
+          "Applying a function to the column prevents the optimizer from using a B-tree index on that column",
+          "Date columns cannot be indexed",
+          "YEAR() returns a string, not a number"
+        ],
+        "answer": 1,
+        "explanation": "When a function is applied to an indexed column, the database cannot directly look up values in the B-tree index. Instead, rewrite as a range: hire_date >= '2024-01-01' AND hire_date < '2025-01-01', or create an expression index."
+      },
+      {
+        "id": "idx4",
+        "type": "multiple-choice",
+        "question": "What does EXPLAIN ANALYZE do?",
+        "options": [
+          "Shows the estimated query plan without running the query",
+          "Actually executes the query and shows real timing and row counts",
+          "Analyzes the table statistics",
+          "Suggests indexes for a query"
+        ],
+        "answer": 1,
+        "explanation": "EXPLAIN ANALYZE actually runs the query and reports both the estimated plan and the actual execution time and row counts. Regular EXPLAIN only shows the estimated plan without executing."
+      },
+      {
+        "id": "idx5",
+        "type": "multiple-choice",
+        "question": "When should you NOT create an index?",
+        "options": [
+          "On primary key columns",
+          "On columns frequently used in WHERE clauses",
+          "On columns with very low cardinality (few distinct values) in large tables",
+          "On foreign key columns"
+        ],
+        "answer": 2,
+        "explanation": "Columns with very low cardinality (like a boolean or status with only a few values) typically don't benefit from B-tree indexes because the database would still need to read a large percentage of the table. A partial index may be better in such cases."
+      },
+      {
+        "id": "idx6",
+        "type": "multiple-choice",
+        "question": "Why is keyset pagination better than OFFSET for large datasets?",
+        "options": [
+          "OFFSET is deprecated in modern SQL",
+          "OFFSET still scans and discards rows, getting slower with larger offsets",
+          "Keyset pagination uses less memory",
+          "OFFSET doesn't work with ORDER BY"
+        ],
+        "answer": 1,
+        "explanation": "With OFFSET 10000, the database must scan and discard 10,000 rows before returning results, which gets progressively slower. Keyset pagination uses a WHERE clause on the last seen value, allowing the database to jump directly to the right position using an index."
+      }
+    ]
+  }
+  </script>
+</article>

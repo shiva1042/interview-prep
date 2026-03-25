@@ -1,0 +1,279 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>CPU Scheduling</h1>
+
+  <h2>1. Scheduling Metrics</h2>
+  <table>
+    <tr><th>Metric</th><th>Definition</th><th>Formula</th></tr>
+    <tr><td><strong>CPU Utilization</strong></td><td>Percentage of time CPU is busy</td><td>Busy time / Total time</td></tr>
+    <tr><td><strong>Throughput</strong></td><td>Number of processes completed per unit time</td><td>Completed processes / Time</td></tr>
+    <tr><td><strong>Turnaround Time</strong></td><td>Total time from submission to completion</td><td>Completion time - Arrival time</td></tr>
+    <tr><td><strong>Waiting Time</strong></td><td>Total time spent in the ready queue</td><td>Turnaround time - Burst time</td></tr>
+    <tr><td><strong>Response Time</strong></td><td>Time from submission to first response</td><td>First run time - Arrival time</td></tr>
+  </table>
+
+  <h3>Preemptive vs Non-Preemptive</h3>
+  <table>
+    <tr><th>Type</th><th>Description</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td>Non-preemptive</td><td>Process runs until it finishes or blocks</td><td>Simple, no context switch overhead</td><td>Poor responsiveness, convoy effect</td></tr>
+    <tr><td>Preemptive</td><td>OS can interrupt a running process</td><td>Better responsiveness, fairness</td><td>Context switch overhead, needs synchronization</td></tr>
+  </table>
+
+  <h2>2. FCFS (First-Come, First-Served)</h2>
+  <p>The simplest scheduling algorithm. Processes are executed in the order they arrive. Non-preemptive.</p>
+
+  <div class="example">
+    <strong>Example:</strong>
+    <pre>Process  Arrival  Burst
+P1       0        24
+P2       1        3
+P3       2        3
+
+Gantt Chart: |----P1(24)----|--P2(3)--|--P3(3)--|
+Time:        0              24        27        30
+
+P1: Turnaround = 24-0 = 24, Waiting = 24-24 = 0
+P2: Turnaround = 27-1 = 26, Waiting = 26-3 = 23
+P3: Turnaround = 30-2 = 28, Waiting = 28-3 = 25
+
+Average Waiting Time = (0 + 23 + 25) / 3 = 16.0
+Average Turnaround  = (24 + 26 + 28) / 3 = 26.0</pre>
+  </div>
+
+  <div class="warning">
+    <strong>Convoy Effect:</strong> Short processes stuck behind a long process results in high average waiting time. This is the main problem with FCFS.
+  </div>
+
+  <h2>3. SJF (Shortest Job First)</h2>
+  <p>Select the process with the shortest CPU burst next. Can be preemptive (SRTF - Shortest Remaining Time First) or non-preemptive.</p>
+
+  <div class="example">
+    <strong>Non-Preemptive SJF:</strong>
+    <pre>Process  Arrival  Burst
+P1       0        7
+P2       2        4
+P3       4        1
+P4       5        4
+
+Gantt: |---P1(7)---|--P3(1)--|---P2(4)---|---P4(4)---|
+Time:  0           7         8           12          16
+
+P1: Turnaround = 7,  Waiting = 0
+P3: Turnaround = 4,  Waiting = 3
+P2: Turnaround = 10, Waiting = 6
+P4: Turnaround = 11, Waiting = 7
+
+Average Waiting Time = (0 + 6 + 3 + 7) / 4 = 4.0</pre>
+  </div>
+
+  <div class="example">
+    <strong>Preemptive SJF (SRTF):</strong>
+    <pre>Process  Arrival  Burst
+P1       0        7
+P2       2        4
+P3       4        1
+P4       5        4
+
+Time 0: P1 starts (remaining: 7)
+Time 2: P2 arrives (rem 4 < P1 rem 5) -> preempt P1, run P2
+Time 4: P3 arrives (rem 1 < P2 rem 2) -> preempt P2, run P3
+Time 5: P3 done. P2 rem=2, P4 rem=4, P1 rem=5 -> run P2
+Time 7: P2 done. P4 rem=4, P1 rem=5 -> run P4
+Time 11: P4 done. Run P1
+Time 16: P1 done.
+
+Gantt: |P1(2)|P2(2)|P3(1)|P2(2)|P4(4)|P1(5)|
+Time:  0     2     4     5     7     11    16
+
+Average Waiting Time = (9 + 1 + 0 + 2) / 4 = 3.0</pre>
+  </div>
+
+  <div class="tip">
+    <strong>SJF is optimal</strong> for minimizing average waiting time. The problem is: how do you know the burst time in advance? In practice, it's estimated using exponential averaging of past bursts.
+  </div>
+
+  <h2>4. Round Robin (RR)</h2>
+  <p>Each process gets a fixed time quantum. After the quantum expires, the process is preempted and placed at the end of the ready queue.</p>
+
+  <div class="example">
+    <strong>Example (Quantum = 4):</strong>
+    <pre>Process  Arrival  Burst
+P1       0        5
+P2       1        3
+P3       2        8
+
+Gantt: |P1(4)|P2(3)|P3(4)|P1(1)|P3(4)|
+Time:  0     4     7     11    12    16
+
+P1: Turnaround = 12-0 = 12, Waiting = 12-5 = 7
+P2: Turnaround = 7-1  = 6,  Waiting = 6-3  = 3
+P3: Turnaround = 16-2 = 14, Waiting = 14-8 = 6
+
+Average Waiting Time = (7 + 3 + 6) / 3 = 5.33</pre>
+  </div>
+
+  <h3>Effect of Quantum Size</h3>
+  <table>
+    <tr><th>Quantum</th><th>Behavior</th><th>Trade-off</th></tr>
+    <tr><td>Very large</td><td>Approaches FCFS</td><td>Poor response time</td></tr>
+    <tr><td>Very small</td><td>Very responsive</td><td>Too much context switch overhead</td></tr>
+    <tr><td>Optimal</td><td>~10-100ms (80% of bursts should be shorter)</td><td>Good balance</td></tr>
+  </table>
+
+  <h2>5. Priority Scheduling</h2>
+  <p>Each process has a priority. The CPU is allocated to the process with the highest priority. Can be preemptive or non-preemptive.</p>
+
+  <div class="example">
+    <strong>Example (lower number = higher priority, preemptive):</strong>
+    <pre>Process  Arrival  Burst  Priority
+P1       0        10     3
+P2       1        1      1
+P3       2        2      4
+P4       3        1      5
+P5       4        5      2
+
+Time 0: P1 starts (pri 3)
+Time 1: P2 arrives (pri 1 > P1 pri 3) -> preempt, run P2
+Time 2: P2 done. P5 not arrived yet. P1(3) vs P3(4) -> run P1
+Time 4: P5 arrives (pri 2 > P1 pri 3) -> preempt, run P5
+Time 9: P5 done. P1(3) vs P3(4) vs P4(5) -> run P1
+Time 16: P1 done (7 remaining from earlier). Run P3
+Time 18: P3 done. Run P4
+Time 19: P4 done.
+
+Average Waiting Time = (6 + 0 + 14 + 15 + 0) / 5 = 7.0</pre>
+  </div>
+
+  <div class="warning">
+    <strong>Starvation:</strong> Low-priority processes may never execute if high-priority processes keep arriving. Solution: <strong>Aging</strong> -- gradually increase the priority of processes that have been waiting a long time.
+  </div>
+
+  <h2>6. MLFQ (Multi-Level Feedback Queue)</h2>
+  <p>The most sophisticated common scheduler. Uses multiple queues with different priorities and time quanta. Processes move between queues based on behavior.</p>
+
+  <h3>MLFQ Rules</h3>
+  <ol>
+    <li>If Priority(A) > Priority(B), A runs</li>
+    <li>If Priority(A) == Priority(B), they run in Round Robin</li>
+    <li>New processes start at the highest priority queue</li>
+    <li>If a process uses its entire time quantum, it moves DOWN a queue (CPU-bound)</li>
+    <li>If a process gives up the CPU before the quantum expires, it STAYS at the same level (I/O-bound)</li>
+  </ol>
+
+  <pre>Queue 0 (Highest Priority, Quantum = 8ms):   [New processes start here]
+  |  Uses full quantum -> move down
+  v
+Queue 1 (Medium Priority, Quantum = 16ms):
+  |  Uses full quantum -> move down
+  v
+Queue 2 (Lowest Priority, FCFS):              [CPU-bound processes end up here]
+
+Periodic boost: Every S seconds, move ALL processes to Queue 0
+(prevents starvation)</pre>
+
+  <h3>Why MLFQ Works Well</h3>
+  <table>
+    <tr><th>Process Type</th><th>Behavior in MLFQ</th></tr>
+    <tr><td>Interactive (I/O-bound)</td><td>Stays in high-priority queues (gives up CPU for I/O before quantum expires)</td></tr>
+    <tr><td>CPU-bound (batch)</td><td>Drops to lower queues with longer quanta (good throughput)</td></tr>
+    <tr><td>Mixed</td><td>Adapts as behavior changes</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Real-World Usage:</strong> Linux CFS (Completely Fair Scheduler) and Windows scheduler are inspired by MLFQ concepts. CFS uses a red-black tree instead of multiple queues and gives each process a fair share of CPU time based on virtual runtime.
+  </div>
+
+  <h2>7. Algorithm Comparison</h2>
+  <table>
+    <tr><th>Algorithm</th><th>Preemptive?</th><th>Starvation?</th><th>Optimal Metric</th><th>Best For</th></tr>
+    <tr><td>FCFS</td><td>No</td><td>No</td><td>None</td><td>Simple batch systems</td></tr>
+    <tr><td>SJF</td><td>No</td><td>Yes (long jobs)</td><td>Min avg waiting time</td><td>Known burst times</td></tr>
+    <tr><td>SRTF</td><td>Yes</td><td>Yes (long jobs)</td><td>Min avg waiting time</td><td>Known burst times</td></tr>
+    <tr><td>Round Robin</td><td>Yes</td><td>No</td><td>Fairness</td><td>Interactive / time-sharing</td></tr>
+    <tr><td>Priority</td><td>Both</td><td>Yes (low priority)</td><td>Important tasks first</td><td>Mixed workloads</td></tr>
+    <tr><td>MLFQ</td><td>Yes</td><td>No (with boost)</td><td>Adaptive</td><td>General-purpose OS</td></tr>
+  </table>
+
+  <h2>8. Common Interview Questions</h2>
+
+  <h3>Q: What is the convoy effect?</h3>
+  <p>In FCFS, when a CPU-bound process with a long burst occupies the CPU, all other processes (even short ones) must wait. This creates a "convoy" of processes queued behind the long one, leading to high average waiting time.</p>
+
+  <h3>Q: Why is SJF not used in practice?</h3>
+  <p>Because we cannot know the future CPU burst length. We can only estimate it using past behavior (exponential averaging), which introduces inaccuracy. Also, it can cause starvation for long processes.</p>
+
+  <h3>Q: How does the Linux CFS scheduler work?</h3>
+  <p>CFS tracks the "virtual runtime" (vruntime) of each process. It always schedules the process with the lowest vruntime. Processes are organized in a red-black tree sorted by vruntime. Nice values adjust how fast vruntime accumulates (lower nice = slower vruntime = more CPU time).</p>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "Which scheduling algorithm is optimal for minimizing average waiting time?",
+        "options": ["FCFS", "Round Robin", "SJF / SRTF", "Priority"],
+        "answer": 2,
+        "explanation": "SJF (Shortest Job First) is provably optimal for minimizing average waiting time among non-preemptive algorithms. SRTF (preemptive version) is optimal among all algorithms."
+      },
+      {
+        "question": "What problem does 'aging' solve in priority scheduling?",
+        "options": [
+          "Deadlock",
+          "Starvation of low-priority processes",
+          "Context switch overhead",
+          "Cache misses"
+        ],
+        "answer": 1,
+        "explanation": "Aging gradually increases the priority of waiting processes, ensuring that even low-priority processes eventually get CPU time, preventing starvation."
+      },
+      {
+        "question": "In Round Robin with quantum = 4ms, what happens if a process has a burst of 2ms?",
+        "options": [
+          "It waits for the remaining 2ms",
+          "It releases the CPU immediately after 2ms",
+          "It gets the full 4ms",
+          "It's moved to a lower priority queue"
+        ],
+        "answer": 1,
+        "explanation": "In Round Robin, a process releases the CPU voluntarily if it finishes before the quantum expires. The scheduler then picks the next process from the ready queue."
+      },
+      {
+        "question": "In MLFQ, which type of process stays in the highest priority queue?",
+        "options": [
+          "CPU-bound processes",
+          "I/O-bound (interactive) processes",
+          "Long-running batch processes",
+          "All processes stay at the same level"
+        ],
+        "answer": 1,
+        "explanation": "I/O-bound processes frequently give up the CPU before their quantum expires (to wait for I/O), so they stay in high-priority queues. CPU-bound processes use their full quantum and get demoted."
+      },
+      {
+        "question": "What is the turnaround time for a process that arrives at time 3, starts at time 7, and finishes at time 15?",
+        "options": ["4", "8", "12", "15"],
+        "answer": 2,
+        "explanation": "Turnaround time = Completion time - Arrival time = 15 - 3 = 12. It includes both waiting time and execution time."
+      },
+      {
+        "question": "Which scheduling algorithm suffers from the convoy effect?",
+        "options": ["Round Robin", "SJF", "FCFS", "MLFQ"],
+        "answer": 2,
+        "explanation": "FCFS (First-Come, First-Served) suffers from the convoy effect because a single long process at the front of the queue delays all subsequent short processes."
+      }
+    ]
+  }
+  </script>
+</article>

@@ -1,0 +1,359 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Database Normalization</h1>
+
+  <p>Normalization is the process of organizing data in a database to reduce redundancy and improve data integrity. Each normal form builds on the previous one.</p>
+
+  <h2>1. Why Normalize?</h2>
+
+  <table>
+    <tr><th>Problem</th><th>Description</th><th>Example</th></tr>
+    <tr><td>Update Anomaly</td><td>Changing data requires updating multiple rows</td><td>Changing a department name requires updating every employee in that department</td></tr>
+    <tr><td>Insert Anomaly</td><td>Cannot add data without unrelated data</td><td>Cannot add a new department without assigning an employee to it</td></tr>
+    <tr><td>Delete Anomaly</td><td>Deleting data causes unintended loss of other data</td><td>Deleting the last employee in a department loses the department info</td></tr>
+  </table>
+
+  <h2>2. First Normal Form (1NF)</h2>
+
+  <p><strong>Rule:</strong> Each column must contain atomic (indivisible) values. No repeating groups or arrays.</p>
+
+  <div class="example">
+    <strong>VIOLATION of 1NF:</strong>
+    <table>
+      <tr><th>student_id</th><th>name</th><th>courses</th></tr>
+      <tr><td>1</td><td>Alice</td><td>Math, Physics, Chemistry</td></tr>
+      <tr><td>2</td><td>Bob</td><td>English, History</td></tr>
+    </table>
+    <p>The "courses" column contains multiple values - not atomic!</p>
+  </div>
+
+  <pre>
+-- Convert to 1NF: separate table for student-course relationships
+CREATE TABLE students (
+    student_id INT PRIMARY KEY,
+    name VARCHAR(100)
+);
+
+CREATE TABLE student_courses (
+    student_id INT,
+    course VARCHAR(50),
+    PRIMARY KEY (student_id, course),
+    FOREIGN KEY (student_id) REFERENCES students(student_id)
+);
+
+INSERT INTO students VALUES (1, 'Alice'), (2, 'Bob');
+INSERT INTO student_courses VALUES
+    (1, 'Math'), (1, 'Physics'), (1, 'Chemistry'),
+    (2, 'English'), (2, 'History');
+</pre>
+
+  <h2>3. Second Normal Form (2NF)</h2>
+
+  <p><strong>Rule:</strong> Must be in 1NF AND every non-key column must depend on the <em>entire</em> primary key (no partial dependencies). Only relevant for composite keys.</p>
+
+  <div class="example">
+    <strong>VIOLATION of 2NF:</strong>
+    <table>
+      <tr><th>student_id</th><th>course_id</th><th>student_name</th><th>course_name</th><th>grade</th></tr>
+      <tr><td>1</td><td>101</td><td>Alice</td><td>Math</td><td>A</td></tr>
+      <tr><td>1</td><td>102</td><td>Alice</td><td>Physics</td><td>B</td></tr>
+      <tr><td>2</td><td>101</td><td>Bob</td><td>Math</td><td>B+</td></tr>
+    </table>
+    <p>Primary key is (student_id, course_id). But student_name depends only on student_id, and course_name depends only on course_id - these are partial dependencies.</p>
+  </div>
+
+  <pre>
+-- Convert to 2NF: remove partial dependencies
+CREATE TABLE students (
+    student_id INT PRIMARY KEY,
+    student_name VARCHAR(100)
+);
+
+CREATE TABLE courses (
+    course_id INT PRIMARY KEY,
+    course_name VARCHAR(100)
+);
+
+CREATE TABLE enrollments (
+    student_id INT,
+    course_id INT,
+    grade VARCHAR(2),
+    PRIMARY KEY (student_id, course_id),
+    FOREIGN KEY (student_id) REFERENCES students(student_id),
+    FOREIGN KEY (course_id) REFERENCES courses(course_id)
+);
+</pre>
+
+  <h2>4. Third Normal Form (3NF)</h2>
+
+  <p><strong>Rule:</strong> Must be in 2NF AND no transitive dependencies (non-key column should not depend on another non-key column).</p>
+
+  <div class="example">
+    <strong>VIOLATION of 3NF:</strong>
+    <table>
+      <tr><th>employee_id</th><th>name</th><th>department_id</th><th>department_name</th><th>department_budget</th></tr>
+      <tr><td>1</td><td>Alice</td><td>10</td><td>Engineering</td><td>500000</td></tr>
+      <tr><td>2</td><td>Bob</td><td>10</td><td>Engineering</td><td>500000</td></tr>
+      <tr><td>3</td><td>Charlie</td><td>20</td><td>Marketing</td><td>300000</td></tr>
+    </table>
+    <p>department_name and department_budget depend on department_id, not on employee_id. This is a transitive dependency: employee_id -> department_id -> department_name.</p>
+  </div>
+
+  <pre>
+-- Convert to 3NF: separate department data
+CREATE TABLE departments (
+    department_id INT PRIMARY KEY,
+    department_name VARCHAR(100),
+    budget DECIMAL(12,2)
+);
+
+CREATE TABLE employees (
+    employee_id INT PRIMARY KEY,
+    name VARCHAR(100),
+    department_id INT,
+    FOREIGN KEY (department_id) REFERENCES departments(department_id)
+);
+
+INSERT INTO departments VALUES (10, 'Engineering', 500000), (20, 'Marketing', 300000);
+INSERT INTO employees VALUES (1, 'Alice', 10), (2, 'Bob', 10), (3, 'Charlie', 20);
+</pre>
+
+  <h2>5. Boyce-Codd Normal Form (BCNF)</h2>
+
+  <p><strong>Rule:</strong> Must be in 3NF AND every determinant must be a candidate key. BCNF is stricter than 3NF and handles edge cases where a non-candidate-key determines part of a candidate key.</p>
+
+  <div class="example">
+    <strong>3NF but not BCNF:</strong>
+    <table>
+      <tr><th>student</th><th>subject</th><th>professor</th></tr>
+      <tr><td>Alice</td><td>Math</td><td>Dr. Smith</td></tr>
+      <tr><td>Alice</td><td>Physics</td><td>Dr. Jones</td></tr>
+      <tr><td>Bob</td><td>Math</td><td>Dr. Smith</td></tr>
+    </table>
+    <p>Candidate key: (student, subject). But professor -> subject (each professor teaches only one subject). Professor is a determinant but not a candidate key.</p>
+  </div>
+
+  <pre>
+-- Convert to BCNF
+CREATE TABLE professor_subjects (
+    professor VARCHAR(100) PRIMARY KEY,
+    subject VARCHAR(100)
+);
+
+CREATE TABLE student_professors (
+    student VARCHAR(100),
+    professor VARCHAR(100),
+    PRIMARY KEY (student, professor),
+    FOREIGN KEY (professor) REFERENCES professor_subjects(professor)
+);
+</pre>
+
+  <h2>6. Summary of Normal Forms</h2>
+
+  <table>
+    <tr><th>Normal Form</th><th>Requirement</th><th>Eliminates</th></tr>
+    <tr><td>1NF</td><td>Atomic values, no repeating groups</td><td>Multi-valued columns</td></tr>
+    <tr><td>2NF</td><td>1NF + no partial dependencies</td><td>Redundancy from partial key dependencies</td></tr>
+    <tr><td>3NF</td><td>2NF + no transitive dependencies</td><td>Redundancy from non-key dependencies</td></tr>
+    <tr><td>BCNF</td><td>Every determinant is a candidate key</td><td>Remaining anomalies from 3NF edge cases</td></tr>
+  </table>
+
+  <h2>7. Denormalization</h2>
+
+  <p>Sometimes you intentionally violate normal forms for performance. This is <strong>denormalization</strong>.</p>
+
+  <table>
+    <tr><th>Normalize When</th><th>Denormalize When</th></tr>
+    <tr><td>Data integrity is critical</td><td>Read performance is critical</td></tr>
+    <tr><td>Write-heavy workloads</td><td>Read-heavy workloads</td></tr>
+    <tr><td>Data changes frequently</td><td>Data is relatively static</td></tr>
+    <tr><td>Storage cost is a concern</td><td>Complex JOINs are hurting performance</td></tr>
+    <tr><td>OLTP systems</td><td>OLAP / reporting / analytics systems</td></tr>
+  </table>
+
+  <pre>
+-- Example: Denormalized orders table for fast reporting
+CREATE TABLE order_summary (
+    order_id INT PRIMARY KEY,
+    order_date DATE,
+    customer_id INT,
+    customer_name VARCHAR(100),    -- Denormalized from customers table
+    customer_email VARCHAR(200),   -- Denormalized from customers table
+    product_id INT,
+    product_name VARCHAR(100),     -- Denormalized from products table
+    unit_price DECIMAL(10,2),      -- Denormalized from products table
+    quantity INT,
+    total_amount DECIMAL(10,2)     -- Computed/stored
+);
+
+-- This avoids JOINs for reporting queries:
+SELECT customer_name, SUM(total_amount) AS total_spent
+FROM order_summary
+WHERE order_date >= '2024-01-01'
+GROUP BY customer_name
+ORDER BY total_spent DESC;
+
+-- Common denormalization techniques:
+-- 1. Adding redundant columns (customer_name in orders)
+-- 2. Pre-computed aggregates (total_amount, running counts)
+-- 3. Materialized views
+-- 4. Summary/rollup tables
+
+-- Materialized view example (PostgreSQL)
+CREATE MATERIALIZED VIEW monthly_sales AS
+SELECT
+    DATE_TRUNC('month', order_date) AS month,
+    product_id,
+    COUNT(*) AS order_count,
+    SUM(amount) AS total_revenue
+FROM orders
+GROUP BY DATE_TRUNC('month', order_date), product_id;
+
+-- Refresh periodically
+REFRESH MATERIALIZED VIEW monthly_sales;
+</pre>
+
+  <h2>8. Practical Design Example</h2>
+
+  <pre>
+-- E-commerce database: Normalized design
+
+CREATE TABLE customers (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE addresses (
+    id SERIAL PRIMARY KEY,
+    customer_id INT NOT NULL REFERENCES customers(id),
+    street VARCHAR(255),
+    city VARCHAR(100),
+    state VARCHAR(50),
+    zip VARCHAR(20),
+    country VARCHAR(50),
+    is_primary BOOLEAN DEFAULT false
+);
+
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    description TEXT,
+    price DECIMAL(10,2) NOT NULL,
+    category_id INT REFERENCES categories(id),
+    stock_quantity INT DEFAULT 0
+);
+
+CREATE TABLE categories (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    parent_id INT REFERENCES categories(id)  -- Self-referencing for hierarchy
+);
+
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    customer_id INT NOT NULL REFERENCES customers(id),
+    shipping_address_id INT REFERENCES addresses(id),
+    status VARCHAR(20) DEFAULT 'pending',
+    total_amount DECIMAL(10,2),
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE order_items (
+    id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES orders(id),
+    product_id INT NOT NULL REFERENCES products(id),
+    quantity INT NOT NULL CHECK (quantity > 0),
+    unit_price DECIMAL(10,2) NOT NULL,  -- Snapshot of price at time of order
+    UNIQUE (order_id, product_id)
+);
+
+-- Note: unit_price is intentionally denormalized in order_items
+-- because the product price may change, but the ordered price shouldn't
+</pre>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> Most real-world databases are in 3NF. Going beyond 3NF (to BCNF or higher) is rarely necessary. When asked about normalization, show you understand the tradeoffs between data integrity (normalization) and read performance (denormalization).
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Database Normalization Quiz",
+    "questions": [
+      {
+        "id": "norm1",
+        "type": "multiple-choice",
+        "question": "Which normal form requires atomic values with no repeating groups?",
+        "options": ["1NF", "2NF", "3NF", "BCNF"],
+        "answer": 0,
+        "explanation": "First Normal Form (1NF) requires that all columns contain atomic (indivisible) values. No multi-valued attributes or repeating groups are allowed."
+      },
+      {
+        "id": "norm2",
+        "type": "multiple-choice",
+        "question": "A table has composite key (A, B) and column C depends only on A. Which normal form is violated?",
+        "options": ["1NF", "2NF", "3NF", "BCNF"],
+        "answer": 1,
+        "explanation": "This is a partial dependency: C depends on part of the primary key (A), not the full key (A, B). This violates Second Normal Form (2NF)."
+      },
+      {
+        "id": "norm3",
+        "type": "multiple-choice",
+        "question": "What is a transitive dependency?",
+        "options": [
+          "A depends on B, and B depends on A",
+          "A non-key column depends on another non-key column",
+          "A column depends on multiple keys",
+          "Two tables reference each other"
+        ],
+        "answer": 1,
+        "explanation": "A transitive dependency occurs when a non-key column (C) depends on another non-key column (B), which depends on the primary key (A). So A -> B -> C. This violates 3NF."
+      },
+      {
+        "id": "norm4",
+        "type": "multiple-choice",
+        "question": "When is denormalization appropriate?",
+        "options": [
+          "When write performance is critical",
+          "When you need to enforce data integrity constraints",
+          "When read performance is more important and data doesn't change often",
+          "Always, because normalized databases are slow"
+        ],
+        "answer": 2,
+        "explanation": "Denormalization trades data integrity and write simplicity for read performance. It's appropriate for read-heavy workloads, reporting/analytics, and relatively static data."
+      },
+      {
+        "id": "norm5",
+        "type": "multiple-choice",
+        "question": "What anomaly occurs when deleting the last employee in a department also removes the department information?",
+        "options": ["Update anomaly", "Insert anomaly", "Delete anomaly", "Read anomaly"],
+        "answer": 2,
+        "explanation": "A delete anomaly occurs when removing a row unintentionally deletes other useful data. If department info is stored only in the employees table, deleting the last employee loses the department data."
+      },
+      {
+        "id": "norm6",
+        "type": "multiple-choice",
+        "question": "In most production databases, what level of normalization is typically used?",
+        "options": ["1NF", "2NF", "3NF", "5NF"],
+        "answer": 2,
+        "explanation": "Most production OLTP databases are designed to be in Third Normal Form (3NF). This provides a good balance between data integrity and practical usability. BCNF and beyond are rarely needed."
+      }
+    ]
+  }
+  </script>
+</article>

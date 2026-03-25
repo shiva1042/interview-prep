@@ -1,0 +1,376 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Git &amp; Version Control for Interviews</h1>
+  <p>Git is the most widely used version control system in software development. Interviewers expect you to understand not just the commands, but the underlying model. This guide covers Git internals, workflows, and the most commonly asked interview questions.</p>
+
+  <h2>1. Git Internals: The Object Model</h2>
+  <p>Under the hood, Git is a content-addressable filesystem. Everything is stored as objects identified by SHA-1 hashes.</p>
+
+  <h3>The Four Git Object Types</h3>
+  <table>
+    <tr><th>Object</th><th>Purpose</th><th>Contains</th></tr>
+    <tr><td><strong>Blob</strong></td><td>Stores file content</td><td>Raw file data (no filename or metadata)</td></tr>
+    <tr><td><strong>Tree</strong></td><td>Represents a directory</td><td>List of blob references and subtree references (with filenames and permissions)</td></tr>
+    <tr><td><strong>Commit</strong></td><td>A snapshot in time</td><td>Pointer to a tree, parent commit(s), author, committer, message</td></tr>
+    <tr><td><strong>Tag</strong></td><td>Named reference to a commit</td><td>Pointer to a commit, tag name, tagger, message (annotated tags only)</td></tr>
+  </table>
+
+  <pre>
+  Git Object Model:
+
+  commit: a1b2c3d
+  ├── tree: e4f5g6h  (root directory)
+  │   ├── blob: i7j8k9l  "README.md"
+  │   ├── blob: m0n1o2p  "index.js"
+  │   └── tree: q3r4s5t  "src/"
+  │       ├── blob: u6v7w8x  "app.js"
+  │       └── blob: y9z0a1b  "utils.js"
+  └── parent: c2d3e4f  (previous commit)
+  </pre>
+
+  <div class="tip">
+    <strong>Key Insight:</strong> Because blobs are content-addressed (hashed by content), if two files have identical content, Git stores only one blob. This is how Git is efficient with storage.
+  </div>
+
+  <h3>Inspecting Git Objects</h3>
+  <pre>
+# View the type of an object
+$ git cat-file -t HEAD
+commit
+
+# View commit details
+$ git cat-file -p HEAD
+tree 4b825dc642cb6eb9a060e54bf899d8e10c1a7d5
+parent a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0
+author John &lt;john@example.com&gt; 1700000000 -0500
+committer John &lt;john@example.com&gt; 1700000000 -0500
+
+Add user authentication feature
+
+# View a tree object
+$ git cat-file -p HEAD^{tree}
+100644 blob abc123...  README.md
+040000 tree def456...  src
+  </pre>
+
+  <h3>References (Refs)</h3>
+  <p>Refs are human-readable pointers to commit hashes, stored in <code>.git/refs/</code>.</p>
+  <ul>
+    <li><code>HEAD</code> - Points to the current branch (or directly to a commit in "detached HEAD" state)</li>
+    <li><code>refs/heads/main</code> - The <code>main</code> branch, pointing to its latest commit</li>
+    <li><code>refs/remotes/origin/main</code> - Remote tracking branch</li>
+    <li><code>refs/tags/v1.0</code> - A tag</li>
+  </ul>
+
+  <h3>The DAG (Directed Acyclic Graph)</h3>
+  <pre>
+  A---B---C---F---G  (main)
+       \       /
+        D---E      (feature branch, merged at G)
+
+  Each letter is a commit. Commits point to their parent(s).
+  Merge commit G has two parents: F and E.
+  The graph is directed (child -> parent) and acyclic (no loops).
+  </pre>
+
+  <h2>2. Branching Strategies</h2>
+
+  <h3>Git Flow</h3>
+  <pre>
+  main ──────●────────────────────●──────── (releases only)
+              \                  /
+  develop ─────●───●───●───●───●────●───── (integration branch)
+                \     / \     /
+  feature/A ─────●───●   \   /
+                       feature/B ●───●
+
+  Additional branches:
+  - release/* : branched from develop, merged to main + develop
+  - hotfix/*  : branched from main, merged to main + develop
+  </pre>
+  <p><strong>Pros:</strong> Clear separation of concerns, good for scheduled releases. <strong>Cons:</strong> Complex, slow for CI/CD, many long-lived branches.</p>
+
+  <h3>Trunk-Based Development</h3>
+  <pre>
+  main ──●──●──●──●──●──●──●──●──●──── (continuous integration)
+          \  /    \  /       \  /
+  feat-A ──●     feat-B ●   feat-C ●
+  (short-lived, merged within 1-2 days)
+  </pre>
+  <p><strong>Pros:</strong> Simpler, faster integration, pairs well with CI/CD and feature flags. <strong>Cons:</strong> Requires strong testing and CI, feature flags add complexity.</p>
+
+  <h3>GitHub Flow</h3>
+  <p>A simplified model: <code>main</code> is always deployable. Create a branch, make changes, open a Pull Request, get review, merge, deploy.</p>
+
+  <h2>3. Merge vs Rebase</h2>
+  <p>This is one of the most common Git interview questions.</p>
+
+  <h3>Git Merge</h3>
+  <pre>
+  Before merge:
+  A---B---C  (main)
+       \
+        D---E  (feature)
+
+  After: git checkout main && git merge feature
+  A---B---C---F  (main, F is a merge commit)
+       \       /
+        D---E  (feature)
+  </pre>
+  <p><strong>Merge</strong> creates a new "merge commit" with two parents. It preserves the complete history of the feature branch.</p>
+
+  <h3>Git Rebase</h3>
+  <pre>
+  Before rebase:
+  A---B---C  (main)
+       \
+        D---E  (feature)
+
+  After: git checkout feature && git rebase main
+  A---B---C  (main)
+            \
+             D'---E'  (feature, commits are replayed with new hashes)
+
+  Then fast-forward merge:
+  A---B---C---D'---E'  (main)
+  </pre>
+  <p><strong>Rebase</strong> replays your commits on top of the target branch, creating new commit objects. The result is a linear history.</p>
+
+  <table>
+    <tr><th>Aspect</th><th>Merge</th><th>Rebase</th></tr>
+    <tr><td>History</td><td>Preserves branch history (non-linear)</td><td>Creates linear history</td></tr>
+    <tr><td>Merge commits</td><td>Creates merge commits</td><td>No merge commits</td></tr>
+    <tr><td>Existing commits</td><td>Preserves original commit hashes</td><td>Rewrites commit hashes</td></tr>
+    <tr><td>Shared branches</td><td>Safe on shared branches</td><td>DANGEROUS on shared branches (rewrites history)</td></tr>
+    <tr><td>Conflict resolution</td><td>Resolve once</td><td>May need to resolve at each replayed commit</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Golden Rule of Rebase:</strong> Never rebase commits that have been pushed to a shared/public branch. Rewriting shared history forces others to reconcile their work, causing confusion and potential data loss.
+  </div>
+
+  <h2>4. Essential Git Operations</h2>
+
+  <h3>Cherry-Pick</h3>
+  <p>Apply a specific commit from one branch to another:</p>
+  <pre>
+# Apply commit abc123 to current branch
+$ git cherry-pick abc123
+
+# Cherry-pick without committing (stage changes only)
+$ git cherry-pick --no-commit abc123
+
+# Cherry-pick a range of commits
+$ git cherry-pick A..B
+  </pre>
+
+  <h3>Interactive Rebase</h3>
+  <p>Rewrite history by editing, squashing, reordering, or dropping commits:</p>
+  <pre>
+$ git rebase -i HEAD~4
+
+# Opens editor with:
+pick a1b2c3d Add login page
+pick e4f5g6h Fix typo in login
+pick i7j8k9l Add password validation
+pick m0n1o2p Update login styles
+
+# Change to:
+pick a1b2c3d Add login page
+squash e4f5g6h Fix typo in login        # combine with previous
+pick i7j8k9l Add password validation
+reword m0n1o2p Update login styles       # edit commit message
+
+# Commands: pick, reword, edit, squash, fixup, drop, reorder
+  </pre>
+
+  <h3>Undoing Changes</h3>
+  <table>
+    <tr><th>Scenario</th><th>Command</th><th>Effect</th></tr>
+    <tr><td>Undo uncommitted changes to a file</td><td><code>git checkout -- file.txt</code></td><td>Restores file to last committed state</td></tr>
+    <tr><td>Unstage a file</td><td><code>git reset HEAD file.txt</code></td><td>Removes from staging area, keeps changes</td></tr>
+    <tr><td>Undo last commit, keep changes staged</td><td><code>git reset --soft HEAD~1</code></td><td>Moves HEAD back, changes stay in staging</td></tr>
+    <tr><td>Undo last commit, keep changes unstaged</td><td><code>git reset --mixed HEAD~1</code></td><td>Moves HEAD back, changes in working dir</td></tr>
+    <tr><td>Undo last commit, discard changes</td><td><code>git reset --hard HEAD~1</code></td><td>Moves HEAD back, all changes lost</td></tr>
+    <tr><td>Create a new commit that undoes a previous one</td><td><code>git revert abc123</code></td><td>Safe for shared branches</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> When asked "How do you undo a commit?", always clarify: Is the commit pushed (shared)? Use <code>revert</code>. Is it local only? <code>reset</code> is fine. This shows you understand the implications.
+  </div>
+
+  <h3>Git Stash</h3>
+  <pre>
+# Stash current changes
+$ git stash
+$ git stash save "work in progress on feature X"
+
+# List stashes
+$ git stash list
+stash@{0}: On feature: work in progress on feature X
+stash@{1}: WIP on main: abc123 previous stash
+
+# Apply most recent stash (keep in stash list)
+$ git stash apply
+
+# Apply and remove from stash list
+$ git stash pop
+
+# Apply a specific stash
+$ git stash apply stash@{1}
+
+# Create a branch from a stash
+$ git stash branch new-branch stash@{0}
+  </pre>
+
+  <h3>Git Bisect</h3>
+  <p>Binary search through commits to find which one introduced a bug:</p>
+  <pre>
+$ git bisect start
+$ git bisect bad                  # current commit is broken
+$ git bisect good v1.0            # v1.0 was working fine
+
+# Git checks out a commit halfway between good and bad
+# Test it, then mark:
+$ git bisect good   # or
+$ git bisect bad
+
+# Repeat until Git identifies the exact commit
+# Bisecting: 0 revisions left to test
+# abc123 is the first bad commit
+
+$ git bisect reset   # return to original HEAD
+  </pre>
+
+  <h3>Git Reflog</h3>
+  <p>The reflog records every change to HEAD, even ones not visible in <code>git log</code>. It's your safety net.</p>
+  <pre>
+$ git reflog
+a1b2c3d HEAD@{0}: commit: Add new feature
+e4f5g6h HEAD@{1}: rebase: finishing
+i7j8k9l HEAD@{2}: rebase: starting
+m0n1o2p HEAD@{3}: checkout: moving from feature to main
+
+# Recover a "lost" commit after a bad reset:
+$ git reset --hard HEAD@{3}
+  </pre>
+
+  <div class="tip">
+    <strong>Reflog is your undo button for Git.</strong> Even after <code>git reset --hard</code>, you can recover commits using reflog. Entries persist for 90 days by default.
+  </div>
+
+  <h2>5. Resolving Merge Conflicts</h2>
+  <pre>
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+const greeting = "Hello, World!";
+=======
+const greeting = "Hi there!";
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature-branch
+
+# Between &lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD and ======= : your current branch's version
+# Between ======= and &gt;&gt;&gt;&gt;&gt;&gt;&gt; feature-branch : incoming branch's version
+# Resolution: edit the file to keep the desired code, remove conflict markers
+
+const greeting = "Hello there!";  // your resolution
+  </pre>
+
+  <p><strong>Conflict resolution workflow:</strong></p>
+  <ol>
+    <li><code>git status</code> to see which files have conflicts</li>
+    <li>Open each conflicted file and resolve the markers</li>
+    <li><code>git add &lt;resolved-files&gt;</code> to mark as resolved</li>
+    <li><code>git commit</code> (or <code>git rebase --continue</code> if rebasing)</li>
+  </ol>
+
+  <h2>6. Git Hooks</h2>
+  <p>Scripts that run automatically at certain points in the Git workflow. Stored in <code>.git/hooks/</code>.</p>
+
+  <table>
+    <tr><th>Hook</th><th>When It Runs</th><th>Common Use</th></tr>
+    <tr><td><code>pre-commit</code></td><td>Before commit is created</td><td>Linting, formatting, running tests</td></tr>
+    <tr><td><code>commit-msg</code></td><td>After commit message is entered</td><td>Validate commit message format</td></tr>
+    <tr><td><code>pre-push</code></td><td>Before push to remote</td><td>Run test suite, prevent pushing to main</td></tr>
+    <tr><td><code>post-merge</code></td><td>After a merge completes</td><td>Install dependencies, run migrations</td></tr>
+    <tr><td><code>pre-rebase</code></td><td>Before rebase starts</td><td>Prevent rebasing shared branches</td></tr>
+  </table>
+
+  <h2>7. Common Interview Questions &amp; Answers</h2>
+
+  <div class="example">
+    <strong>Q: What is a detached HEAD state?</strong><br>
+    HEAD normally points to a branch ref (e.g., <code>refs/heads/main</code>). In detached HEAD state, HEAD points directly to a commit hash rather than a branch. This happens when you checkout a specific commit, tag, or remote branch. Any new commits you make won't belong to any branch and can be lost if you switch away without creating a branch.
+  </div>
+
+  <div class="example">
+    <strong>Q: What is the difference between <code>git fetch</code> and <code>git pull</code>?</strong><br>
+    <code>git fetch</code> downloads new data from the remote but does not modify your working directory or current branch. It updates remote tracking branches (e.g., <code>origin/main</code>). <code>git pull</code> is <code>git fetch</code> + <code>git merge</code> (or <code>git fetch</code> + <code>git rebase</code> with <code>--rebase</code> flag). It fetches and integrates changes into your current branch.
+  </div>
+
+  <div class="example">
+    <strong>Q: How do you squash the last N commits?</strong><br>
+    Use <code>git rebase -i HEAD~N</code> and change <code>pick</code> to <code>squash</code> (or <code>fixup</code>) for all but the first commit. Alternatively, <code>git reset --soft HEAD~N</code> followed by <code>git commit</code> achieves the same result.
+  </div>
+
+  <div class="example">
+    <strong>Q: How would you remove a file from Git history entirely?</strong><br>
+    Use <code>git filter-branch</code> or the preferred <code>git filter-repo</code> tool. This rewrites the entire history, changing all commit hashes from that point forward. All collaborators must re-clone or carefully rebase. This is necessary when sensitive data (passwords, keys) was accidentally committed.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Git & Version Control Quiz",
+    "questions": [
+      {
+        "question": "Which Git object type stores the actual file content?",
+        "options": ["Tree", "Commit", "Blob", "Tag"],
+        "answer": 2,
+        "explanation": "Blobs store raw file content. Trees store directory listings (references to blobs and other trees). Commits reference a tree and contain metadata like author and message."
+      },
+      {
+        "question": "What does 'git reset --soft HEAD~1' do?",
+        "options": ["Deletes the last commit and all its changes permanently", "Moves HEAD back one commit, keeping changes staged", "Moves HEAD back one commit, keeping changes unstaged", "Creates a new commit that reverses the last commit"],
+        "answer": 1,
+        "explanation": "--soft moves HEAD but leaves the staging area (index) and working directory unchanged. The changes from the undone commit remain staged and ready to be recommitted."
+      },
+      {
+        "question": "Why should you NOT rebase commits that have been pushed to a shared branch?",
+        "options": ["Rebase is slower than merge", "Rebase creates merge conflicts", "Rebase rewrites commit hashes, causing divergence for other collaborators", "Rebase deletes the original branch"],
+        "answer": 2,
+        "explanation": "Rebase creates entirely new commit objects with new SHA-1 hashes. If others have based work on the original commits, their history will diverge from the rewritten history, causing confusion and conflicts."
+      },
+      {
+        "question": "What tool would you use to find which specific commit introduced a bug?",
+        "options": ["git blame", "git log --diff-filter", "git bisect", "git reflog"],
+        "answer": 2,
+        "explanation": "git bisect performs a binary search through commit history. You mark commits as 'good' or 'bad', and Git efficiently narrows down to the exact commit that introduced the issue, testing O(log n) commits instead of all of them."
+      },
+      {
+        "question": "In trunk-based development, how are incomplete features typically handled?",
+        "options": ["Long-lived feature branches", "Feature flags / feature toggles", "Git stash on the server", "Cherry-picking from a development branch"],
+        "answer": 1,
+        "explanation": "Trunk-based development uses short-lived branches merged frequently into main. Incomplete features are hidden behind feature flags (runtime toggles) so the code can be merged and deployed without exposing unfinished work to users."
+      },
+      {
+        "question": "What is the difference between 'git revert' and 'git reset'?",
+        "options": ["They do the same thing", "revert creates a new commit that undoes changes; reset moves the branch pointer backward", "reset is for staged changes; revert is for committed changes", "revert works on branches; reset works on tags"],
+        "answer": 1,
+        "explanation": "git revert is safe for shared branches because it creates a NEW commit that undoes the changes. git reset moves the branch pointer backward, effectively removing commits from history - dangerous on shared branches because it rewrites history."
+      }
+    ]
+  }
+  </script>
+</article>

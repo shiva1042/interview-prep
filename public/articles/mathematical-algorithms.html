@@ -1,0 +1,462 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Mathematical Algorithms for Interviews</h1>
+  <p>Mathematical algorithms appear frequently in coding interviews, especially at companies that value strong analytical skills. This article covers the essential mathematical concepts and algorithms: GCD/LCM, prime sieve, modular arithmetic, fast exponentiation, combinatorics, and probability.</p>
+
+  <h2>Complexity Overview</h2>
+  <table>
+    <tr><th>Algorithm</th><th>Time Complexity</th><th>Space</th></tr>
+    <tr><td>GCD (Euclidean)</td><td>O(log(min(a,b)))</td><td>O(1)</td></tr>
+    <tr><td>Sieve of Eratosthenes</td><td>O(n log log n)</td><td>O(n)</td></tr>
+    <tr><td>Fast Exponentiation</td><td>O(log n)</td><td>O(1)</td></tr>
+    <tr><td>Primality Test (trial div.)</td><td>O(sqrt(n))</td><td>O(1)</td></tr>
+    <tr><td>Prime Factorization</td><td>O(sqrt(n))</td><td>O(log n)</td></tr>
+    <tr><td>nCr (with DP)</td><td>O(n*r)</td><td>O(r)</td></tr>
+  </table>
+
+  <h2>1. GCD and LCM</h2>
+  <p>The Greatest Common Divisor (GCD) is the largest number that divides both a and b. The Euclidean algorithm computes it efficiently.</p>
+
+  <div class="example"><strong>Key Identity:</strong> <code>LCM(a, b) = (a * b) / GCD(a, b)</code>. Always compute GCD first to avoid overflow.</div>
+
+  <h3>JavaScript</h3>
+  <pre><code>function gcd(a, b) {
+  while (b !== 0) {
+    [a, b] = [b, a % b];
+  }
+  return a;
+}
+
+function lcm(a, b) {
+  return Math.floor(a / gcd(a, b)) * b; // Divide first to avoid overflow
+}
+
+console.log(gcd(48, 18));  // Output: 6
+console.log(lcm(12, 18));  // Output: 36
+
+// GCD of an array
+function gcdArray(arr) {
+  return arr.reduce((acc, val) =&gt; gcd(acc, val));
+}
+console.log(gcdArray([12, 18, 24])); // Output: 6</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>import math
+
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+def lcm(a, b):
+    return a // gcd(a, b) * b
+
+print(gcd(48, 18))   # Output: 6
+print(lcm(12, 18))   # Output: 36
+
+# Python 3.9+ has math.gcd and math.lcm built in
+print(math.gcd(48, 18))     # 6
+print(math.lcm(12, 18))     # 36
+
+# Extended Euclidean Algorithm: find x, y such that ax + by = gcd(a, b)
+def extended_gcd(a, b):
+    if a == 0:
+        return b, 0, 1
+    g, x1, y1 = extended_gcd(b % a, a)
+    x = y1 - (b // a) * x1
+    y = x1
+    return g, x, y
+
+g, x, y = extended_gcd(35, 15)
+print(f"gcd={g}, x={x}, y={y}")  # gcd=5, x=1, y=-2
+# Verify: 35*1 + 15*(-2) = 35 - 30 = 5</code></pre>
+
+  <h2>2. Sieve of Eratosthenes</h2>
+  <p>The Sieve of Eratosthenes finds all prime numbers up to a given limit n. It is one of the most efficient ways to find small primes.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function sieve(n) {
+  const isPrime = Array(n + 1).fill(true);
+  isPrime[0] = isPrime[1] = false;
+
+  for (let i = 2; i * i &lt;= n; i++) {
+    if (isPrime[i]) {
+      for (let j = i * i; j &lt;= n; j += i) {
+        isPrime[j] = false;
+      }
+    }
+  }
+
+  const primes = [];
+  for (let i = 2; i &lt;= n; i++) {
+    if (isPrime[i]) primes.push(i);
+  }
+  return primes;
+}
+
+console.log(sieve(50));
+// Output: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def sieve(n):
+    is_prime = [True] * (n + 1)
+    is_prime[0] = is_prime[1] = False
+
+    for i in range(2, int(n**0.5) + 1):
+        if is_prime[i]:
+            for j in range(i * i, n + 1, i):
+                is_prime[j] = False
+
+    return [i for i in range(2, n + 1) if is_prime[i]]
+
+print(sieve(50))
+# [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]</code></pre>
+
+  <div class="tip"><strong>Optimization:</strong> Start marking composites from i*i (not 2*i) because all smaller multiples of i have already been marked by smaller primes.</div>
+
+  <h3>Primality Test and Prime Factorization</h3>
+
+  <h3>JavaScript</h3>
+  <pre><code>function isPrime(n) {
+  if (n &lt; 2) return false;
+  if (n &lt; 4) return true;
+  if (n % 2 === 0 || n % 3 === 0) return false;
+  for (let i = 5; i * i &lt;= n; i += 6) {
+    if (n % i === 0 || n % (i + 2) === 0) return false;
+  }
+  return true;
+}
+
+function primeFactorization(n) {
+  const factors = [];
+  for (let d = 2; d * d &lt;= n; d++) {
+    while (n % d === 0) {
+      factors.push(d);
+      n = Math.floor(n / d);
+    }
+  }
+  if (n &gt; 1) factors.push(n);
+  return factors;
+}
+
+console.log(isPrime(97));              // true
+console.log(primeFactorization(360));  // [2, 2, 2, 3, 3, 5]</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def is_prime(n):
+    if n &lt; 2:
+        return False
+    if n &lt; 4:
+        return True
+    if n % 2 == 0 or n % 3 == 0:
+        return False
+    i = 5
+    while i * i &lt;= n:
+        if n % i == 0 or n % (i + 2) == 0:
+            return False
+        i += 6
+    return True
+
+def prime_factorization(n):
+    factors = []
+    d = 2
+    while d * d &lt;= n:
+        while n % d == 0:
+            factors.append(d)
+            n //= d
+        d += 1
+    if n &gt; 1:
+        factors.append(n)
+    return factors
+
+print(is_prime(97))               # True
+print(prime_factorization(360))   # [2, 2, 2, 3, 3, 5]</code></pre>
+
+  <h2>3. Modular Arithmetic</h2>
+  <p>Modular arithmetic is essential for handling large numbers in interview problems. Key properties:</p>
+
+  <div class="example"><strong>Properties of Modular Arithmetic:</strong>
+    <br><code>(a + b) % m = ((a % m) + (b % m)) % m</code>
+    <br><code>(a * b) % m = ((a % m) * (b % m)) % m</code>
+    <br><code>(a - b) % m = ((a % m) - (b % m) + m) % m</code>
+    <br><code>(a / b) % m = (a * modInverse(b, m)) % m</code> (when m is prime)
+  </div>
+
+  <h3>Modular Inverse (Fermat's Little Theorem)</h3>
+
+  <h3>Python</h3>
+  <pre><code>def mod_inverse(a, m):
+    """Modular inverse using Fermat's Little Theorem. Requires m to be prime."""
+    return pow(a, m - 2, m)
+
+MOD = 10**9 + 7
+print(mod_inverse(3, MOD))  # Output: 333333336
+# Verify: (3 * 333333336) % (10^9 + 7) = 1
+
+# Modular inverse using Extended Euclidean (works for any coprime a, m)
+def mod_inverse_ext(a, m):
+    def extended_gcd(a, b):
+        if a == 0:
+            return b, 0, 1
+        g, x1, y1 = extended_gcd(b % a, a)
+        return g, y1 - (b // a) * x1, x1
+
+    g, x, _ = extended_gcd(a % m, m)
+    if g != 1:
+        return None  # Inverse doesn't exist
+    return (x % m + m) % m
+
+print(mod_inverse_ext(3, 7))  # Output: 5 (3 * 5 = 15 = 2*7 + 1)</code></pre>
+
+  <h2>4. Fast Exponentiation (Binary Exponentiation)</h2>
+  <p>Compute a^n in O(log n) time using the property: a^n = (a^(n/2))^2 if n is even, and a * a^(n-1) if n is odd.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function fastPow(base, exp, mod = null) {
+  let result = 1;
+  base = mod ? base % mod : base;
+
+  while (exp &gt; 0) {
+    if (exp % 2 === 1) { // Odd exponent
+      result = mod ? (result * base) % mod : result * base;
+    }
+    exp = Math.floor(exp / 2);
+    base = mod ? (base * base) % mod : base * base;
+  }
+  return result;
+}
+
+console.log(fastPow(2, 10));          // Output: 1024
+console.log(fastPow(2, 10, 1000));    // Output: 24
+console.log(fastPow(3, 13, 1000000007)); // Output: 1594323</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def fast_pow(base, exp, mod=None):
+    result = 1
+    if mod:
+        base %= mod
+    while exp &gt; 0:
+        if exp &amp; 1:  # Odd
+            result = result * base % mod if mod else result * base
+        exp &gt;&gt;= 1
+        base = base * base % mod if mod else base * base
+    return result
+
+print(fast_pow(2, 10))            # 1024
+print(fast_pow(2, 10, 1000))      # 24
+print(fast_pow(3, 13, 10**9 + 7)) # 1594323
+
+# Python has built-in: pow(base, exp, mod)
+print(pow(2, 10, 1000))  # 24</code></pre>
+
+  <div class="tip"><strong>Interview Tip:</strong> Fast exponentiation is used in many contexts: computing large Fibonacci numbers modulo M, matrix exponentiation, and RSA cryptography.</div>
+
+  <h2>5. Combinatorics</h2>
+
+  <h3>Binomial Coefficients (nCr)</h3>
+
+  <h3>JavaScript</h3>
+  <pre><code>// Method 1: Using Pascal's Triangle (DP)
+function nCr(n, r) {
+  if (r &gt; n) return 0;
+  if (r === 0 || r === n) return 1;
+
+  const dp = Array(r + 1).fill(0);
+  dp[0] = 1;
+
+  for (let i = 1; i &lt;= n; i++) {
+    for (let j = Math.min(i, r); j &gt; 0; j--) {
+      dp[j] = dp[j] + dp[j - 1];
+    }
+  }
+  return dp[r];
+}
+
+console.log(nCr(5, 2));  // Output: 10
+console.log(nCr(10, 3)); // Output: 120
+
+// Method 2: With modular arithmetic for large numbers
+function nCrMod(n, r, mod = 1000000007) {
+  if (r &gt; n) return 0;
+
+  // Precompute factorials
+  const fact = [1];
+  for (let i = 1; i &lt;= n; i++) {
+    fact[i] = (fact[i - 1] * i) % mod;
+  }
+
+  // Modular inverse of factorial
+  function modPow(base, exp, m) {
+    let result = 1;
+    base %= m;
+    while (exp &gt; 0) {
+      if (exp % 2 === 1) result = (result * base) % m;
+      exp = Math.floor(exp / 2);
+      base = (base * base) % m;
+    }
+    return result;
+  }
+
+  const numerator = fact[n];
+  const denominator = (fact[r] * fact[n - r]) % mod;
+  return (numerator * modPow(denominator, mod - 2, mod)) % mod;
+}
+
+console.log(nCrMod(100, 50)); // Large value mod 10^9+7</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>from math import comb  # Python 3.8+
+
+# Built-in
+print(comb(5, 2))   # 10
+print(comb(10, 3))  # 120
+
+# Manual implementation with modular arithmetic
+def ncr_mod(n, r, mod=10**9 + 7):
+    if r &gt; n:
+        return 0
+
+    # Precompute factorials
+    fact = [1] * (n + 1)
+    for i in range(1, n + 1):
+        fact[i] = fact[i - 1] * i % mod
+
+    # nCr = n! / (r! * (n-r)!) mod p
+    return fact[n] * pow(fact[r], mod - 2, mod) % mod * pow(fact[n - r], mod - 2, mod) % mod
+
+print(ncr_mod(100, 50))  # Large value mod 10^9+7
+
+# Pascal's Triangle approach
+def pascal_ncr(n, r):
+    dp = [0] * (r + 1)
+    dp[0] = 1
+    for i in range(1, n + 1):
+        for j in range(min(i, r), 0, -1):
+            dp[j] += dp[j - 1]
+    return dp[r]
+
+print(pascal_ncr(5, 2))   # 10
+print(pascal_ncr(10, 3))  # 120</code></pre>
+
+  <h2>6. Probability in Interviews</h2>
+  <p>Some interview questions involve probability and expected values.</p>
+
+  <h3>Reservoir Sampling (Select k items randomly from a stream)</h3>
+
+  <h3>Python</h3>
+  <pre><code>import random
+
+def reservoir_sampling(stream, k):
+    """Select k random items from a stream of unknown length."""
+    reservoir = []
+
+    for i, item in enumerate(stream):
+        if i &lt; k:
+            reservoir.append(item)
+        else:
+            j = random.randint(0, i)
+            if j &lt; k:
+                reservoir[j] = item
+
+    return reservoir
+
+# Simulate a stream of 1000 numbers, select 5
+stream = range(1000)
+sample = reservoir_sampling(stream, 5)
+print(f"Random sample: {sample}")</code></pre>
+
+  <h3>Shuffle an Array (Fisher-Yates)</h3>
+
+  <h3>JavaScript</h3>
+  <pre><code>function fisherYatesShuffle(arr) {
+  const result = [...arr];
+  for (let i = result.length - 1; i &gt; 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+console.log(fisherYatesShuffle([1, 2, 3, 4, 5]));
+// Output: Random permutation, e.g., [3, 1, 5, 2, 4]</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>import random
+
+def fisher_yates_shuffle(arr):
+    result = arr[:]
+    for i in range(len(result) - 1, 0, -1):
+        j = random.randint(0, i)
+        result[i], result[j] = result[j], result[i]
+    return result
+
+print(fisher_yates_shuffle([1, 2, 3, 4, 5]))
+# Random permutation</code></pre>
+
+  <div class="warning"><strong>Common Mistake:</strong> Using <code>random.randint(0, len(arr)-1)</code> for all positions instead of <code>random.randint(0, i)</code> produces a biased shuffle. Fisher-Yates guarantees uniform distribution.</div>
+
+  <h2>Quick Reference Table</h2>
+  <table>
+    <tr><th>Problem</th><th>Key Formula / Method</th></tr>
+    <tr><td>GCD(a, b)</td><td>Euclidean: gcd(a, b) = gcd(b, a % b)</td></tr>
+    <tr><td>LCM(a, b)</td><td>a / gcd(a, b) * b</td></tr>
+    <tr><td>Mod inverse of a (mod p)</td><td>pow(a, p-2, p) when p is prime</td></tr>
+    <tr><td>a^n mod m</td><td>Binary exponentiation</td></tr>
+    <tr><td>nCr mod p</td><td>n! * inv(r!) * inv((n-r)!) mod p</td></tr>
+    <tr><td>Count primes up to n</td><td>Sieve of Eratosthenes</td></tr>
+    <tr><td>Check if prime</td><td>Trial division up to sqrt(n)</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">[
+    {
+      "question": "What is the time complexity of the Euclidean algorithm for GCD?",
+      "options": ["O(n)", "O(log(min(a,b)))", "O(sqrt(n))", "O(n^2)"],
+      "answer": 1,
+      "explanation": "The Euclidean algorithm runs in O(log(min(a,b))) because at each step, the remainder is at most half of the divisor."
+    },
+    {
+      "question": "In the Sieve of Eratosthenes, why do we start marking composites from i*i?",
+      "options": ["It is faster to compute", "All smaller multiples of i have already been marked by smaller primes", "i*i is always the first composite", "It reduces space usage"],
+      "answer": 1,
+      "explanation": "For a prime i, all multiples 2i, 3i, ..., (i-1)i have already been marked when processing primes 2, 3, ..., i-1. So we only need to start from i*i."
+    },
+    {
+      "question": "What is the time complexity of fast exponentiation (binary exponentiation)?",
+      "options": ["O(n)", "O(log n)", "O(sqrt(n))", "O(n log n)"],
+      "answer": 1,
+      "explanation": "Binary exponentiation computes a^n by squaring and reducing the exponent by half at each step, giving O(log n) multiplications."
+    },
+    {
+      "question": "How do you compute the modular inverse of a modulo a prime p?",
+      "options": ["a * p", "a^(p-1) mod p", "a^(p-2) mod p", "a mod p"],
+      "answer": 2,
+      "explanation": "By Fermat's Little Theorem, a^(p-1) = 1 (mod p) for prime p. Therefore a^(-1) = a^(p-2) (mod p)."
+    },
+    {
+      "question": "What makes Fisher-Yates shuffle produce a uniform distribution?",
+      "options": ["It uses a fixed random seed", "Each element is swapped with a random element from the remaining unshuffled portion", "It sorts the array first", "It uses reservoir sampling"],
+      "answer": 1,
+      "explanation": "Fisher-Yates works by iterating from the end and swapping each element with a randomly chosen element from the range [0, i]. This ensures every permutation is equally likely."
+    },
+    {
+      "question": "What is the relationship between GCD and LCM?",
+      "options": ["GCD + LCM = a + b", "GCD * LCM = a * b", "GCD = LCM / 2", "GCD^2 = LCM"],
+      "answer": 1,
+      "explanation": "For any two positive integers a and b: GCD(a,b) * LCM(a,b) = a * b. This is the fundamental relationship used to compute LCM from GCD."
+    }
+  ]</script>
+</article>

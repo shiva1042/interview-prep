@@ -1,0 +1,403 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Design: Chat System</h1>
+
+  <p>Designing a chat system (like WhatsApp, Slack, or Facebook Messenger) is a classic system design question that tests your knowledge of real-time communication, message storage, presence systems, and push notifications.</p>
+
+  <h2>Step 1: Requirements</h2>
+
+  <h3>Functional Requirements</h3>
+  <ul>
+    <li>1-on-1 messaging between users</li>
+    <li>Group chat (up to 500 members)</li>
+    <li>Online/offline presence indicator</li>
+    <li>Read receipts (sent, delivered, read)</li>
+    <li>Push notifications for offline users</li>
+    <li>Message history (persistent storage)</li>
+    <li>Media sharing (images, files) -- mention but simplify</li>
+  </ul>
+
+  <h3>Non-Functional Requirements</h3>
+  <ul>
+    <li>Real-time delivery (&lt;200ms for online users)</li>
+    <li>High availability (99.99%)</li>
+    <li>Message ordering within a conversation</li>
+    <li>Support 50M concurrent connections</li>
+    <li>Messages should never be lost (durability)</li>
+    <li>End-to-end encryption (mention, don't deep dive)</li>
+  </ul>
+
+  <h2>Step 2: Estimation</h2>
+
+  <table>
+    <tr><th>Metric</th><th>Calculation</th><th>Result</th></tr>
+    <tr><td>DAU</td><td>Given</td><td>500M</td></tr>
+    <tr><td>Concurrent users</td><td>~10% of DAU</td><td>50M</td></tr>
+    <tr><td>Messages per user per day</td><td>~40 messages</td><td>40</td></tr>
+    <tr><td>Total messages per day</td><td>500M x 40</td><td>20 Billion</td></tr>
+    <tr><td>Messages per second</td><td>20B / 86400</td><td>~230K / sec</td></tr>
+    <tr><td>Avg message size</td><td>Text (100 bytes) + metadata (100 bytes)</td><td>~200 bytes</td></tr>
+    <tr><td>Daily storage</td><td>20B x 200 bytes</td><td>~4 TB / day</td></tr>
+    <tr><td>5-year storage</td><td>4TB x 365 x 5</td><td>~7.3 PB</td></tr>
+  </table>
+
+  <h2>Step 3: Communication Protocol</h2>
+
+  <h3>WebSocket vs. Polling vs. Long Polling</h3>
+
+  <div class="mermaid">
+    <pre>
+sequenceDiagram
+    participant Client
+    participant Server
+
+    Note over Client,Server: HTTP Polling (wasteful)
+    loop Every 3 seconds
+        Client->>Server: Any new messages?
+        Server-->>Client: No / Yes + messages
+    end
+
+    Note over Client,Server: Long Polling (better)
+    Client->>Server: Any new messages? (hold open)
+    Note right of Server: Hold connection<br/>until message or timeout
+    Server-->>Client: New message arrived!
+    Client->>Server: Any new messages? (reconnect)
+
+    Note over Client,Server: WebSocket (best for chat)
+    Client->>Server: HTTP Upgrade to WebSocket
+    Server-->>Client: 101 Switching Protocols
+    Note over Client,Server: Full-duplex bidirectional
+    Client->>Server: Send message
+    Server->>Client: Receive message
+    Server->>Client: Presence update
+    Client->>Server: Typing indicator
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Protocol</th><th>Connection</th><th>Latency</th><th>Server Load</th><th>Best For</th></tr>
+    <tr><td><strong>Short Polling</strong></td><td>New HTTP request every N seconds</td><td>Up to N seconds delay</td><td>High (many empty requests)</td><td>Simple dashboards; low-frequency updates</td></tr>
+    <tr><td><strong>Long Polling</strong></td><td>Hold HTTP connection until data or timeout</td><td>Near real-time</td><td>Medium (holds connections)</td><td>Notifications; fallback when WS unavailable</td></tr>
+    <tr><td><strong>WebSocket</strong></td><td>Persistent bidirectional TCP connection</td><td>Real-time (&lt;100ms)</td><td>Low (one connection, full-duplex)</td><td>Chat, gaming, live collaboration</td></tr>
+    <tr><td><strong>Server-Sent Events</strong></td><td>Server pushes over HTTP (one-directional)</td><td>Real-time (server→client only)</td><td>Low</td><td>Live feeds, stock tickers</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Decision:</strong> Use <strong>WebSocket</strong> for the chat system. It provides full-duplex communication with minimal overhead. The initial HTTP handshake upgrades to a persistent TCP connection. Use REST APIs for non-real-time operations (user profiles, chat history).
+  </div>
+
+  <h2>Step 4: High-Level Architecture</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  Client["Client<br/>(Mobile/Web)"] -->|"WebSocket"| WSGateway["WebSocket Gateway<br/>(Connection Manager)"]
+  Client -->|"REST API"| APIServer["API Server<br/>(Stateless)"]
+
+  WSGateway --> ChatService["Chat Service"]
+  APIServer --> ChatService
+  APIServer --> UserService["User Service"]
+  APIServer --> GroupService["Group Service"]
+
+  ChatService --> MsgQueue["Kafka<br/>(Message Queue)"]
+  MsgQueue --> MsgStore["Message Storage<br/>(Cassandra)"]
+  MsgQueue --> PushService["Push Notification<br/>Service"]
+  MsgQueue --> WSGateway
+
+  ChatService --> PresenceService["Presence Service<br/>(Redis)"]
+  ChatService --> SessionStore["Session Store<br/>(Redis)"]
+
+  UserService --> UserDB["User DB<br/>(PostgreSQL)"]
+  GroupService --> GroupDB["Group DB<br/>(PostgreSQL)"]
+    </pre>
+  </div>
+
+  <h3>Key Components</h3>
+  <table>
+    <tr><th>Component</th><th>Responsibility</th><th>Technology</th></tr>
+    <tr><td><strong>WebSocket Gateway</strong></td><td>Manage persistent connections; route messages to correct user</td><td>Custom (Go/Erlang), or use Envoy/NGINX</td></tr>
+    <tr><td><strong>Chat Service</strong></td><td>Message routing, delivery, ordering</td><td>Custom service</td></tr>
+    <tr><td><strong>Session Store</strong></td><td>Map user_id → which WS gateway server they're connected to</td><td>Redis</td></tr>
+    <tr><td><strong>Message Queue</strong></td><td>Decouple message production from consumption; ensure delivery</td><td>Apache Kafka</td></tr>
+    <tr><td><strong>Message Storage</strong></td><td>Persist all messages durably</td><td>Cassandra (write-optimized, wide-column)</td></tr>
+    <tr><td><strong>Presence Service</strong></td><td>Track who is online/offline</td><td>Redis with TTL</td></tr>
+    <tr><td><strong>Push Service</strong></td><td>Send push notifications to offline users</td><td>FCM (Android), APNs (iOS)</td></tr>
+  </table>
+
+  <h2>Message Flow: 1-on-1 Chat</h2>
+
+  <div class="mermaid">
+    <pre>
+sequenceDiagram
+    participant Alice
+    participant WS_A as WS Gateway A<br/>(Alice's server)
+    participant Chat as Chat Service
+    participant Kafka as Kafka
+    participant Redis as Session Store
+    participant WS_B as WS Gateway B<br/>(Bob's server)
+    participant Bob
+    participant Push as Push Service
+
+    Alice->>WS_A: Send message to Bob
+    WS_A->>Chat: Route message
+    Chat->>Kafka: Publish message
+    Chat->>Redis: Where is Bob connected?
+    Redis-->>Chat: WS Gateway B (or offline)
+
+    alt Bob is online
+        Kafka->>WS_B: Deliver message
+        WS_B->>Bob: Push via WebSocket
+        Bob-->>WS_B: ACK (delivered)
+        WS_B-->>Chat: Delivery confirmed
+    else Bob is offline
+        Kafka->>Push: Send push notification
+        Push->>Bob: Push notification (FCM/APNs)
+        Note right of Bob: Messages stored in DB.<br/>Bob fetches on reconnect.
+    end
+
+    Chat->>Kafka: Persist to message store
+    Kafka->>Kafka: Write to Cassandra
+    </pre>
+  </div>
+
+  <h2>Message Storage Schema</h2>
+
+  <p>Cassandra is ideal for chat messages: write-heavy, time-series data, no complex joins needed.</p>
+
+  <pre>
+-- Cassandra schema for messages
+-- Partition key: conversation_id (groups all messages for a conversation)
+-- Clustering key: message_id (time-based UUID for ordering)
+
+CREATE TABLE messages (
+    conversation_id UUID,
+    message_id      TIMEUUID,          -- Time-based UUID (sortable)
+    sender_id       UUID,
+    message_type    TEXT,               -- 'text', 'image', 'file'
+    content         TEXT,
+    media_url       TEXT,
+    created_at      TIMESTAMP,
+    PRIMARY KEY (conversation_id, message_id)
+) WITH CLUSTERING ORDER BY (message_id ASC);
+
+-- Conversation list per user (for showing recent chats)
+CREATE TABLE user_conversations (
+    user_id             UUID,
+    last_message_at     TIMESTAMP,
+    conversation_id     UUID,
+    conversation_type   TEXT,           -- '1on1', 'group'
+    last_message_preview TEXT,
+    unread_count        INT,
+    PRIMARY KEY (user_id, last_message_at)
+) WITH CLUSTERING ORDER BY (last_message_at DESC);
+
+-- Query: Get messages for a conversation (paginated)
+SELECT * FROM messages
+WHERE conversation_id = ?
+AND message_id > ?        -- cursor-based pagination
+LIMIT 50;
+
+-- Query: Get user's recent conversations
+SELECT * FROM user_conversations
+WHERE user_id = ?
+LIMIT 20;
+  </pre>
+
+  <h2>Group Chat</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  Sender["Sender"] -->|"Message"| Chat["Chat Service"]
+  Chat -->|"Lookup group<br/>members"| GroupDB["Group DB"]
+  GroupDB -->|"member list<br/>(500 max)"| Chat
+  Chat -->|"Fan-out<br/>to each member"| Kafka["Kafka"]
+  Kafka --> WS1["WS Gateway 1<br/>(Members A, B)"]
+  Kafka --> WS2["WS Gateway 2<br/>(Members C, D)"]
+  Kafka --> Push["Push Service<br/>(Offline members)"]
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Approach</th><th>How</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>Fan-out on Write</strong></td><td>When a message is sent, deliver a copy to every member's inbox</td><td>Fast reads (each user reads from their own inbox)</td><td>Expensive for large groups; N writes per message</td></tr>
+    <tr><td><strong>Fan-out on Read</strong></td><td>Store message once; each member reads from the group's message store</td><td>Cheap writes (one write per message)</td><td>Slower reads; must check all groups on login</td></tr>
+    <tr><td><strong>Hybrid</strong></td><td>Fan-out on write for small groups; fan-out on read for large groups/channels</td><td>Balances write and read costs</td><td>More complex logic</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Recommendation:</strong> For groups up to 500, fan-out on write is manageable (500 writes per message). For broadcast channels with millions of subscribers (like Telegram channels), use fan-out on read.
+  </div>
+
+  <h2>Presence System</h2>
+
+  <p>The presence service tracks which users are online, offline, or away.</p>
+
+  <div class="mermaid">
+    <pre>
+sequenceDiagram
+    participant Client
+    participant WS as WS Gateway
+    participant Presence as Presence Service<br/>(Redis)
+    participant Friends as Friend's Client
+
+    Note over Client,Presence: User Comes Online
+    Client->>WS: WebSocket connected
+    WS->>Presence: SET user:123:status = "online" (TTL 60s)
+    Presence->>Friends: Publish presence update (Pub/Sub)
+
+    Note over Client,Presence: Heartbeat (every 30s)
+    Client->>WS: ping
+    WS->>Presence: EXPIRE user:123:status 60s (refresh TTL)
+
+    Note over Client,Presence: User Goes Offline
+    Client->>WS: WebSocket disconnected
+    WS->>Presence: DEL user:123:status
+    Presence->>Friends: Publish "offline" update
+    </pre>
+  </div>
+
+  <pre>
+# Redis presence management
+# When user connects:
+redis.set("presence:user:123", "online", ex=60)  # TTL 60 seconds
+redis.publish("presence_updates", json.dumps({
+    "user_id": 123, "status": "online"
+}))
+
+# Heartbeat (every 30 seconds):
+redis.expire("presence:user:123", 60)  # Refresh TTL
+
+# When user disconnects (or TTL expires):
+redis.delete("presence:user:123")
+redis.publish("presence_updates", json.dumps({
+    "user_id": 123, "status": "offline"
+}))
+
+# Check if user is online:
+status = redis.get("presence:user:123")  # "online" or None
+  </pre>
+
+  <div class="warning">
+    <strong>Scaling Presence:</strong> For 50M concurrent users, presence updates to all friends is expensive. Optimize by: (1) Only send presence updates to friends who are currently online and viewing the chat list, (2) Batch presence checks, (3) Use lazy pull instead of push for users with many friends.
+  </div>
+
+  <h2>Push Notifications</h2>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  Chat["Chat Service"] -->|"User is offline"| Push["Push Service"]
+  Push -->|"iOS"| APNs["Apple Push<br/>Notification Service"]
+  Push -->|"Android"| FCM["Firebase Cloud<br/>Messaging"]
+  Push --> DeviceDB["Device Token DB"]
+  APNs --> iPhone["User's iPhone"]
+  FCM --> Android["User's Android"]
+    </pre>
+  </div>
+
+  <p>Push notification considerations:</p>
+  <ul>
+    <li><strong>Device tokens</strong>: Store mapping of user_id to device tokens (users may have multiple devices)</li>
+    <li><strong>Batching</strong>: Batch notifications for group chats (don't send 100 notifications in a minute)</li>
+    <li><strong>Do Not Disturb</strong>: Respect user's notification preferences and quiet hours</li>
+    <li><strong>Delivery is not guaranteed</strong>: APNs/FCM are best-effort; messages must be stored server-side</li>
+  </ul>
+
+  <h2>Read Receipts</h2>
+
+  <p>Read receipts track three states: <strong>Sent</strong>, <strong>Delivered</strong>, <strong>Read</strong>.</p>
+
+  <pre>
+// Message status transitions:
+// SENT → message stored on server
+// DELIVERED → recipient's device received the message
+// READ → recipient opened the conversation
+
+// Status update flow:
+// 1. Alice sends message → status = SENT (server confirms storage)
+// 2. Bob's device receives via WebSocket → Bob sends ACK → status = DELIVERED
+// 3. Bob opens conversation → client sends "read" event → status = READ
+// 4. Alice's client receives status update via WebSocket
+
+// Optimization for group chats:
+// Don't track per-member read status for large groups (too expensive)
+// Instead: track "read up to message_id X" per user per conversation
+  </pre>
+
+  <table>
+    <tr><th>Event</th><th>Trigger</th><th>Storage</th></tr>
+    <tr><td><strong>Sent</strong></td><td>Server persists message to Cassandra</td><td>Message table: status = 'sent'</td></tr>
+    <tr><td><strong>Delivered</strong></td><td>Recipient device sends ACK after receiving via WebSocket</td><td>Update message status or per-user delivery table</td></tr>
+    <tr><td><strong>Read</strong></td><td>Recipient opens conversation; client sends read event</td><td>Conversation table: last_read_message_id per user</td></tr>
+  </table>
+
+  <h2>Scaling the WebSocket Layer</h2>
+
+  <p>50M concurrent WebSocket connections require careful planning:</p>
+
+  <table>
+    <tr><th>Concern</th><th>Solution</th></tr>
+    <tr><td><strong>Connection capacity</strong></td><td>Each server handles ~100K connections. Need ~500 WS gateway servers.</td></tr>
+    <tr><td><strong>Connection routing</strong></td><td>Use consistent hashing or a session store (Redis) to track which server each user is on.</td></tr>
+    <tr><td><strong>Sticky connections</strong></td><td>WebSocket connections must be maintained on the same server. Use L4 load balancer with IP hash or connection ID routing.</td></tr>
+    <tr><td><strong>Graceful shutdown</strong></td><td>Drain connections slowly during deployments; clients auto-reconnect to a new server.</td></tr>
+    <tr><td><strong>Cross-server messaging</strong></td><td>If Alice and Bob are on different servers, use Kafka/Redis Pub-Sub to relay messages between servers.</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "Why is WebSocket preferred over HTTP long polling for a chat application?",
+      "options": ["WebSocket is more secure", "WebSocket provides full-duplex bidirectional communication with lower overhead than repeatedly opening HTTP connections", "WebSocket is supported by more browsers", "WebSocket uses less server memory"],
+      "answer": 1,
+      "explanation": "WebSocket maintains a single persistent TCP connection that supports bidirectional communication. Long polling requires repeatedly opening new HTTP connections, each with full HTTP headers, which creates more overhead. WebSocket is ideal for real-time chat where both client and server need to push data frequently."
+    },
+    {
+      "question": "Why is Cassandra a good choice for storing chat messages?",
+      "options": ["It supports complex SQL joins", "It provides strong ACID transactions", "It's optimized for write-heavy workloads and time-series data with efficient range queries by partition key", "It's the simplest database to operate"],
+      "answer": 2,
+      "explanation": "Chat messages are write-heavy (billions per day) and naturally time-ordered within conversations. Cassandra excels at write throughput, partitions data by conversation_id for efficient queries, and uses clustering keys (message_id as TIMEUUID) for ordered retrieval within a partition."
+    },
+    {
+      "question": "How does the presence system detect that a user has gone offline unexpectedly (e.g., app crash)?",
+      "options": ["The server polls the client every second", "The Redis key has a TTL that expires if heartbeats stop, automatically marking the user offline", "The client sends a 'going offline' message before crashing", "Other users report the offline status"],
+      "answer": 1,
+      "explanation": "The presence key in Redis has a TTL (e.g., 60 seconds). The client sends heartbeats every 30 seconds to refresh the TTL. If the app crashes, heartbeats stop, the TTL expires, and the key is automatically deleted -- marking the user as offline without any explicit notification."
+    },
+    {
+      "question": "For a group chat with 500 members, which message delivery approach should you use?",
+      "options": ["Fan-out on read only", "Fan-out on write -- deliver a copy to each member's inbox", "Peer-to-peer messaging between all members", "Store the message and wait for members to poll"],
+      "answer": 1,
+      "explanation": "For groups up to 500 members, fan-out on write is manageable -- 500 writes per message is feasible. It provides fast reads since each user reads from their own inbox. For very large channels (millions of subscribers), fan-out on read would be more appropriate to avoid millions of writes per message."
+    },
+    {
+      "question": "How do you handle message delivery when Alice and Bob are connected to different WebSocket servers?",
+      "options": ["Force both users to connect to the same server", "Use a message broker (Kafka/Redis Pub-Sub) to relay the message from Alice's server to Bob's server", "Store the message in the database and wait for Bob to poll", "Use DNS to always route the same conversation to the same server"],
+      "answer": 1,
+      "explanation": "With 500 WS gateway servers, users in the same conversation will typically be on different servers. The session store (Redis) tracks which server each user is connected to. Messages are relayed between servers via Kafka or Redis Pub/Sub, ensuring real-time delivery regardless of server assignment."
+    },
+    {
+      "question": "What is the purpose of 'read up to message_id X' instead of tracking per-message read status?",
+      "options": ["It provides more accurate read tracking", "It dramatically reduces storage and updates -- a single pointer per user per conversation instead of a status per message", "It's required by the WebSocket protocol", "It improves message encryption"],
+      "answer": 1,
+      "explanation": "Tracking read status per-message would require updating potentially thousands of message records when a user opens a conversation. Instead, storing 'last_read_message_id' per user per conversation is a single update that implicitly marks all earlier messages as read -- much more efficient at scale."
+    }
+  ]
+  </script>
+</article>

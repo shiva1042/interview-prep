@@ -1,0 +1,288 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>TCP, UDP, and HTTP</h1>
+
+  <h2>1. TCP (Transmission Control Protocol)</h2>
+  <p>TCP is a connection-oriented, reliable transport protocol. It guarantees ordered delivery, error detection, and flow control.</p>
+
+  <h3>TCP Three-Way Handshake</h3>
+  <pre>Client                              Server
+  |                                    |
+  |--- SYN (seq=x) ------------------->|  Step 1: Client initiates
+  |                                    |
+  |<-- SYN-ACK (seq=y, ack=x+1) ------|  Step 2: Server acknowledges
+  |                                    |
+  |--- ACK (seq=x+1, ack=y+1) ------->|  Step 3: Client confirms
+  |                                    |
+  |====== Connection Established ======|</pre>
+
+  <h3>TCP Four-Way Termination</h3>
+  <pre>Client                              Server
+  |                                    |
+  |--- FIN (seq=u) ------------------->|  Step 1: Client wants to close
+  |                                    |
+  |<-- ACK (ack=u+1) -----------------|  Step 2: Server acknowledges
+  |                                    |
+  |<-- FIN (seq=v) -------------------|  Step 3: Server also closes
+  |                                    |
+  |--- ACK (ack=v+1) ---------------->|  Step 4: Client acknowledges
+  |                                    |
+  |== TIME_WAIT (2*MSL) then closed ==|</pre>
+
+  <div class="tip">
+    <strong>Why TIME_WAIT?</strong> The client waits 2x Maximum Segment Lifetime (typically 60 seconds) to ensure: (1) the final ACK reaches the server, and (2) old duplicate segments from this connection expire before a new connection reuses the same port.
+  </div>
+
+  <h3>TCP Features</h3>
+  <table>
+    <tr><th>Feature</th><th>Mechanism</th></tr>
+    <tr><td><strong>Reliable delivery</strong></td><td>Sequence numbers + ACKs + retransmission</td></tr>
+    <tr><td><strong>Ordered delivery</strong></td><td>Sequence numbers; receiver reorders</td></tr>
+    <tr><td><strong>Flow control</strong></td><td>Sliding window (receiver advertises buffer space)</td></tr>
+    <tr><td><strong>Congestion control</strong></td><td>Slow start, congestion avoidance, fast retransmit, fast recovery</td></tr>
+    <tr><td><strong>Error detection</strong></td><td>Checksum in TCP header</td></tr>
+  </table>
+
+  <h3>TCP Congestion Control</h3>
+  <pre>Phase 1: Slow Start
+- Start with cwnd = 1 MSS (Maximum Segment Size)
+- Double cwnd every RTT (exponential growth)
+- Until cwnd reaches ssthresh (slow start threshold)
+
+Phase 2: Congestion Avoidance
+- Increase cwnd by 1 MSS per RTT (linear growth)
+- Continue until packet loss detected
+
+On Packet Loss:
+- Timeout: ssthresh = cwnd/2, cwnd = 1 MSS, back to Slow Start
+- 3 Duplicate ACKs: ssthresh = cwnd/2, cwnd = ssthresh (Fast Recovery)
+
+cwnd
+  |        /\
+  |       /  \       /---
+  |      /    \     /
+  |     /      \   /
+  |    /        \ /
+  |   /          *  (loss)
+  |  /
+  | /
+  |/_____________________ time
+  Slow     Congestion
+  Start    Avoidance</pre>
+
+  <h2>2. UDP (User Datagram Protocol)</h2>
+  <p>UDP is a connectionless, unreliable transport protocol. No handshake, no ordering, no retransmission -- but minimal overhead.</p>
+
+  <h3>TCP vs UDP</h3>
+  <table>
+    <tr><th>Feature</th><th>TCP</th><th>UDP</th></tr>
+    <tr><td>Connection</td><td>Connection-oriented (handshake)</td><td>Connectionless</td></tr>
+    <tr><td>Reliability</td><td>Guaranteed delivery</td><td>Best-effort, no guarantees</td></tr>
+    <tr><td>Ordering</td><td>In-order delivery</td><td>No ordering</td></tr>
+    <tr><td>Flow control</td><td>Yes (sliding window)</td><td>No</td></tr>
+    <tr><td>Congestion control</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Header size</td><td>20-60 bytes</td><td>8 bytes</td></tr>
+    <tr><td>Speed</td><td>Slower (overhead)</td><td>Faster (minimal overhead)</td></tr>
+    <tr><td>Use cases</td><td>Web, email, file transfer, SSH</td><td>Streaming, gaming, DNS, VoIP</td></tr>
+  </table>
+
+  <h3>When to Use UDP</h3>
+  <ul>
+    <li><strong>Real-time applications:</strong> Video calls, live streaming (late data is useless)</li>
+    <li><strong>Gaming:</strong> Player position updates (newest data matters, not old)</li>
+    <li><strong>DNS:</strong> Small single request-response (overhead of TCP handshake not worth it)</li>
+    <li><strong>IoT/Telemetry:</strong> Sensor readings where occasional loss is acceptable</li>
+    <li><strong>Custom reliability:</strong> When you want to implement your own reliability layer (QUIC)</li>
+  </ul>
+
+  <h2>3. HTTP/1.1</h2>
+  <h3>Key Features</h3>
+  <ul>
+    <li><strong>Persistent connections:</strong> Keep-Alive by default (reuse TCP connection)</li>
+    <li><strong>Pipelining:</strong> Send multiple requests without waiting for responses (rarely used in practice)</li>
+    <li><strong>Head-of-line blocking:</strong> Responses must be returned in order; one slow response blocks all others</li>
+    <li><strong>Text-based protocol:</strong> Headers are human-readable</li>
+  </ul>
+
+  <pre>GET /index.html HTTP/1.1
+Host: www.example.com
+Connection: keep-alive
+Accept: text/html
+User-Agent: Mozilla/5.0
+
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 1234
+Cache-Control: max-age=3600
+
+&lt;!DOCTYPE html&gt;...</pre>
+
+  <h2>4. HTTP/2</h2>
+  <h3>Improvements over HTTP/1.1</h3>
+  <table>
+    <tr><th>Feature</th><th>HTTP/1.1</th><th>HTTP/2</th></tr>
+    <tr><td>Protocol</td><td>Text-based</td><td>Binary framing</td></tr>
+    <tr><td>Multiplexing</td><td>No (one request per connection at a time)</td><td>Yes (multiple streams over one connection)</td></tr>
+    <tr><td>Head-of-line blocking</td><td>Yes (application level)</td><td>No at application level (still at TCP level)</td></tr>
+    <tr><td>Header compression</td><td>No</td><td>HPACK compression</td></tr>
+    <tr><td>Server push</td><td>No</td><td>Yes (server can push resources proactively)</td></tr>
+    <tr><td>Connection per domain</td><td>6 (browser limit, workaround: domain sharding)</td><td>1 (multiplexed)</td></tr>
+  </table>
+
+  <pre>// HTTP/2 multiplexing: single TCP connection, multiple streams
+Connection (single TCP)
+  |-- Stream 1: GET /index.html
+  |-- Stream 2: GET /style.css
+  |-- Stream 3: GET /app.js
+  |-- Stream 4: GET /image.png
+  All interleaved, no blocking between streams</pre>
+
+  <h2>5. HTTP/3 (QUIC)</h2>
+  <p>HTTP/3 replaces TCP with QUIC (built on UDP) to eliminate TCP-level head-of-line blocking.</p>
+
+  <table>
+    <tr><th>Feature</th><th>HTTP/2 (TCP)</th><th>HTTP/3 (QUIC/UDP)</th></tr>
+    <tr><td>Transport</td><td>TCP</td><td>QUIC (over UDP)</td></tr>
+    <tr><td>HOL blocking</td><td>TCP level (one lost packet blocks all streams)</td><td>None (streams independent)</td></tr>
+    <tr><td>Connection setup</td><td>TCP handshake + TLS handshake (2-3 RTT)</td><td>0-RTT or 1-RTT (combined)</td></tr>
+    <tr><td>Connection migration</td><td>Breaks on IP change (mobile)</td><td>Survives IP changes (connection ID)</td></tr>
+    <tr><td>Encryption</td><td>Optional (TLS)</td><td>Always encrypted (TLS 1.3 built-in)</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Key Insight:</strong> HTTP/2 solved application-level HOL blocking with multiplexing, but TCP still has HOL blocking at the transport level (one lost TCP packet blocks all HTTP/2 streams). HTTP/3/QUIC solves this by making each stream independent at the transport level.
+  </div>
+
+  <h2>6. HTTPS</h2>
+  <p>HTTPS = HTTP + TLS. All HTTP data is encrypted in transit.</p>
+
+  <h3>TLS 1.3 Handshake (1-RTT)</h3>
+  <pre>Client                                 Server
+  |                                       |
+  |-- ClientHello + Key Share ----------->|  1. Client sends supported
+  |   (TLS version, ciphers,             |     ciphers and key share
+  |    client random, key share)          |
+  |                                       |
+  |<- ServerHello + Key Share ------------|  2. Server picks cipher,
+  |   Certificate, Finished              |     sends cert and finishes
+  |                                       |
+  |-- Finished --------------------------->|  3. Client verifies, sends
+  |                                       |     finished
+  |===== Encrypted Application Data ======|
+
+TLS 1.3 improvements over 1.2:
+- 1-RTT handshake (was 2-RTT)
+- 0-RTT resumption for repeat connections
+- Removed weak ciphers (RC4, DES, etc.)
+- Perfect forward secrecy mandatory</pre>
+
+  <h2>7. WebSockets</h2>
+  <p>WebSockets provide full-duplex, persistent communication over a single TCP connection. Unlike HTTP request-response, both client and server can send data at any time.</p>
+
+  <pre>// WebSocket handshake (HTTP Upgrade)
+GET /chat HTTP/1.1
+Host: server.example.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+
+// After handshake: bidirectional frames
+// Client example
+const ws = new WebSocket('wss://server.example.com/chat');
+ws.onopen = () =&gt; ws.send('Hello!');
+ws.onmessage = (event) =&gt; console.log(event.data);
+ws.onclose = () =&gt; console.log('Connection closed');</pre>
+
+  <h3>HTTP vs WebSocket vs SSE</h3>
+  <table>
+    <tr><th>Feature</th><th>HTTP</th><th>WebSocket</th><th>SSE</th></tr>
+    <tr><td>Direction</td><td>Client -> Server</td><td>Bidirectional</td><td>Server -> Client</td></tr>
+    <tr><td>Connection</td><td>Short-lived (per request)</td><td>Persistent</td><td>Persistent</td></tr>
+    <tr><td>Protocol</td><td>HTTP</td><td>WS/WSS</td><td>HTTP</td></tr>
+    <tr><td>Use case</td><td>General web</td><td>Chat, gaming, live updates</td><td>Notifications, feeds</td></tr>
+    <tr><td>Overhead</td><td>Headers per request</td><td>Minimal (2 bytes per frame)</td><td>Moderate</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "How many round trips does a TCP three-way handshake take?",
+        "options": ["1 RTT", "1.5 RTT", "2 RTT", "3 RTT"],
+        "answer": 1,
+        "explanation": "The three-way handshake (SYN, SYN-ACK, ACK) takes 1.5 round trips, but data can be sent with the third packet (ACK), so effectively 1 RTT before data transfer begins."
+      },
+      {
+        "question": "What is TCP head-of-line blocking?",
+        "options": [
+          "The first packet in the queue gets priority",
+          "A lost packet blocks delivery of all subsequent packets in the stream",
+          "The server can only process one request at a time",
+          "DNS resolution blocking HTTP requests"
+        ],
+        "answer": 1,
+        "explanation": "TCP guarantees ordered delivery, so if packet N is lost, all subsequent packets (N+1, N+2...) must wait in the buffer until packet N is retransmitted and received, even if they arrived fine."
+      },
+      {
+        "question": "Which transport protocol does HTTP/3 use?",
+        "options": ["TCP", "UDP", "QUIC (over UDP)", "SCTP"],
+        "answer": 2,
+        "explanation": "HTTP/3 uses QUIC, which is built on top of UDP. QUIC provides reliability, multiplexing, and encryption at the transport layer without TCP's HOL blocking."
+      },
+      {
+        "question": "What is the main advantage of HTTP/2 multiplexing?",
+        "options": [
+          "Stronger encryption",
+          "Multiple requests/responses over a single TCP connection without blocking",
+          "Faster DNS resolution",
+          "Smaller HTML files"
+        ],
+        "answer": 1,
+        "explanation": "HTTP/2 multiplexing allows many requests and responses to be interleaved over a single TCP connection. Unlike HTTP/1.1 where responses must be in order, HTTP/2 streams are independent at the application level."
+      },
+      {
+        "question": "When is UDP preferred over TCP?",
+        "options": [
+          "File downloads requiring integrity",
+          "Email transmission",
+          "Real-time video streaming where latency matters more than reliability",
+          "Web browsing"
+        ],
+        "answer": 2,
+        "explanation": "UDP is preferred for real-time applications like video streaming, VoIP, and gaming where low latency is critical and occasional data loss is acceptable (a late frame is useless)."
+      },
+      {
+        "question": "What does the WebSocket protocol upgrade begin with?",
+        "options": [
+          "A UDP handshake",
+          "An HTTP request with Upgrade: websocket header",
+          "A direct TCP connection on port 8080",
+          "A DNS query"
+        ],
+        "answer": 1,
+        "explanation": "WebSocket connections start as an HTTP request with 'Upgrade: websocket' header. The server responds with 101 Switching Protocols, and the connection switches to the WebSocket protocol."
+      }
+    ]
+  }
+  </script>
+</article>

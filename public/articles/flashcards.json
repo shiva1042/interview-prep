@@ -1,0 +1,189 @@
+[
+  {
+    "id": "big-o",
+    "name": "Big-O Complexity",
+    "section": "Quick Reference",
+    "cards": [
+      { "front": "Array access by index", "back": "O(1)" },
+      { "front": "Array search (unsorted)", "back": "O(n)" },
+      { "front": "Array insert/delete at end", "back": "O(1) amortized" },
+      { "front": "Array insert/delete at beginning", "back": "O(n)" },
+      { "front": "Hash table insert/search/delete", "back": "O(1) average, O(n) worst" },
+      { "front": "Binary search", "back": "O(log n)" },
+      { "front": "Merge sort", "back": "O(n log n) always" },
+      { "front": "Quick sort", "back": "O(n log n) average, O(n²) worst" },
+      { "front": "BST search/insert/delete (balanced)", "back": "O(log n)" },
+      { "front": "BST search/insert/delete (unbalanced)", "back": "O(n) worst" },
+      { "front": "Heap insert/extract", "back": "O(log n)" },
+      { "front": "Heap build from array", "back": "O(n)" },
+      { "front": "BFS / DFS on graph", "back": "O(V + E)" },
+      { "front": "Dijkstra's (min-heap)", "back": "O((V + E) log V)" },
+      { "front": "Trie insert/search", "back": "O(m) where m = key length" }
+    ]
+  },
+  {
+    "id": "ds-operations",
+    "name": "Data Structure Operations",
+    "section": "Data Structures",
+    "cards": [
+      { "front": "Stack: push, pop, peek", "back": "All O(1)" },
+      { "front": "Queue: enqueue, dequeue", "back": "All O(1)" },
+      { "front": "Linked list: insert at head", "back": "O(1)" },
+      { "front": "Linked list: search", "back": "O(n)" },
+      { "front": "Linked list: delete (given node)", "back": "O(1)" },
+      { "front": "Min/Max Heap: find min/max", "back": "O(1)" },
+      { "front": "Balanced BST: all operations", "back": "O(log n)" },
+      { "front": "Hash Map: collision handling methods", "back": "Chaining (linked list) or Open Addressing (linear/quadratic probing)" },
+      { "front": "When to use Stack", "back": "Undo, matching brackets, DFS, monotonic problems" },
+      { "front": "When to use Queue", "back": "BFS, scheduling, sliding window" },
+      { "front": "When to use Heap", "back": "Top-K, median, priority scheduling, merge K sorted" },
+      { "front": "When to use Trie", "back": "Autocomplete, spell check, prefix matching" }
+    ]
+  },
+  {
+    "id": "coding-patterns",
+    "name": "Coding Pattern Recognition",
+    "section": "Coding Patterns",
+    "cards": [
+      { "front": "Sorted array + pair/triplet sum", "back": "Two Pointers" },
+      { "front": "Contiguous subarray with constraint", "back": "Sliding Window" },
+      { "front": "Cycle detection in linked list", "back": "Fast & Slow Pointers" },
+      { "front": "Overlapping intervals", "back": "Merge Intervals (sort by start)" },
+      { "front": "Dependencies / ordering", "back": "Topological Sort" },
+      { "front": "Sorted array + find target", "back": "Binary Search" },
+      { "front": "Shortest path (unweighted)", "back": "BFS" },
+      { "front": "All paths / exhaustive search", "back": "DFS / Backtracking" },
+      { "front": "Optimal substructure + overlapping subproblems", "back": "Dynamic Programming" },
+      { "front": "Tree traversal level by level", "back": "BFS (queue)" },
+      { "front": "K-th largest/smallest", "back": "Heap / Quick Select" },
+      { "front": "Generate all subsets/permutations", "back": "Backtracking" }
+    ]
+  },
+  {
+    "id": "js-concepts",
+    "name": "JavaScript Core Concepts",
+    "section": "JavaScript",
+    "cards": [
+      { "front": "var vs let vs const", "back": "var: function-scoped, hoisted. let: block-scoped, TDZ. const: block-scoped, no reassignment." },
+      { "front": "== vs ===", "back": "== does type coercion, === strict equality (no coercion)" },
+      { "front": "What is a closure?", "back": "A function that retains access to its outer scope's variables even after the outer function has returned" },
+      { "front": "Event loop order", "back": "Call stack → Microtasks (Promise, queueMicrotask) → Macrotasks (setTimeout, setInterval)" },
+      { "front": "Promise states", "back": "Pending → Fulfilled or Rejected (settled). Immutable once settled." },
+      { "front": "Prototype chain", "back": "Objects inherit from their prototype (__proto__). Lookup walks up the chain to Object.prototype → null" },
+      { "front": "Arrow function vs regular function", "back": "Arrow: no own this/arguments/super, can't be used as constructor. Inherits this from enclosing scope." },
+      { "front": "null vs undefined", "back": "undefined: declared but not assigned. null: intentional absence of value. typeof null === 'object' (legacy bug)" },
+      { "front": "Debounce vs Throttle", "back": "Debounce: execute after delay of inactivity. Throttle: execute at most once per interval." },
+      { "front": "Event delegation", "back": "Attach one event listener to parent, use event.target to determine source. Leverages event bubbling." }
+    ]
+  },
+  {
+    "id": "python-essentials",
+    "name": "Python Essentials",
+    "section": "Python",
+    "cards": [
+      { "front": "List vs Tuple", "back": "List: mutable, []. Tuple: immutable, (). Tuples are hashable (can be dict keys)." },
+      { "front": "dict vs defaultdict vs Counter", "back": "dict: KeyError on missing. defaultdict: returns default. Counter: counts occurrences." },
+      { "front": "GIL (Global Interpreter Lock)", "back": "Only one thread executes Python bytecode at a time. Use multiprocessing for CPU-bound tasks." },
+      { "front": "List comprehension vs generator", "back": "[x for x in range(n)] creates list in memory. (x for x in range(n)) creates lazy iterator." },
+      { "front": "deepcopy vs copy", "back": "copy.copy(): shallow copy (references shared). copy.deepcopy(): recursive copy of all nested objects." },
+      { "front": "@property decorator", "back": "Turns a method into a getter. Use @name.setter for setter. Enables controlled attribute access." },
+      { "front": "MRO (Method Resolution Order)", "back": "C3 linearization. Use ClassName.__mro__ or ClassName.mro() to inspect." },
+      { "front": "*args and **kwargs", "back": "*args: tuple of positional args. **kwargs: dict of keyword args. Used for flexible function signatures." },
+      { "front": "heapq module", "back": "Min-heap. heappush, heappop, heapify, nlargest, nsmallest. For max-heap: negate values." },
+      { "front": "collections.deque", "back": "O(1) append/pop from both ends. appendleft(), popleft(). Use for queues and sliding windows." }
+    ]
+  },
+  {
+    "id": "sql-essentials",
+    "name": "SQL Essentials",
+    "section": "SQL & Databases",
+    "cards": [
+      { "front": "INNER JOIN", "back": "Returns rows with matching values in both tables" },
+      { "front": "LEFT JOIN", "back": "All rows from left table + matching from right (NULL if no match)" },
+      { "front": "HAVING vs WHERE", "back": "WHERE filters before grouping, HAVING filters after GROUP BY" },
+      { "front": "ACID properties", "back": "Atomicity, Consistency, Isolation, Durability — guarantees for database transactions" },
+      { "front": "1NF", "back": "Each column contains atomic (indivisible) values, no repeating groups" },
+      { "front": "2NF", "back": "1NF + no partial dependency (non-key columns depend on entire primary key)" },
+      { "front": "3NF", "back": "2NF + no transitive dependency (non-key columns depend only on primary key)" },
+      { "front": "B-tree index", "back": "Balanced tree for sorted data access. O(log n) lookups. Default index type in most RDBMS." },
+      { "front": "Covering index", "back": "Index that contains all columns needed by a query — avoids table lookup" },
+      { "front": "CAP Theorem", "back": "Distributed system can guarantee at most 2 of: Consistency, Availability, Partition tolerance" }
+    ]
+  },
+  {
+    "id": "system-design",
+    "name": "System Design Concepts",
+    "section": "System Design",
+    "cards": [
+      { "front": "Horizontal vs Vertical scaling", "back": "Horizontal: add more machines. Vertical: add more power to one machine. Prefer horizontal for web." },
+      { "front": "Consistent hashing", "back": "Distributes data across nodes on a ring. Adding/removing nodes only remaps K/n keys." },
+      { "front": "Cache-aside pattern", "back": "App checks cache → miss → reads DB → writes to cache. Most common caching strategy." },
+      { "front": "Write-through cache", "back": "Write to cache and DB simultaneously. Ensures consistency, higher write latency." },
+      { "front": "CDN (Content Delivery Network)", "back": "Geographically distributed servers caching static content closer to users" },
+      { "front": "Message queue (Kafka, RabbitMQ)", "back": "Async communication between services. Decouples producers/consumers. Enables retry and buffering." },
+      { "front": "Database replication", "back": "Master-slave: writes to master, reads from replicas. Improves read throughput." },
+      { "front": "Database sharding", "back": "Split data across multiple DBs by shard key. Increases write throughput. Adds complexity." },
+      { "front": "API Gateway", "back": "Single entry point for microservices. Handles routing, auth, rate limiting, load balancing." },
+      { "front": "Circuit Breaker pattern", "back": "Prevents cascading failures. Open: fail fast. Half-open: test. Closed: normal operation." },
+      { "front": "Numbers: SSD random read", "back": "~150 μs" },
+      { "front": "Numbers: Network round trip (same datacenter)", "back": "~500 μs" },
+      { "front": "Numbers: 1 GB over 1 Gbps network", "back": "~10 seconds" }
+    ]
+  },
+  {
+    "id": "behavioral",
+    "name": "Behavioral Interview",
+    "section": "Behavioral Interview",
+    "cards": [
+      { "front": "STAR Method", "back": "Situation → Task → Action → Result. Structure behavioral answers with specific examples." },
+      { "front": "Amazon: Customer Obsession", "back": "Start with the customer and work backwards. Earn and keep customer trust." },
+      { "front": "Amazon: Ownership", "back": "Think long term, act on behalf of entire company. Never say 'that's not my job.'" },
+      { "front": "Amazon: Dive Deep", "back": "Operate at all levels, stay connected to details, audit frequently." },
+      { "front": "Google: Googleyness", "back": "Comfort with ambiguity, bias to action, collaborative nature, putting users first." },
+      { "front": "Tell me about yourself", "back": "2-min pitch: current role → key accomplishment → why this company/role. Practice out loud." },
+      { "front": "Why this company?", "back": "Research mission, recent projects, culture. Connect to your values and goals specifically." },
+      { "front": "Tell me about a failure", "back": "Pick a real failure. Own it. Focus 70% on what you learned and changed afterwards." },
+      { "front": "Disagree with a decision", "back": "Show respect, use data to support your view, commit and execute once decision is made." }
+    ]
+  },
+  {
+    "id": "general-knowledge",
+    "name": "General Knowledge for Tech Interviews",
+    "section": "General Knowledge",
+    "cards": [
+      { "front": "What happens when you type a URL?", "back": "DNS lookup → TCP handshake → TLS handshake → HTTP request → Server processing → HTTP response → Browser rendering (DOM, CSSOM, render tree, paint)" },
+      { "front": "Git: merge vs rebase", "back": "Merge: creates a merge commit, preserves history. Rebase: replays commits on top of base, creates linear history. Never rebase shared/public branches." },
+      { "front": "Docker: image vs container", "back": "Image: read-only template (blueprint). Container: running instance of an image. Images are built from Dockerfiles." },
+      { "front": "CI vs CD (Delivery vs Deployment)", "back": "CI: auto-build + test on every commit. Continuous Delivery: auto-deploy to staging, manual to prod. Continuous Deployment: auto-deploy to prod." },
+      { "front": "IaaS vs PaaS vs SaaS", "back": "IaaS: VMs, networking (AWS EC2). PaaS: managed platform (Heroku, App Engine). SaaS: full app (Gmail, Slack)." },
+      { "front": "Test Pyramid", "back": "Bottom: many unit tests (fast, cheap). Middle: fewer integration tests. Top: few E2E tests (slow, expensive). Aim for 70/20/10 ratio." },
+      { "front": "TDD cycle", "back": "Red → Green → Refactor. Write failing test first, write minimal code to pass, then refactor." },
+      { "front": "Blue-green deployment", "back": "Two identical environments. Route traffic to blue (current). Deploy to green. Switch traffic to green. Blue becomes fallback." },
+      { "front": "Canary deployment", "back": "Roll out to small percentage of users first (1-5%). Monitor metrics. Gradually increase if healthy. Roll back if issues." },
+      { "front": "Agile: Scrum ceremonies", "back": "Sprint Planning, Daily Standup (15 min), Sprint Review (demo), Sprint Retrospective (improve process)." },
+      { "front": "SOLID in one line each", "back": "S: one reason to change. O: open for extension, closed for modification. L: subtypes substitutable. I: small focused interfaces. D: depend on abstractions." },
+      { "front": "MVC pattern", "back": "Model: data/logic. View: UI/presentation. Controller: handles input, updates model, selects view. Separates concerns." },
+      { "front": "chmod 755 means", "back": "Owner: rwx (7). Group: r-x (5). Others: r-x (5). Common for executables and directories." },
+      { "front": "Find top 10 memory processes (Linux)", "back": "ps aux --sort=-%mem | head -11  OR  top (then shift+M to sort by memory)" }
+    ]
+  },
+  {
+    "id": "personal-behavioral",
+    "name": "Personal & Behavioral Questions",
+    "section": "Personal & Behavioral",
+    "cards": [
+      { "front": "Tell me about yourself (formula)", "back": "Present (current role + key skill) → Past (relevant experience/achievement) → Future (why this role/company). Keep to 2 minutes." },
+      { "front": "Greatest weakness (formula)", "back": "Name a real weakness → Show self-awareness → Describe active steps to improve → Give evidence of progress. Never: 'I'm a perfectionist.'" },
+      { "front": "Why are you leaving?", "back": "Always frame positively: seeking growth, new challenges, alignment with passion. Never badmouth current employer." },
+      { "front": "Where do you see yourself in 5 years?", "back": "Show ambition aligned with the role's trajectory. Focus on skills/impact growth, not title. Connect to what this company offers." },
+      { "front": "Why should we hire you?", "back": "Match 3 of their key needs to your specific evidence. End with genuine enthusiasm for their mission. Be confident, not arrogant." },
+      { "front": "How do you handle stress?", "back": "Show you're proactive: prioritize with frameworks, break down problems, communicate early, maintain self-care. Give a specific STAR example." },
+      { "front": "Describe a difficult decision", "back": "Show your decision framework: gather data, consult stakeholders, weigh tradeoffs, decide, own the outcome. Focus on process, not just result." },
+      { "front": "How do you handle disagreements with your manager?", "back": "Discuss privately, use data to support your view, listen to their perspective, disagree and commit if overruled, follow up with results." },
+      { "front": "What motivates you?", "back": "Be genuine. Connect to the role: solving hard problems, user impact, learning, team collaboration. Avoid: only money or perks." },
+      { "front": "Tell me about a failure", "back": "Pick a real failure (not trivial). Own it fully. Spend 70% on what you learned and what you changed. Show growth, not just survival." },
+      { "front": "Ethical dilemma framework", "back": "1) Identify the conflict. 2) Consider stakeholders. 3) Evaluate options against values/policies. 4) Choose transparency. 5) Document and escalate if needed." },
+      { "front": "Cultural fit: what they really assess", "back": "Communication style, collaboration approach, values alignment, self-awareness, growth orientation. Research the company's stated values beforehand." }
+    ]
+  }
+]

@@ -1,0 +1,644 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Advanced Python Topics</h1>
+
+  <h2>1. Generators In-Depth</h2>
+
+  <pre>
+# Generator vs Iterator
+# Iterator: any object with __iter__ and __next__
+# Generator: a convenient way to create iterators using yield
+
+class CountDown:
+    """Manual iterator"""
+    def __init__(self, start):
+        self.current = start
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.current <= 0:
+            raise StopIteration
+        self.current -= 1
+        return self.current + 1
+
+# Equivalent generator
+def countdown(start):
+    while start > 0:
+        yield start
+        start -= 1
+
+# Generator send() - two-way communication
+def accumulator():
+    total = 0
+    while True:
+        value = yield total
+        if value is None:
+            break
+        total += value
+
+gen = accumulator()
+next(gen)          # Prime the generator (start it), returns 0
+print(gen.send(10))  # 10
+print(gen.send(20))  # 30
+print(gen.send(5))   # 35
+
+# Generator-based coroutine pattern
+def grep(pattern):
+    """Filter lines matching a pattern"""
+    print(f"Looking for {pattern}")
+    while True:
+        line = yield
+        if pattern in line:
+            print(f"Found: {line}")
+
+g = grep("python")
+next(g)  # Prime it
+g.send("I love python programming")   # Found: I love python programming
+g.send("Java is also good")           # No output
+g.send("python is great")             # Found: python is great
+
+# yield from for delegation
+def flatten(nested):
+    for item in nested:
+        if isinstance(item, (list, tuple)):
+            yield from flatten(item)
+        else:
+            yield item
+
+print(list(flatten([1, [2, [3, 4]], [5, [6, 7]]])))
+# [1, 2, 3, 4, 5, 6, 7]
+
+# Generator for infinite sequences
+from itertools import islice
+
+def primes():
+    """Infinite prime number generator using Sieve"""
+    yield 2
+    composites = {}
+    candidate = 3
+    while True:
+        if candidate not in composites:
+            yield candidate
+            composites[candidate * candidate] = [candidate]
+        else:
+            for prime in composites[candidate]:
+                composites.setdefault(prime + candidate, []).append(prime)
+            del composites[candidate]
+        candidate += 2
+
+# Get first 20 primes
+print(list(islice(primes(), 20)))
+# [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71]
+</pre>
+
+  <h2>2. Context Managers</h2>
+
+  <pre>
+# Using __enter__ and __exit__
+class Timer:
+    def __enter__(self):
+        import time
+        self.start = time.perf_counter()
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        import time
+        self.elapsed = time.perf_counter() - self.start
+        print(f"Elapsed: {self.elapsed:.4f}s")
+        return False  # Don't suppress exceptions
+
+with Timer() as t:
+    sum(range(1000000))
+# Elapsed: 0.0234s
+
+# Database connection pattern
+class DatabaseConnection:
+    def __init__(self, host):
+        self.host = host
+        self.connection = None
+
+    def __enter__(self):
+        print(f"Connecting to {self.host}")
+        self.connection = {"host": self.host, "connected": True}
+        return self.connection
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        print(f"Closing connection to {self.host}")
+        self.connection["connected"] = False
+        if exc_type:
+            print(f"Error occurred: {exc_val}")
+        return False  # Return True to suppress the exception
+
+with DatabaseConnection("localhost") as conn:
+    print(f"Connected: {conn['connected']}")
+# Connecting to localhost
+# Connected: True
+# Closing connection to localhost
+
+# Using contextlib (simpler approach)
+from contextlib import contextmanager
+
+@contextmanager
+def temp_directory():
+    import tempfile, shutil, os
+    dirpath = tempfile.mkdtemp()
+    print(f"Created temp dir: {dirpath}")
+    try:
+        yield dirpath
+    finally:
+        shutil.rmtree(dirpath)
+        print(f"Cleaned up temp dir")
+
+with temp_directory() as tmpdir:
+    print(f"Working in {tmpdir}")
+    # Create files, do work...
+
+# Suppressing exceptions
+from contextlib import suppress
+
+with suppress(FileNotFoundError):
+    import os
+    os.remove("nonexistent_file.txt")
+    # No error raised, silently continues
+
+# Multiple context managers
+with open("input.txt") as fin, open("output.txt", "w") as fout:
+    for line in fin:
+        fout.write(line.upper())
+</pre>
+
+  <h2>3. Decorators with Arguments</h2>
+
+  <pre>
+import functools
+
+# Decorator with arguments requires three levels of nesting
+def rate_limit(max_calls, period):
+    """Limit function calls to max_calls per period seconds"""
+    import time
+
+    def decorator(func):
+        calls = []
+
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            now = time.time()
+            # Remove old calls outside the window
+            while calls and calls[0] < now - period:
+                calls.pop(0)
+
+            if len(calls) >= max_calls:
+                wait = period - (now - calls[0])
+                raise RuntimeError(
+                    f"Rate limit exceeded. Try again in {wait:.1f}s"
+                )
+
+            calls.append(now)
+            return func(*args, **kwargs)
+
+        return wrapper
+    return decorator
+
+@rate_limit(max_calls=3, period=60)
+def api_call(endpoint):
+    return f"Called {endpoint}"
+
+# Decorator that works with or without arguments
+def debug(func=None, *, prefix="DEBUG"):
+    """Can be used as @debug or @debug(prefix='INFO')"""
+    def decorator(fn):
+        @functools.wraps(fn)
+        def wrapper(*args, **kwargs):
+            args_str = ", ".join(
+                [repr(a) for a in args] +
+                [f"{k}={v!r}" for k, v in kwargs.items()]
+            )
+            print(f"[{prefix}] {fn.__name__}({args_str})")
+            result = fn(*args, **kwargs)
+            print(f"[{prefix}] {fn.__name__} -> {result!r}")
+            return result
+        return wrapper
+
+    if func is not None:
+        # Called without arguments: @debug
+        return decorator(func)
+    # Called with arguments: @debug(prefix='INFO')
+    return decorator
+
+@debug
+def add(a, b):
+    return a + b
+
+@debug(prefix="INFO")
+def multiply(a, b):
+    return a * b
+
+add(2, 3)
+# [DEBUG] add(2, 3)
+# [DEBUG] add -> 5
+
+multiply(4, 5)
+# [INFO] multiply(4, 5)
+# [INFO] multiply -> 20
+
+# Class-based decorator
+class Cache:
+    def __init__(self, ttl=60):
+        self.ttl = ttl
+        self.cache = {}
+
+    def __call__(self, func):
+        import time
+
+        @functools.wraps(func)
+        def wrapper(*args):
+            now = time.time()
+            if args in self.cache:
+                result, timestamp = self.cache[args]
+                if now - timestamp < self.ttl:
+                    return result
+            result = func(*args)
+            self.cache[args] = (result, now)
+            return result
+
+        wrapper.clear_cache = lambda: self.cache.clear()
+        return wrapper
+
+@Cache(ttl=30)
+def expensive_query(query):
+    import time
+    time.sleep(1)  # Simulate slow operation
+    return f"Result for {query}"
+</pre>
+
+  <h2>4. Concurrency: Threading</h2>
+
+  <pre>
+import threading
+import time
+
+# Basic threading
+def download(url, result, index):
+    """Simulate downloading"""
+    time.sleep(1)  # Simulate network delay
+    result[index] = f"Data from {url}"
+
+urls = ["url1.com", "url2.com", "url3.com", "url4.com"]
+results = [None] * len(urls)
+threads = []
+
+start = time.perf_counter()
+for i, url in enumerate(urls):
+    t = threading.Thread(target=download, args=(url, results, i))
+    threads.append(t)
+    t.start()
+
+for t in threads:
+    t.join()  # Wait for all threads to complete
+
+elapsed = time.perf_counter() - start
+print(f"Completed in {elapsed:.2f}s")  # ~1s (parallel) vs ~4s (sequential)
+print(results)
+
+# Thread-safe operations with Lock
+class BankAccount:
+    def __init__(self, balance):
+        self.balance = balance
+        self._lock = threading.Lock()
+
+    def transfer(self, amount):
+        with self._lock:  # Acquire and auto-release lock
+            if self.balance >= amount:
+                time.sleep(0.01)  # Simulate processing
+                self.balance -= amount
+                return True
+            return False
+
+# ThreadPoolExecutor (preferred approach)
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+def fetch_url(url):
+    time.sleep(1)
+    return f"Content of {url}"
+
+with ThreadPoolExecutor(max_workers=4) as executor:
+    futures = {executor.submit(fetch_url, url): url for url in urls}
+
+    for future in as_completed(futures):
+        url = futures[future]
+        try:
+            data = future.result()
+            print(f"{url}: {data}")
+        except Exception as e:
+            print(f"{url} generated an exception: {e}")
+</pre>
+
+  <h2>5. Concurrency: Multiprocessing</h2>
+
+  <pre>
+from multiprocessing import Pool, Process, Queue
+import os
+
+# CPU-bound work benefits from multiprocessing
+def cpu_intensive(n):
+    """Calculate sum of squares"""
+    return sum(i * i for i in range(n))
+
+# Using Pool
+if __name__ == "__main__":
+    numbers = [10_000_000, 20_000_000, 30_000_000, 40_000_000]
+
+    with Pool(processes=4) as pool:
+        results = pool.map(cpu_intensive, numbers)
+        print(results)
+
+    # Pool with different methods
+    with Pool(4) as pool:
+        # map: apply function to each item, return results in order
+        results = pool.map(cpu_intensive, numbers)
+
+        # imap: lazy version of map (returns iterator)
+        for result in pool.imap(cpu_intensive, numbers):
+            print(result)
+
+        # apply_async: submit single task
+        future = pool.apply_async(cpu_intensive, (10_000_000,))
+        result = future.get(timeout=10)  # Block until result
+
+# Process with Queue for communication
+def worker(q, data):
+    result = sum(data)
+    q.put(result)
+
+if __name__ == "__main__":
+    queue = Queue()
+    data_chunks = [[1,2,3], [4,5,6], [7,8,9]]
+    processes = []
+
+    for chunk in data_chunks:
+        p = Process(target=worker, args=(queue, chunk))
+        processes.append(p)
+        p.start()
+
+    for p in processes:
+        p.join()
+
+    results = [queue.get() for _ in processes]
+    print(f"Results: {results}")  # [6, 15, 24]
+</pre>
+
+  <h2>6. Concurrency: asyncio</h2>
+
+  <pre>
+import asyncio
+
+# Basic async/await
+async def fetch_data(url, delay):
+    print(f"Fetching {url}...")
+    await asyncio.sleep(delay)  # Non-blocking sleep
+    return f"Data from {url}"
+
+async def main():
+    # Sequential (slow)
+    start = asyncio.get_event_loop().time()
+    r1 = await fetch_data("api/users", 1)
+    r2 = await fetch_data("api/posts", 1)
+    r3 = await fetch_data("api/comments", 1)
+    seq_time = asyncio.get_event_loop().time() - start
+    print(f"Sequential: {seq_time:.1f}s")  # ~3s
+
+    # Concurrent (fast)
+    start = asyncio.get_event_loop().time()
+    results = await asyncio.gather(
+        fetch_data("api/users", 1),
+        fetch_data("api/posts", 1),
+        fetch_data("api/comments", 1)
+    )
+    par_time = asyncio.get_event_loop().time() - start
+    print(f"Concurrent: {par_time:.1f}s")  # ~1s
+    print(results)
+
+asyncio.run(main())
+
+# Async context manager
+class AsyncDBPool:
+    async def __aenter__(self):
+        print("Opening connection pool")
+        await asyncio.sleep(0.1)
+        return self
+
+    async def __aexit__(self, *args):
+        print("Closing connection pool")
+        await asyncio.sleep(0.1)
+
+    async def query(self, sql):
+        await asyncio.sleep(0.1)
+        return f"Result of: {sql}"
+
+async def db_example():
+    async with AsyncDBPool() as pool:
+        result = await pool.query("SELECT * FROM users")
+        print(result)
+
+# Async iterator
+class AsyncRange:
+    def __init__(self, start, end):
+        self.current = start
+        self.end = end
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        if self.current >= self.end:
+            raise StopAsyncIteration
+        await asyncio.sleep(0.1)
+        value = self.current
+        self.current += 1
+        return value
+
+async def iterate():
+    async for i in AsyncRange(0, 5):
+        print(i)
+
+# Semaphore for limiting concurrency
+async def limited_fetch(sem, url):
+    async with sem:
+        await asyncio.sleep(1)
+        return f"Data from {url}"
+
+async def fetch_all(urls, max_concurrent=3):
+    sem = asyncio.Semaphore(max_concurrent)
+    tasks = [limited_fetch(sem, url) for url in urls]
+    return await asyncio.gather(*tasks)
+</pre>
+
+  <h2>7. The GIL (Global Interpreter Lock)</h2>
+
+  <table>
+    <tr><th>Aspect</th><th>Description</th></tr>
+    <tr><td>What is it?</td><td>A mutex that allows only one thread to execute Python bytecode at a time</td></tr>
+    <tr><td>Why exists?</td><td>Protects CPython's memory management (reference counting)</td></tr>
+    <tr><td>Affects</td><td>CPU-bound multi-threaded code (doesn't benefit from multiple cores)</td></tr>
+    <tr><td>Does NOT affect</td><td>I/O-bound code (GIL is released during I/O operations)</td></tr>
+    <tr><td>Workaround</td><td>Use multiprocessing, C extensions, or alternative interpreters</td></tr>
+  </table>
+
+  <pre>
+# GIL impact demonstration
+
+import threading
+import time
+
+def cpu_bound(n):
+    """Pure CPU work"""
+    count = 0
+    for i in range(n):
+        count += i
+    return count
+
+# Single thread
+start = time.perf_counter()
+cpu_bound(50_000_000)
+cpu_bound(50_000_000)
+single = time.perf_counter() - start
+print(f"Single thread: {single:.2f}s")
+
+# Two threads (NOT faster due to GIL)
+start = time.perf_counter()
+t1 = threading.Thread(target=cpu_bound, args=(50_000_000,))
+t2 = threading.Thread(target=cpu_bound, args=(50_000_000,))
+t1.start(); t2.start()
+t1.join(); t2.join()
+multi = time.perf_counter() - start
+print(f"Two threads: {multi:.2f}s")  # Similar or slower!
+
+# SOLUTION: Use multiprocessing for CPU-bound work
+# from multiprocessing import Pool
+# with Pool(2) as pool:
+#     pool.map(cpu_bound, [50_000_000, 50_000_000])  # Actually parallel!
+</pre>
+
+  <div class="tip">
+    <strong>When to use which:</strong>
+    <ul>
+      <li><strong>Threading:</strong> I/O-bound tasks (network requests, file I/O, database queries)</li>
+      <li><strong>Multiprocessing:</strong> CPU-bound tasks (number crunching, image processing, data analysis)</li>
+      <li><strong>asyncio:</strong> Many concurrent I/O operations (web servers, web scraping, microservices)</li>
+    </ul>
+  </div>
+
+  <h2>8. Concurrency Comparison</h2>
+
+  <table>
+    <tr><th>Feature</th><th>Threading</th><th>Multiprocessing</th><th>asyncio</th></tr>
+    <tr><td>Best for</td><td>I/O-bound</td><td>CPU-bound</td><td>Many I/O operations</td></tr>
+    <tr><td>Parallelism</td><td>Concurrent (GIL)</td><td>True parallel</td><td>Concurrent (single thread)</td></tr>
+    <tr><td>Memory</td><td>Shared</td><td>Separate per process</td><td>Shared</td></tr>
+    <tr><td>Overhead</td><td>Low</td><td>High (process creation)</td><td>Very low</td></tr>
+    <tr><td>Communication</td><td>Shared variables + locks</td><td>Queue, Pipe, shared memory</td><td>Direct (same thread)</td></tr>
+    <tr><td>Scalability</td><td>~100s of threads</td><td>~CPU cores</td><td>~10,000s of tasks</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Advanced Python Quiz",
+    "questions": [
+      {
+        "id": "pyadv1",
+        "type": "multiple-choice",
+        "question": "What is the Global Interpreter Lock (GIL)?",
+        "options": [
+          "A security feature that prevents unauthorized code execution",
+          "A mutex that allows only one thread to execute Python bytecode at a time",
+          "A lock that prevents multiple processes from accessing the same file",
+          "A feature that locks the interpreter during garbage collection"
+        ],
+        "answer": 1,
+        "explanation": "The GIL is a mutex in CPython that ensures only one thread executes Python bytecode at a time. This simplifies memory management but prevents true parallelism for CPU-bound threaded code."
+      },
+      {
+        "id": "pyadv2",
+        "type": "multiple-choice",
+        "question": "What is the purpose of 'yield from' in a generator?",
+        "options": [
+          "To yield multiple values at once",
+          "To delegate to a sub-generator, forwarding send/throw/close",
+          "To yield from a different function",
+          "To create a generator expression"
+        ],
+        "answer": 1,
+        "explanation": "'yield from' delegates iteration to another iterable or generator. It also properly forwards send(), throw(), and close() calls to the sub-generator, making it essential for generator composition."
+      },
+      {
+        "id": "pyadv3",
+        "type": "multiple-choice",
+        "question": "When should you use multiprocessing over threading in Python?",
+        "options": [
+          "For I/O-bound tasks like network requests",
+          "For CPU-bound tasks that need true parallelism",
+          "When you need shared memory between workers",
+          "When you need lightweight concurrency"
+        ],
+        "answer": 1,
+        "explanation": "Due to the GIL, threading doesn't provide true parallelism for CPU-bound work. Multiprocessing creates separate processes, each with its own GIL, enabling true parallel execution across CPU cores."
+      },
+      {
+        "id": "pyadv4",
+        "type": "multiple-choice",
+        "question": "What does a context manager's __exit__ method return value control?",
+        "options": [
+          "The return value of the with statement",
+          "Whether the context manager can be reused",
+          "Whether exceptions raised inside the with block are suppressed",
+          "Whether __enter__ is called again"
+        ],
+        "answer": 2,
+        "explanation": "If __exit__ returns True, any exception raised in the with block is suppressed. If it returns False (or None), the exception propagates normally."
+      },
+      {
+        "id": "pyadv5",
+        "type": "multiple-choice",
+        "question": "What is the advantage of asyncio.gather() over sequential awaits?",
+        "options": [
+          "It uses multiple threads",
+          "It runs coroutines concurrently, reducing total wait time for I/O",
+          "It uses multiple CPU cores",
+          "It automatically retries failed operations"
+        ],
+        "answer": 1,
+        "explanation": "asyncio.gather() schedules multiple coroutines to run concurrently. While one coroutine awaits I/O, others can run. This is much faster than sequential awaits for independent I/O operations."
+      },
+      {
+        "id": "pyadv6",
+        "type": "multiple-choice",
+        "question": "What does generator.send(value) do?",
+        "options": [
+          "Sends a value to be yielded by the generator",
+          "Resumes the generator and makes the yield expression evaluate to the sent value",
+          "Adds a value to the generator's internal buffer",
+          "Sends a value to the generator's return statement"
+        ],
+        "answer": 1,
+        "explanation": "send(value) resumes the generator and provides a value that becomes the result of the current yield expression. This enables two-way communication between the caller and the generator."
+      }
+    ]
+  }
+  </script>
+</article>

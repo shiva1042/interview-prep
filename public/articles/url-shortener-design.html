@@ -1,0 +1,354 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Design: URL Shortener</h1>
+
+  <p>The URL shortener is one of the most popular system design interview questions. It covers key concepts: API design, database schema, encoding algorithms, caching, and analytics -- all in a system that's easy to understand but surprisingly deep to design well.</p>
+
+  <h2>Step 1: Requirements</h2>
+
+  <h3>Functional Requirements</h3>
+  <ul>
+    <li>Given a long URL, generate a unique short URL</li>
+    <li>When a user visits the short URL, redirect to the original long URL</li>
+    <li>Users can optionally set a custom alias</li>
+    <li>Short URLs expire after a configurable time (default: 5 years)</li>
+    <li>Analytics: track click count, referrer, geolocation</li>
+  </ul>
+
+  <h3>Non-Functional Requirements</h3>
+  <ul>
+    <li>Extremely low latency for redirects (&lt;100ms)</li>
+    <li>High availability (99.99%)</li>
+    <li>Short URLs should not be guessable (no sequential IDs)</li>
+    <li>System should handle 100M new URLs per day</li>
+    <li>Read-heavy: 100:1 read-to-write ratio</li>
+  </ul>
+
+  <h2>Step 2: Estimation</h2>
+
+  <table>
+    <tr><th>Metric</th><th>Calculation</th><th>Result</th></tr>
+    <tr><td>New URLs per day</td><td>Given</td><td>100M / day</td></tr>
+    <tr><td>Write QPS</td><td>100M / 86400</td><td>~1,160 / sec</td></tr>
+    <tr><td>Read QPS (100:1)</td><td>1,160 x 100</td><td>~116,000 / sec</td></tr>
+    <tr><td>URLs over 5 years</td><td>100M x 365 x 5</td><td>~182 Billion</td></tr>
+    <tr><td>Storage per URL</td><td>short_url (7B) + long_url (200B avg) + metadata (100B)</td><td>~307 bytes</td></tr>
+    <tr><td>Total storage (5 years)</td><td>182B x 307 bytes</td><td>~56 TB</td></tr>
+    <tr><td>Cache (20% of daily reads)</td><td>20% x 100M x 116K x 307B / day</td><td>~70 GB (hot URLs)</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Key Insight:</strong> This is an extremely read-heavy system. Caching will be critical -- a large percentage of redirects are for a small percentage of popular URLs (Pareto principle / Zipf distribution).
+  </div>
+
+  <h2>Step 3: API Design</h2>
+
+  <pre>
+# Create short URL
+POST /api/v1/shorten
+Request Body:
+{
+    "long_url": "https://www.example.com/very/long/path/to/resource?param=value",
+    "custom_alias": "my-link",        // optional
+    "expiration_date": "2030-01-01"   // optional
+}
+Response:
+{
+    "short_url": "https://tny.im/aB3xK9",
+    "long_url": "https://www.example.com/very/long/path/to/resource?param=value",
+    "created_at": "2025-06-15T10:00:00Z",
+    "expires_at": "2030-01-01T00:00:00Z"
+}
+
+# Redirect (this is a GET, handled by the server returning HTTP 301/302)
+GET /aB3xK9
+Response: HTTP 301 Redirect
+Location: https://www.example.com/very/long/path/to/resource?param=value
+
+# Get analytics
+GET /api/v1/analytics/aB3xK9
+Response:
+{
+    "short_url": "aB3xK9",
+    "total_clicks": 14523,
+    "clicks_by_country": {"US": 8000, "UK": 3000, ...},
+    "clicks_by_day": [{"date": "2025-06-15", "count": 234}, ...]
+}
+  </pre>
+
+  <div class="example">
+    <strong>301 vs 302 Redirect:</strong>
+    <ul>
+      <li><strong>301 (Permanent):</strong> Browser caches the redirect. Fewer requests to our server but we lose analytics visibility.</li>
+      <li><strong>302 (Temporary):</strong> Browser always hits our server first. Better for analytics tracking. <strong>Use 302 for URL shorteners.</strong></li>
+    </ul>
+  </div>
+
+  <h2>Step 4: High-Level Design</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  Client["Client"] --> LB["Load Balancer"]
+  LB --> API["API Servers<br/>(Stateless)"]
+  API --> Cache["Redis Cache<br/>(hot URLs)"]
+  API --> DB["Database<br/>(URL mappings)"]
+  API --> IDGen["ID Generator<br/>(Distributed)"]
+  API --> Analytics["Analytics Service"]
+  Analytics --> Kafka["Kafka<br/>(Click Events)"]
+  Kafka --> ClickDB["ClickHouse<br/>(Analytics DB)"]
+  CDN["CDN<br/>(optional)"] --> LB
+    </pre>
+  </div>
+
+  <h2>Short URL Encoding Algorithm</h2>
+
+  <p>The core problem: how to generate a unique, short string for each URL. The short code uses Base62 encoding: <code>[a-z, A-Z, 0-9]</code> = 62 characters.</p>
+
+  <table>
+    <tr><th>Length</th><th>Possible Combinations (62^n)</th><th>Enough For?</th></tr>
+    <tr><td>6 characters</td><td>62^6 = 56.8 billion</td><td>Not enough for 182B URLs</td></tr>
+    <tr><td>7 characters</td><td>62^7 = 3.5 trillion</td><td>More than enough (182B needed)</td></tr>
+  </table>
+
+  <h3>Approach 1: Hash + Truncate</h3>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  URL["Long URL"] --> Hash["MD5/SHA256<br/>Hash"]
+  Hash --> Truncate["Take first<br/>7 chars of<br/>Base62 encoding"]
+  Truncate --> Check{"Collision?<br/>(exists in DB)"}
+  Check -->|"No"| Save["Save to DB"]
+  Check -->|"Yes"| Append["Append counter<br/>or re-hash"]
+  Append --> Check
+    </pre>
+  </div>
+
+  <pre>
+import hashlib
+import base64
+
+def generate_short_url(long_url):
+    # Hash the URL
+    hash_bytes = hashlib.md5(long_url.encode()).digest()
+
+    # Base62 encode (using base64 then filtering)
+    b64 = base64.urlsafe_b64encode(hash_bytes).decode()
+
+    # Take first 7 characters, replace non-alphanumeric
+    short_code = ''.join(c for c in b64 if c.isalnum())[:7]
+
+    return short_code
+
+# Problem: Collisions possible! Must check DB and retry.
+  </pre>
+
+  <h3>Approach 2: Pre-Generated ID + Base62 (Recommended)</h3>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  Request["Create URL<br/>Request"] --> IDGen["ID Generator<br/>(get unique ID)"]
+  IDGen --> Encode["Base62<br/>Encode ID"]
+  Encode --> Store["Store in DB:<br/>short_code → long_url"]
+    </pre>
+  </div>
+
+  <p>Use a distributed unique ID generator to produce a numeric ID, then Base62 encode it.</p>
+
+  <pre>
+# Base62 encoding
+CHARSET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+def base62_encode(num):
+    if num == 0:
+        return CHARSET[0]
+    result = []
+    while num > 0:
+        result.append(CHARSET[num % 62])
+        num //= 62
+    return ''.join(reversed(result))
+
+def base62_decode(s):
+    num = 0
+    for char in s:
+        num = num * 62 + CHARSET.index(char)
+    return num
+
+# Example: ID 123456789 → base62 → "8M0kX"
+print(base62_encode(123456789))  # "8M0kX"
+  </pre>
+
+  <h3>Distributed ID Generation Options</h3>
+
+  <table>
+    <tr><th>Approach</th><th>How</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>Auto-Increment DB</strong></td><td>Single DB generates sequential IDs</td><td>Simple; guaranteed unique</td><td>Single point of failure; bottleneck</td></tr>
+    <tr><td><strong>UUID</strong></td><td>128-bit random ID</td><td>No coordination; no single point of failure</td><td>Too long (36 chars); not Base62 friendly</td></tr>
+    <tr><td><strong>Snowflake ID</strong></td><td>64-bit: timestamp + machine ID + sequence</td><td>Time-sortable; distributed; compact</td><td>Clock skew issues; requires machine ID assignment</td></tr>
+    <tr><td><strong>Range-Based</strong></td><td>Each server gets a range (Server A: 1-1M, Server B: 1M-2M)</td><td>No collision; fast (local counter)</td><td>Gaps in IDs; needs coordinator for range allocation</td></tr>
+    <tr><td><strong>ZooKeeper Counter</strong></td><td>Centralized counter with batching</td><td>Strictly sequential</td><td>ZooKeeper as dependency; batch management</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Recommended:</strong> Range-based allocation is the best fit for a URL shortener. Each server pre-fetches a range of IDs (e.g., 1 million at a time) from a central coordinator (ZooKeeper/DB). This gives fast local ID generation with no collision risk.
+  </div>
+
+  <h2>Database Schema</h2>
+
+  <pre>
+-- Main URL mapping table
+CREATE TABLE urls (
+    id          BIGINT PRIMARY KEY,          -- Auto-generated unique ID
+    short_code  VARCHAR(7) UNIQUE NOT NULL,  -- Base62 encoded ID
+    long_url    TEXT NOT NULL,               -- Original URL
+    user_id     BIGINT,                      -- Creator (nullable for anonymous)
+    created_at  TIMESTAMP DEFAULT NOW(),
+    expires_at  TIMESTAMP,
+    click_count BIGINT DEFAULT 0             -- Denormalized for quick display
+);
+
+-- Index for fast redirect lookups
+CREATE INDEX idx_short_code ON urls(short_code);
+
+-- Index for user's URLs
+CREATE INDEX idx_user_id ON urls(user_id);
+
+-- Index for expiration cleanup
+CREATE INDEX idx_expires_at ON urls(expires_at) WHERE expires_at IS NOT NULL;
+
+-- Analytics events (separate table, or better: use ClickHouse/Kafka)
+CREATE TABLE click_events (
+    id          BIGINT PRIMARY KEY,
+    short_code  VARCHAR(7) NOT NULL,
+    clicked_at  TIMESTAMP DEFAULT NOW(),
+    ip_address  INET,
+    user_agent  TEXT,
+    referrer    TEXT,
+    country     VARCHAR(2)
+);
+  </pre>
+
+  <h2>Caching Strategy</h2>
+
+  <div class="mermaid">
+    <pre>
+sequenceDiagram
+    participant Client
+    participant API as API Server
+    participant Redis as Redis Cache
+    participant DB as Database
+
+    Client->>API: GET /aB3xK9
+    API->>Redis: GET url:aB3xK9
+    alt Cache Hit (99% of cases)
+        Redis-->>API: long_url
+        API-->>Client: 302 Redirect
+    else Cache Miss
+        Redis-->>API: null
+        API->>DB: SELECT long_url WHERE short_code='aB3xK9'
+        DB-->>API: long_url
+        API->>Redis: SET url:aB3xK9 (TTL: 24h)
+        API-->>Client: 302 Redirect
+    end
+    </pre>
+  </div>
+
+  <p>Since this is extremely read-heavy (116K reads/sec), caching is essential:</p>
+  <ul>
+    <li><strong>Cache-aside pattern</strong> with Redis</li>
+    <li><strong>~70 GB of cache</strong> for the top 20% of URLs (covers ~80% of traffic)</li>
+    <li><strong>TTL: 24 hours</strong> -- popular URLs stay cached; rare ones expire</li>
+    <li><strong>Cache the 404s too</strong> -- cache null for non-existent short codes (short TTL) to prevent cache penetration</li>
+  </ul>
+
+  <h2>Analytics Pipeline</h2>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  API["API Server"] -->|"Click event"| Kafka["Kafka Topic:<br/>url-clicks"]
+  Kafka --> Consumer["Stream Processor<br/>(Flink/Spark)"]
+  Consumer --> ClickHouse["ClickHouse<br/>(Analytics DB)"]
+  Consumer --> Counter["Redis Counter<br/>(real-time count)"]
+  ClickHouse --> Dashboard["Analytics<br/>Dashboard"]
+    </pre>
+  </div>
+
+  <p>Analytics are written asynchronously so they don't slow down the redirect:</p>
+  <ol>
+    <li>On redirect, API server publishes a click event to Kafka (non-blocking)</li>
+    <li>Stream processor consumes events, enriches with geolocation</li>
+    <li>Results stored in ClickHouse for aggregated queries</li>
+    <li>Redis counter for real-time click count (increment on each click)</li>
+  </ol>
+
+  <h2>Scaling and Production Concerns</h2>
+
+  <table>
+    <tr><th>Concern</th><th>Solution</th></tr>
+    <tr><td><strong>Database scaling</strong></td><td>Shard by short_code hash. Read replicas for redirect lookups.</td></tr>
+    <tr><td><strong>Rate limiting</strong></td><td>Limit URL creation per user/IP (e.g., 100/hour) via token bucket at API Gateway</td></tr>
+    <tr><td><strong>Duplicate URLs</strong></td><td>Optionally: hash long_url and check for duplicates to return existing short_code</td></tr>
+    <tr><td><strong>Expiration cleanup</strong></td><td>Background job scans for expired URLs and deletes them (or marks as inactive)</td></tr>
+    <tr><td><strong>Abuse prevention</strong></td><td>Block malicious URLs using URL blacklists and malware scanning services</td></tr>
+    <tr><td><strong>Custom aliases</strong></td><td>Check uniqueness in DB before inserting; reserve common words</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "Why should a URL shortener use 302 (Temporary) redirects instead of 301 (Permanent)?",
+      "options": ["302 is faster", "301 causes the browser to cache the redirect, bypassing our server and losing analytics data", "301 is deprecated", "302 provides better SEO"],
+      "answer": 1,
+      "explanation": "With 301 (Permanent), the browser caches the redirect and never contacts our server again for that URL. We lose the ability to track clicks and analytics. 302 (Temporary) ensures every click goes through our server, allowing accurate tracking."
+    },
+    {
+      "question": "With Base62 encoding and 7-character short codes, how many unique URLs can be generated?",
+      "options": ["62 million", "434 million", "3.5 trillion", "62 billion"],
+      "answer": 2,
+      "explanation": "62^7 = 3,521,614,606,208 (approximately 3.5 trillion). With 62 possible characters (a-z, A-Z, 0-9) and 7 positions, this provides more than enough capacity for 182 billion URLs over 5 years."
+    },
+    {
+      "question": "Why is range-based ID generation recommended over UUID for a URL shortener?",
+      "options": ["UUIDs are not unique", "UUIDs are 128-bit (too long for short URLs) and range-based IDs produce compact, sequential numbers ideal for Base62 encoding", "Range-based is faster to compute", "UUIDs require a database"],
+      "answer": 1,
+      "explanation": "UUIDs are 128-bit (36 characters as string), which defeats the purpose of a URL shortener. Range-based allocation gives each server a block of compact numeric IDs that encode efficiently in Base62 to 7-character codes, with no collision risk and no central coordination per request."
+    },
+    {
+      "question": "Why should you cache null values for non-existent short codes?",
+      "options": ["To speed up writes", "To prevent cache penetration -- repeated lookups for invalid codes would otherwise always hit the database", "To save memory", "To improve analytics accuracy"],
+      "answer": 1,
+      "explanation": "Cache penetration occurs when requests for non-existent keys always miss the cache and hit the database. By caching null with a short TTL for non-existent short codes, we protect the database from repeated queries for invalid URLs (which could be malicious)."
+    },
+    {
+      "question": "Why are analytics events sent to Kafka instead of being written directly to the database?",
+      "options": ["Kafka is cheaper than a database", "Async event publishing doesn't block the redirect response, maintaining low latency for the user", "Kafka provides better data accuracy", "Direct database writes don't support analytics"],
+      "answer": 1,
+      "explanation": "The redirect must be fast (<100ms). Writing click events synchronously to a database would add latency. By publishing events to Kafka asynchronously, the redirect completes immediately while analytics are processed in the background by stream consumers."
+    },
+    {
+      "question": "What is the best sharding strategy for the URL mapping table?",
+      "options": ["Shard by user_id", "Shard by hash of short_code", "Shard by created_at timestamp", "Shard by long_url length"],
+      "answer": 1,
+      "explanation": "Sharding by hash of short_code provides even distribution and optimal performance for the most common operation (redirect lookup by short_code). Each redirect can be served by a single shard. Sharding by time would create hotspots on the current shard."
+    }
+  ]
+  </script>
+</article>

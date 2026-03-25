@@ -1,0 +1,638 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Dynamic Programming Patterns</h1>
+
+  <p>Dynamic Programming (DP) solves problems by breaking them into overlapping subproblems and storing results to avoid redundant computation. The key to DP in interviews is <strong>pattern recognition</strong> -- most DP problems fall into a handful of patterns.</p>
+
+  <h2>How to Identify a DP Problem</h2>
+
+  <div class="tip">
+    <strong>Two signals that suggest DP:</strong><br>
+    1. <strong>Optimal substructure:</strong> The optimal solution can be built from optimal solutions of subproblems.<br>
+    2. <strong>Overlapping subproblems:</strong> The same subproblems are solved multiple times in a recursive approach.
+  </div>
+
+  <table>
+    <tr><th>DP Pattern</th><th>Example Problems</th></tr>
+    <tr><td>Fibonacci / Linear DP</td><td>Climbing Stairs, House Robber, Decode Ways</td></tr>
+    <tr><td>0/1 Knapsack</td><td>Subset Sum, Partition Equal Subset Sum, Target Sum</td></tr>
+    <tr><td>Unbounded Knapsack</td><td>Coin Change, Rod Cutting, Word Break</td></tr>
+    <tr><td>Longest Common Subsequence (LCS)</td><td>LCS, Edit Distance, Shortest Common Supersequence</td></tr>
+    <tr><td>Palindrome DP</td><td>Longest Palindromic Substring, Palindrome Partitioning</td></tr>
+  </table>
+
+  <h2>Pattern 1: Fibonacci / Linear DP</h2>
+  <p>Each state depends on a fixed number of previous states.</p>
+
+  <h3>Problem: Climbing Stairs</h3>
+  <p>You can climb 1 or 2 steps at a time. How many distinct ways to reach the top of n stairs?</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function climbStairs(n) {
+    if (n <= 2) return n;
+
+    let prev2 = 1; // ways to reach step i-2
+    let prev1 = 2; // ways to reach step i-1
+
+    for (let i = 3; i <= n; i++) {
+        const current = prev1 + prev2;
+        prev2 = prev1;
+        prev1 = current;
+    }
+
+    return prev1;
+}
+
+// Example
+console.log(climbStairs(5));  // 8
+console.log(climbStairs(10)); // 89
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def climb_stairs(n: int) -> int:
+    if n <= 2:
+        return n
+
+    prev2, prev1 = 1, 2
+
+    for _ in range(3, n + 1):
+        prev2, prev1 = prev1, prev1 + prev2
+
+    return prev1
+
+# Example
+print(climb_stairs(5))   # 8
+print(climb_stairs(10))  # 89
+  </pre>
+
+  <h3>Problem: House Robber</h3>
+  <p>Rob houses along a street. You cannot rob two adjacent houses. Maximize the total amount.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function rob(nums) {
+    if (nums.length === 0) return 0;
+    if (nums.length === 1) return nums[0];
+
+    let prev2 = 0; // max money if we stop 2 houses back
+    let prev1 = 0; // max money if we stop 1 house back
+
+    for (const num of nums) {
+        const current = Math.max(prev1, prev2 + num);
+        prev2 = prev1;
+        prev1 = current;
+    }
+
+    return prev1;
+}
+
+// Example
+console.log(rob([1,2,3,1]));   // 4 (rob house 1 and 3)
+console.log(rob([2,7,9,3,1])); // 12 (rob house 1, 3, 5)
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def rob(nums: list[int]) -> int:
+    prev2, prev1 = 0, 0
+
+    for num in nums:
+        prev2, prev1 = prev1, max(prev1, prev2 + num)
+
+    return prev1
+
+# Example
+print(rob([1,2,3,1]))    # 4
+print(rob([2,7,9,3,1]))  # 12
+  </pre>
+
+  <div class="example"><strong>Recurrence:</strong> <code>dp[i] = max(dp[i-1], dp[i-2] + nums[i])</code>. At each house, either skip it (take dp[i-1]) or rob it (take dp[i-2] + nums[i]). Since we only need the last two values, we optimize space to O(1).</div>
+
+  <h2>Pattern 2: 0/1 Knapsack</h2>
+  <p>Each item can be used at most once. Decide for each item: include it or exclude it.</p>
+
+  <h3>Problem: Partition Equal Subset Sum</h3>
+  <p>Given a non-empty array of positive integers, determine if it can be partitioned into two subsets with equal sum.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function canPartition(nums) {
+    const total = nums.reduce((a, b) => a + b, 0);
+    if (total % 2 !== 0) return false;
+
+    const target = total / 2;
+    const dp = new Array(target + 1).fill(false);
+    dp[0] = true;
+
+    for (const num of nums) {
+        // Traverse right to left to avoid using same item twice
+        for (let j = target; j >= num; j--) {
+            dp[j] = dp[j] || dp[j - num];
+        }
+    }
+
+    return dp[target];
+}
+
+// Example
+console.log(canPartition([1, 5, 11, 5])); // true (1+5+5=11)
+console.log(canPartition([1, 2, 3, 5]));  // false
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def can_partition(nums: list[int]) -> bool:
+    total = sum(nums)
+    if total % 2 != 0:
+        return False
+
+    target = total // 2
+    dp = [False] * (target + 1)
+    dp[0] = True
+
+    for num in nums:
+        for j in range(target, num - 1, -1):
+            dp[j] = dp[j] or dp[j - num]
+
+    return dp[target]
+
+# Example
+print(can_partition([1, 5, 11, 5]))  # True
+print(can_partition([1, 2, 3, 5]))   # False
+  </pre>
+
+  <div class="warning"><strong>Critical Detail:</strong> In 0/1 knapsack, iterate the capacity from right to left (high to low) to prevent using the same item twice. In unbounded knapsack, iterate left to right.</div>
+
+  <h3>Problem: Target Sum</h3>
+  <p>Assign + or - to each number to reach a target sum. Count the number of ways.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function findTargetSumWays(nums, target) {
+    const total = nums.reduce((a, b) => a + b, 0);
+
+    // We need: P - N = target, P + N = total
+    // So P = (target + total) / 2
+    if ((target + total) % 2 !== 0 || Math.abs(target) > total) return 0;
+
+    const subsetSum = (target + total) / 2;
+    const dp = new Array(subsetSum + 1).fill(0);
+    dp[0] = 1;
+
+    for (const num of nums) {
+        for (let j = subsetSum; j >= num; j--) {
+            dp[j] += dp[j - num];
+        }
+    }
+
+    return dp[subsetSum];
+}
+
+// Example
+console.log(findTargetSumWays([1,1,1,1,1], 3)); // 5
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def find_target_sum_ways(nums: list[int], target: int) -> int:
+    total = sum(nums)
+    if (target + total) % 2 != 0 or abs(target) > total:
+        return 0
+
+    subset_sum = (target + total) // 2
+    dp = [0] * (subset_sum + 1)
+    dp[0] = 1
+
+    for num in nums:
+        for j in range(subset_sum, num - 1, -1):
+            dp[j] += dp[j - num]
+
+    return dp[subset_sum]
+
+# Example
+print(find_target_sum_ways([1,1,1,1,1], 3))  # 5
+  </pre>
+
+  <h2>Pattern 3: Unbounded Knapsack</h2>
+  <p>Each item can be used unlimited times.</p>
+
+  <h3>Problem: Coin Change</h3>
+  <p>Given coin denominations and a target amount, find the fewest coins needed.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function coinChange(coins, amount) {
+    const dp = new Array(amount + 1).fill(Infinity);
+    dp[0] = 0;
+
+    for (const coin of coins) {
+        // Left to right: allows reusing the same coin
+        for (let j = coin; j <= amount; j++) {
+            dp[j] = Math.min(dp[j], dp[j - coin] + 1);
+        }
+    }
+
+    return dp[amount] === Infinity ? -1 : dp[amount];
+}
+
+// Example
+console.log(coinChange([1, 5, 10, 25], 36)); // 3 (25+10+1)
+console.log(coinChange([2], 3));               // -1
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def coin_change(coins: list[int], amount: int) -> int:
+    dp = [float('inf')] * (amount + 1)
+    dp[0] = 0
+
+    for coin in coins:
+        for j in range(coin, amount + 1):
+            dp[j] = min(dp[j], dp[j - coin] + 1)
+
+    return dp[amount] if dp[amount] != float('inf') else -1
+
+# Example
+print(coin_change([1, 5, 10, 25], 36))  # 3
+print(coin_change([2], 3))               # -1
+  </pre>
+
+  <h3>Problem: Word Break</h3>
+  <p>Given a string and a dictionary, determine if the string can be segmented into space-separated dictionary words.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function wordBreak(s, wordDict) {
+    const wordSet = new Set(wordDict);
+    const dp = new Array(s.length + 1).fill(false);
+    dp[0] = true; // empty string
+
+    for (let i = 1; i <= s.length; i++) {
+        for (let j = 0; j < i; j++) {
+            if (dp[j] && wordSet.has(s.substring(j, i))) {
+                dp[i] = true;
+                break;
+            }
+        }
+    }
+
+    return dp[s.length];
+}
+
+// Example
+console.log(wordBreak("leetcode", ["leet", "code"]));      // true
+console.log(wordBreak("applepenapple", ["apple", "pen"])); // true
+console.log(wordBreak("catsandog", ["cats","dog","sand","and","cat"])); // false
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def word_break(s: str, word_dict: list[str]) -> bool:
+    word_set = set(word_dict)
+    dp = [False] * (len(s) + 1)
+    dp[0] = True
+
+    for i in range(1, len(s) + 1):
+        for j in range(i):
+            if dp[j] and s[j:i] in word_set:
+                dp[i] = True
+                break
+
+    return dp[len(s)]
+
+# Example
+print(word_break("leetcode", ["leet", "code"]))       # True
+print(word_break("applepenapple", ["apple", "pen"]))  # True
+  </pre>
+
+  <h2>Pattern 4: Longest Common Subsequence (LCS)</h2>
+  <p>Compare two sequences. The classic 2D DP pattern.</p>
+
+  <h3>Problem: Longest Common Subsequence</h3>
+
+  <h4>JavaScript</h4>
+  <pre>
+function longestCommonSubsequence(text1, text2) {
+    const m = text1.length;
+    const n = text2.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+
+    for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+            if (text1[i - 1] === text2[j - 1]) {
+                dp[i][j] = dp[i - 1][j - 1] + 1;
+            } else {
+                dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+            }
+        }
+    }
+
+    return dp[m][n];
+}
+
+// Example
+console.log(longestCommonSubsequence("abcde", "ace"));    // 3 ("ace")
+console.log(longestCommonSubsequence("abc", "def"));      // 0
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def longest_common_subsequence(text1: str, text2: str) -> int:
+    m, n = len(text1), len(text2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if text1[i - 1] == text2[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+
+    return dp[m][n]
+
+# Example
+print(longest_common_subsequence("abcde", "ace"))  # 3
+print(longest_common_subsequence("abc", "def"))    # 0
+  </pre>
+
+  <h3>Problem: Edit Distance (Levenshtein Distance)</h3>
+  <p>Find the minimum number of operations (insert, delete, replace) to convert one string to another.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function minDistance(word1, word2) {
+    const m = word1.length;
+    const n = word2.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+
+    // Base cases
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+    for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+            if (word1[i - 1] === word2[j - 1]) {
+                dp[i][j] = dp[i - 1][j - 1]; // no operation needed
+            } else {
+                dp[i][j] = 1 + Math.min(
+                    dp[i - 1][j],     // delete
+                    dp[i][j - 1],     // insert
+                    dp[i - 1][j - 1]  // replace
+                );
+            }
+        }
+    }
+
+    return dp[m][n];
+}
+
+// Example
+console.log(minDistance("horse", "ros"));      // 3
+console.log(minDistance("intention", "execution")); // 5
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def min_distance(word1: str, word2: str) -> int:
+    m, n = len(word1), len(word2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+
+    for i in range(m + 1):
+        dp[i][0] = i
+    for j in range(n + 1):
+        dp[0][j] = j
+
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if word1[i - 1] == word2[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = 1 + min(
+                    dp[i - 1][j],      # delete
+                    dp[i][j - 1],      # insert
+                    dp[i - 1][j - 1]   # replace
+                )
+
+    return dp[m][n]
+
+# Example
+print(min_distance("horse", "ros"))           # 3
+print(min_distance("intention", "execution"))  # 5
+  </pre>
+
+  <h2>Pattern 5: Palindrome DP</h2>
+
+  <h3>Problem: Longest Palindromic Substring</h3>
+
+  <h4>JavaScript</h4>
+  <pre>
+function longestPalindrome(s) {
+    const n = s.length;
+    if (n < 2) return s;
+
+    let start = 0, maxLen = 1;
+
+    // Expand around center approach (O(n^2) time, O(1) space)
+    function expandAroundCenter(left, right) {
+        while (left >= 0 && right < n && s[left] === s[right]) {
+            if (right - left + 1 > maxLen) {
+                start = left;
+                maxLen = right - left + 1;
+            }
+            left--;
+            right++;
+        }
+    }
+
+    for (let i = 0; i < n; i++) {
+        expandAroundCenter(i, i);     // odd-length palindromes
+        expandAroundCenter(i, i + 1); // even-length palindromes
+    }
+
+    return s.substring(start, start + maxLen);
+}
+
+// Example
+console.log(longestPalindrome("babad")); // "bab" or "aba"
+console.log(longestPalindrome("cbbd"));  // "bb"
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def longest_palindrome(s: str) -> str:
+    n = len(s)
+    if n < 2:
+        return s
+
+    start, max_len = 0, 1
+
+    def expand_around_center(left: int, right: int):
+        nonlocal start, max_len
+        while left >= 0 and right < n and s[left] == s[right]:
+            if right - left + 1 > max_len:
+                start = left
+                max_len = right - left + 1
+            left -= 1
+            right += 1
+
+    for i in range(n):
+        expand_around_center(i, i)      # odd-length
+        expand_around_center(i, i + 1)  # even-length
+
+    return s[start:start + max_len]
+
+# Example
+print(longest_palindrome("babad"))  # "bab" or "aba"
+print(longest_palindrome("cbbd"))   # "bb"
+  </pre>
+
+  <h3>Problem: Palindromic Substrings (Count)</h3>
+
+  <h4>JavaScript</h4>
+  <pre>
+function countSubstrings(s) {
+    let count = 0;
+
+    function expandAroundCenter(left, right) {
+        while (left >= 0 && right < s.length && s[left] === s[right]) {
+            count++;
+            left--;
+            right++;
+        }
+    }
+
+    for (let i = 0; i < s.length; i++) {
+        expandAroundCenter(i, i);
+        expandAroundCenter(i, i + 1);
+    }
+
+    return count;
+}
+
+// Example
+console.log(countSubstrings("abc")); // 3 ("a", "b", "c")
+console.log(countSubstrings("aaa")); // 6 ("a","a","a","aa","aa","aaa")
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def count_substrings(s: str) -> int:
+    count = 0
+
+    def expand(left: int, right: int):
+        nonlocal count
+        while left >= 0 and right < len(s) and s[left] == s[right]:
+            count += 1
+            left -= 1
+            right += 1
+
+    for i in range(len(s)):
+        expand(i, i)
+        expand(i, i + 1)
+
+    return count
+
+# Example
+print(count_substrings("abc"))  # 3
+print(count_substrings("aaa"))  # 6
+  </pre>
+
+  <h2>DP Pattern Recognition Guide</h2>
+
+  <div class="tip">
+    <strong>Ask yourself these questions:</strong><br>
+    1. Can I solve this with a decision at each step? (include/exclude, take/skip) -> Knapsack<br>
+    2. Does the answer depend on the previous 1-2 states? -> Fibonacci/Linear DP<br>
+    3. Am I comparing two sequences? -> LCS pattern<br>
+    4. Am I looking for palindromic properties? -> Palindrome DP / expand around center<br>
+    5. Can items be reused? -> Unbounded knapsack (iterate left to right)<br>
+    6. Each item used at most once? -> 0/1 knapsack (iterate right to left)
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What are the two key properties that indicate a problem can be solved with DP?",
+      "options": [
+        "Sorted input and binary search",
+        "Optimal substructure and overlapping subproblems",
+        "Graph structure and cycle detection",
+        "Divide and conquer with merging"
+      ],
+      "answer": 1,
+      "explanation": "DP requires optimal substructure (optimal solution built from optimal sub-solutions) and overlapping subproblems (same subproblems solved repeatedly)."
+    },
+    {
+      "question": "In a 0/1 Knapsack problem, why do we iterate capacity from right to left?",
+      "options": [
+        "For better cache performance",
+        "To prevent using the same item more than once in the same row",
+        "To handle negative values",
+        "It does not matter which direction we iterate"
+      ],
+      "answer": 1,
+      "explanation": "Iterating right to left ensures that when we compute dp[j], the value dp[j - weight] still reflects the previous row (without the current item). Left to right would allow reusing the item."
+    },
+    {
+      "question": "In the Coin Change problem, why do we iterate capacity from left to right?",
+      "options": [
+        "Because coins are sorted",
+        "Because each coin can be used multiple times (unbounded knapsack)",
+        "Because we want the minimum coins",
+        "To avoid integer overflow"
+      ],
+      "answer": 1,
+      "explanation": "Left-to-right iteration allows dp[j - coin] to reflect the current row, which means the same coin can contribute multiple times. This is the unbounded knapsack pattern."
+    },
+    {
+      "question": "What is the recurrence relation for Edit Distance?",
+      "options": [
+        "dp[i][j] = dp[i-1][j-1] + 1",
+        "dp[i][j] = max(dp[i-1][j], dp[i][j-1])",
+        "If chars match: dp[i-1][j-1]; else: 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])",
+        "dp[i][j] = dp[i-1][j] + dp[i][j-1]"
+      ],
+      "answer": 2,
+      "explanation": "When characters match, no operation is needed (dp[i-1][j-1]). Otherwise, take the minimum of delete (dp[i-1][j]), insert (dp[i][j-1]), or replace (dp[i-1][j-1]) plus one."
+    },
+    {
+      "question": "What is the time and space complexity of the expand-around-center approach for Longest Palindromic Substring?",
+      "options": [
+        "O(n^3) time, O(n^2) space",
+        "O(n^2) time, O(n^2) space",
+        "O(n^2) time, O(1) space",
+        "O(n) time, O(n) space"
+      ],
+      "answer": 2,
+      "explanation": "There are O(n) centers and each expansion takes O(n) time, giving O(n^2). No extra space is needed beyond a few variables, giving O(1) space."
+    },
+    {
+      "question": "The House Robber problem follows which DP pattern?",
+      "options": [
+        "0/1 Knapsack",
+        "Fibonacci / Linear DP",
+        "LCS pattern",
+        "Unbounded Knapsack"
+      ],
+      "answer": 1,
+      "explanation": "House Robber has the recurrence dp[i] = max(dp[i-1], dp[i-2] + nums[i]), which depends on the previous two states, making it a Fibonacci/Linear DP pattern."
+    }
+  ]
+  </script>
+</article>

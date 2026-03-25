@@ -1,0 +1,629 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Tree Interview Patterns</h1>
+
+  <p>Tree problems are among the most common in coding interviews. They test recursion, DFS/BFS traversal, and the ability to think about problems in terms of subtrees. Most tree problems follow one of a few patterns.</p>
+
+  <h2>Tree Node Definition</h2>
+
+  <h4>JavaScript</h4>
+  <pre>
+class TreeNode {
+    constructor(val = 0, left = null, right = null) {
+        this.val = val;
+        this.left = left;
+        this.right = right;
+    }
+}
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+  </pre>
+
+  <h2>Pattern 1: DFS - Return a Value Up (Bottom-Up)</h2>
+  <p>Compute something from the leaves up. Each node's answer depends on its children's answers.</p>
+
+  <h3>Problem: Maximum Depth of Binary Tree</h3>
+
+  <h4>JavaScript</h4>
+  <pre>
+function maxDepth(root) {
+    if (!root) return 0;
+    return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
+}
+
+// Example:     3
+//            / \
+//           9   20
+//              / \
+//             15   7
+const root = new TreeNode(3,
+    new TreeNode(9),
+    new TreeNode(20, new TreeNode(15), new TreeNode(7)));
+console.log(maxDepth(root)); // 3
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def max_depth(root: TreeNode) -> int:
+    if not root:
+        return 0
+    return 1 + max(max_depth(root.left), max_depth(root.right))
+  </pre>
+
+  <h3>Problem: Diameter of Binary Tree</h3>
+  <p>The diameter is the longest path between any two nodes (measured in edges).</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function diameterOfBinaryTree(root) {
+    let diameter = 0;
+
+    function height(node) {
+        if (!node) return 0;
+
+        const leftHeight = height(node.left);
+        const rightHeight = height(node.right);
+
+        // Update diameter: longest path through this node
+        diameter = Math.max(diameter, leftHeight + rightHeight);
+
+        return 1 + Math.max(leftHeight, rightHeight);
+    }
+
+    height(root);
+    return diameter;
+}
+
+// Example
+console.log(diameterOfBinaryTree(root)); // 3
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def diameter_of_binary_tree(root: TreeNode) -> int:
+    diameter = 0
+
+    def height(node):
+        nonlocal diameter
+        if not node:
+            return 0
+
+        left_h = height(node.left)
+        right_h = height(node.right)
+
+        diameter = max(diameter, left_h + right_h)
+
+        return 1 + max(left_h, right_h)
+
+    height(root)
+    return diameter
+  </pre>
+
+  <div class="example"><strong>Pattern:</strong> The height function returns a value up to the parent, but also updates a global variable with information that spans both subtrees (like the path through the current node).</div>
+
+  <h3>Problem: Balanced Binary Tree</h3>
+  <p>Check if the depth of the two subtrees of every node never differs by more than 1.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function isBalanced(root) {
+    function checkHeight(node) {
+        if (!node) return 0;
+
+        const leftHeight = checkHeight(node.left);
+        if (leftHeight === -1) return -1; // left subtree unbalanced
+
+        const rightHeight = checkHeight(node.right);
+        if (rightHeight === -1) return -1; // right subtree unbalanced
+
+        if (Math.abs(leftHeight - rightHeight) > 1) return -1; // current node unbalanced
+
+        return 1 + Math.max(leftHeight, rightHeight);
+    }
+
+    return checkHeight(root) !== -1;
+}
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def is_balanced(root: TreeNode) -> bool:
+    def check_height(node):
+        if not node:
+            return 0
+
+        left_h = check_height(node.left)
+        if left_h == -1:
+            return -1
+
+        right_h = check_height(node.right)
+        if right_h == -1:
+            return -1
+
+        if abs(left_h - right_h) > 1:
+            return -1
+
+        return 1 + max(left_h, right_h)
+
+    return check_height(root) != -1
+  </pre>
+
+  <h2>Pattern 2: DFS - Pass a Value Down (Top-Down)</h2>
+  <p>Pass information from the root down to the children, often accumulating along a path.</p>
+
+  <h3>Problem: Path Sum</h3>
+  <p>Check if there is a root-to-leaf path that sums to targetSum.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function hasPathSum(root, targetSum) {
+    if (!root) return false;
+
+    // Leaf node check
+    if (!root.left && !root.right) {
+        return root.val === targetSum;
+    }
+
+    const remaining = targetSum - root.val;
+    return hasPathSum(root.left, remaining) || hasPathSum(root.right, remaining);
+}
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def has_path_sum(root: TreeNode, target_sum: int) -> bool:
+    if not root:
+        return False
+
+    if not root.left and not root.right:
+        return root.val == target_sum
+
+    remaining = target_sum - root.val
+    return has_path_sum(root.left, remaining) or has_path_sum(root.right, remaining)
+  </pre>
+
+  <h3>Problem: Path Sum III (Count All Paths)</h3>
+  <p>Count paths that sum to a target. The path does not need to start at root or end at a leaf, but must go downward.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function pathSum(root, targetSum) {
+    const prefixSums = new Map([[0, 1]]);
+    let count = 0;
+
+    function dfs(node, currentSum) {
+        if (!node) return;
+
+        currentSum += node.val;
+
+        // Check if there is a prefix sum such that
+        // currentSum - prefixSum = targetSum
+        count += prefixSums.get(currentSum - targetSum) || 0;
+
+        prefixSums.set(currentSum, (prefixSums.get(currentSum) || 0) + 1);
+
+        dfs(node.left, currentSum);
+        dfs(node.right, currentSum);
+
+        // Backtrack: remove current sum from prefix map
+        prefixSums.set(currentSum, prefixSums.get(currentSum) - 1);
+    }
+
+    dfs(root, 0);
+    return count;
+}
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+from collections import defaultdict
+
+def path_sum(root: TreeNode, target_sum: int) -> int:
+    prefix_sums = defaultdict(int)
+    prefix_sums[0] = 1
+    count = 0
+
+    def dfs(node, current_sum):
+        nonlocal count
+        if not node:
+            return
+
+        current_sum += node.val
+        count += prefix_sums[current_sum - target_sum]
+
+        prefix_sums[current_sum] += 1
+        dfs(node.left, current_sum)
+        dfs(node.right, current_sum)
+        prefix_sums[current_sum] -= 1  # backtrack
+
+    dfs(root, 0)
+    return count
+  </pre>
+
+  <div class="tip"><strong>Prefix Sum on Trees:</strong> This is the tree version of the subarray sum equals k pattern. Track prefix sums along the path from root to the current node, using a hash map for O(1) lookup.</div>
+
+  <h2>Pattern 3: BFS - Level-Order Patterns</h2>
+
+  <h3>Problem: Binary Tree Zigzag Level Order Traversal</h3>
+
+  <h4>JavaScript</h4>
+  <pre>
+function zigzagLevelOrder(root) {
+    if (!root) return [];
+
+    const result = [];
+    const queue = [root];
+    let leftToRight = true;
+
+    while (queue.length > 0) {
+        const levelSize = queue.length;
+        const currentLevel = [];
+
+        for (let i = 0; i < levelSize; i++) {
+            const node = queue.shift();
+
+            if (leftToRight) {
+                currentLevel.push(node.val);
+            } else {
+                currentLevel.unshift(node.val); // add to front
+            }
+
+            if (node.left) queue.push(node.left);
+            if (node.right) queue.push(node.right);
+        }
+
+        result.push(currentLevel);
+        leftToRight = !leftToRight;
+    }
+
+    return result;
+}
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+from collections import deque
+
+def zigzag_level_order(root: TreeNode) -> list[list[int]]:
+    if not root:
+        return []
+
+    result = []
+    queue = deque([root])
+    left_to_right = True
+
+    while queue:
+        level_size = len(queue)
+        current_level = deque()
+
+        for _ in range(level_size):
+            node = queue.popleft()
+
+            if left_to_right:
+                current_level.append(node.val)
+            else:
+                current_level.appendleft(node.val)
+
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+
+        result.append(list(current_level))
+        left_to_right = not left_to_right
+
+    return result
+  </pre>
+
+  <h3>Problem: Binary Tree Right Side View</h3>
+  <p>Return the values visible when looking at the tree from the right side (last node at each level).</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function rightSideView(root) {
+    if (!root) return [];
+
+    const result = [];
+    const queue = [root];
+
+    while (queue.length > 0) {
+        const levelSize = queue.length;
+
+        for (let i = 0; i < levelSize; i++) {
+            const node = queue.shift();
+
+            // Last node in this level is visible from the right
+            if (i === levelSize - 1) {
+                result.push(node.val);
+            }
+
+            if (node.left) queue.push(node.left);
+            if (node.right) queue.push(node.right);
+        }
+    }
+
+    return result;
+}
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+from collections import deque
+
+def right_side_view(root: TreeNode) -> list[int]:
+    if not root:
+        return []
+
+    result = []
+    queue = deque([root])
+
+    while queue:
+        level_size = len(queue)
+
+        for i in range(level_size):
+            node = queue.popleft()
+
+            if i == level_size - 1:
+                result.append(node.val)
+
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+
+    return result
+  </pre>
+
+  <h2>Pattern 4: BST-Specific Patterns</h2>
+
+  <h3>Problem: Validate Binary Search Tree</h3>
+
+  <h4>JavaScript</h4>
+  <pre>
+function isValidBST(root) {
+    function validate(node, min, max) {
+        if (!node) return true;
+
+        if (node.val <= min || node.val >= max) {
+            return false;
+        }
+
+        return validate(node.left, min, node.val) &&
+               validate(node.right, node.val, max);
+    }
+
+    return validate(root, -Infinity, Infinity);
+}
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def is_valid_bst(root: TreeNode) -> bool:
+    def validate(node, min_val, max_val):
+        if not node:
+            return True
+
+        if node.val <= min_val or node.val >= max_val:
+            return False
+
+        return (validate(node.left, min_val, node.val) and
+                validate(node.right, node.val, max_val))
+
+    return validate(root, float('-inf'), float('inf'))
+  </pre>
+
+  <div class="warning"><strong>Common Mistake:</strong> Only checking that <code>left.val &lt; node.val &lt; right.val</code> is insufficient. You must ensure ALL nodes in the left subtree are less than the current node, which requires passing min/max bounds down.</div>
+
+  <h3>Problem: Kth Smallest Element in a BST</h3>
+  <p>Use in-order traversal (visits BST nodes in sorted order).</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function kthSmallest(root, k) {
+    let count = 0;
+    let result = null;
+
+    function inorder(node) {
+        if (!node || result !== null) return;
+
+        inorder(node.left);
+
+        count++;
+        if (count === k) {
+            result = node.val;
+            return;
+        }
+
+        inorder(node.right);
+    }
+
+    inorder(root);
+    return result;
+}
+
+// Iterative version (preferred in interviews for early termination)
+function kthSmallestIterative(root, k) {
+    const stack = [];
+    let current = root;
+
+    while (current || stack.length > 0) {
+        while (current) {
+            stack.push(current);
+            current = current.left;
+        }
+
+        current = stack.pop();
+        k--;
+        if (k === 0) return current.val;
+        current = current.right;
+    }
+
+    return -1;
+}
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def kth_smallest(root: TreeNode, k: int) -> int:
+    stack = []
+    current = root
+
+    while current or stack:
+        while current:
+            stack.append(current)
+            current = current.left
+
+        current = stack.pop()
+        k -= 1
+        if k == 0:
+            return current.val
+        current = current.right
+
+    return -1
+  </pre>
+
+  <h3>Problem: Lowest Common Ancestor of a BST</h3>
+
+  <h4>JavaScript</h4>
+  <pre>
+function lowestCommonAncestor(root, p, q) {
+    let current = root;
+
+    while (current) {
+        if (p.val < current.val && q.val < current.val) {
+            current = current.left;
+        } else if (p.val > current.val && q.val > current.val) {
+            current = current.right;
+        } else {
+            return current; // split point = LCA
+        }
+    }
+
+    return null;
+}
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def lowest_common_ancestor(root: TreeNode, p: TreeNode, q: TreeNode) -> TreeNode:
+    current = root
+
+    while current:
+        if p.val < current.val and q.val < current.val:
+            current = current.left
+        elif p.val > current.val and q.val > current.val:
+            current = current.right
+        else:
+            return current
+
+    return None
+  </pre>
+
+  <div class="tip"><strong>BST LCA vs General LCA:</strong> For a BST, we can use the BST property (O(h) time, O(1) space). For a general binary tree, we need to search both subtrees recursively (O(n) time).</div>
+
+  <h2>Complexity Summary</h2>
+
+  <table>
+    <tr><th>Problem</th><th>Time</th><th>Space</th></tr>
+    <tr><td>Max Depth</td><td>O(n)</td><td>O(h)</td></tr>
+    <tr><td>Diameter</td><td>O(n)</td><td>O(h)</td></tr>
+    <tr><td>Balanced Check</td><td>O(n)</td><td>O(h)</td></tr>
+    <tr><td>Path Sum III</td><td>O(n)</td><td>O(h)</td></tr>
+    <tr><td>Zigzag Level Order</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Validate BST</td><td>O(n)</td><td>O(h)</td></tr>
+    <tr><td>Kth Smallest</td><td>O(h + k)</td><td>O(h)</td></tr>
+    <tr><td>BST LCA</td><td>O(h)</td><td>O(1)</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What is the key difference between top-down and bottom-up DFS on trees?",
+      "options": [
+        "Top-down uses BFS, bottom-up uses DFS",
+        "Top-down passes values from parent to children; bottom-up returns values from children to parent",
+        "Top-down is faster than bottom-up",
+        "They always give the same result"
+      ],
+      "answer": 1,
+      "explanation": "Top-down passes information (like remaining sum or bounds) from parent to children. Bottom-up computes values at the leaves and combines them as you return up the tree."
+    },
+    {
+      "question": "In the Diameter of Binary Tree problem, why do we use a global variable alongside the recursive height function?",
+      "options": [
+        "Because recursion cannot return values",
+        "Because the diameter path may pass through a node but the height function only returns one branch",
+        "To improve performance",
+        "To handle null nodes"
+      ],
+      "answer": 1,
+      "explanation": "The height function returns the longest single branch, but the diameter at a node is leftHeight + rightHeight (spanning both branches). We need a separate variable to track this two-branch value."
+    },
+    {
+      "question": "Why does in-order traversal of a BST visit nodes in sorted order?",
+      "options": [
+        "Because BSTs are always balanced",
+        "Because left < root < right at every node, and in-order visits left, then root, then right",
+        "Because in-order traversal sorts the nodes",
+        "It only works for balanced BSTs"
+      ],
+      "answer": 1,
+      "explanation": "The BST property ensures all left subtree values < root < all right subtree values. In-order traversal (left, root, right) naturally visits values in ascending order."
+    },
+    {
+      "question": "When validating a BST, why is it wrong to only check node.left.val < node.val < node.right.val?",
+      "options": [
+        "It is actually correct",
+        "Because a node in the left subtree could be greater than an ancestor, violating the BST property globally",
+        "Because BSTs allow equal values",
+        "Because it does not handle null nodes"
+      ],
+      "answer": 1,
+      "explanation": "A local check only validates immediate children. A node deep in the left subtree could violate an upper bound set by an ancestor. You must pass min/max bounds to ensure global correctness."
+    },
+    {
+      "question": "What traversal pattern does the Right Side View problem use?",
+      "options": [
+        "DFS pre-order",
+        "DFS post-order",
+        "BFS level-order, taking the last node of each level",
+        "In-order traversal"
+      ],
+      "answer": 2,
+      "explanation": "BFS processes nodes level by level. The last node processed at each level is the one visible from the right side."
+    },
+    {
+      "question": "In Path Sum III, why do we backtrack the prefix sum after processing both children?",
+      "options": [
+        "To save memory",
+        "To prevent prefix sums from one path affecting calculations in a different branch",
+        "Because the algorithm requires it for correctness",
+        "Both B and C"
+      ],
+      "answer": 3,
+      "explanation": "Both B and C are correct. The prefix sum map tracks the current root-to-node path. When we finish a node's subtrees and return, that node is no longer on the path, so its contribution must be removed to avoid affecting other branches."
+    }
+  ]
+  </script>
+</article>

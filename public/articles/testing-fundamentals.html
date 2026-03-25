@@ -1,0 +1,585 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Software Testing Fundamentals</h1>
+  <p>Testing is a critical skill for any software engineer. Interviewers assess not just your ability to write code, but your ability to write <strong>testable, reliable</strong> code. This guide covers testing types, methodologies, and practical techniques with real code examples.</p>
+
+  <h2>1. The Test Pyramid</h2>
+  <pre>
+         /\
+        /  \       E2E / UI Tests
+       / E2E\      - Slow, expensive, brittle
+      /------\     - Test full user workflows
+     /        \    - Few in number (10-20)
+    /Integration\
+   /   Tests     \ Integration Tests
+  /--------------\ - Medium speed
+ /                \- Test component interactions
+/   Unit Tests     \- Moderate number (100s)
+/------------------\
+                    Unit Tests
+                    - Fast, cheap, reliable
+                    - Test individual functions/classes
+                    - Many in number (1000s)
+  </pre>
+
+  <div class="tip">
+    <strong>Key Principle:</strong> The pyramid shape indicates the ideal distribution of tests. Most of your tests should be unit tests (fast, focused). Fewer integration tests (slower, test interactions). Even fewer E2E tests (slowest, most fragile). This gives the best balance of coverage, speed, and maintainability.
+  </div>
+
+  <h2>2. Unit Testing</h2>
+  <p>Unit tests verify individual functions or methods in isolation. They should be fast, deterministic, and independent of external systems.</p>
+
+  <h3>JavaScript Example (Jest)</h3>
+  <pre>
+// calculator.js
+function add(a, b) {
+  if (typeof a !== 'number' || typeof b !== 'number') {
+    throw new TypeError('Arguments must be numbers');
+  }
+  return a + b;
+}
+
+function divide(a, b) {
+  if (b === 0) throw new Error('Division by zero');
+  return a / b;
+}
+
+module.exports = { add, divide };
+
+// calculator.test.js
+const { add, divide } = require('./calculator');
+
+describe('add', () => {
+  test('adds two positive numbers', () => {
+    expect(add(2, 3)).toBe(5);
+  });
+
+  test('adds negative numbers', () => {
+    expect(add(-1, -2)).toBe(-3);
+  });
+
+  test('adds zero', () => {
+    expect(add(5, 0)).toBe(5);
+  });
+
+  test('handles floating point', () => {
+    expect(add(0.1, 0.2)).toBeCloseTo(0.3);
+  });
+
+  test('throws on non-number input', () => {
+    expect(() => add('a', 1)).toThrow(TypeError);
+    expect(() => add(1, null)).toThrow(TypeError);
+  });
+});
+
+describe('divide', () => {
+  test('divides two numbers', () => {
+    expect(divide(10, 2)).toBe(5);
+  });
+
+  test('throws on division by zero', () => {
+    expect(() => divide(10, 0)).toThrow('Division by zero');
+  });
+});
+  </pre>
+
+  <h3>Python Example (pytest)</h3>
+  <pre>
+# user_service.py
+class UserService:
+    def __init__(self, user_repository):
+        self.repo = user_repository
+
+    def get_user_display_name(self, user_id):
+        user = self.repo.find_by_id(user_id)
+        if user is None:
+            raise ValueError(f"User {user_id} not found")
+
+        if user.nickname:
+            return user.nickname
+        return f"{user.first_name} {user.last_name}"
+
+    def is_eligible_for_discount(self, user_id):
+        user = self.repo.find_by_id(user_id)
+        if user is None:
+            return False
+        return user.account_age_days >= 365 and user.total_orders >= 10
+
+# test_user_service.py
+import pytest
+from unittest.mock import Mock, MagicMock
+from user_service import UserService
+
+@pytest.fixture
+def mock_repo():
+    return Mock()
+
+@pytest.fixture
+def service(mock_repo):
+    return UserService(mock_repo)
+
+class TestGetUserDisplayName:
+    def test_returns_nickname_when_present(self, service, mock_repo):
+        mock_repo.find_by_id.return_value = Mock(
+            nickname="JD", first_name="John", last_name="Doe"
+        )
+        assert service.get_user_display_name(1) == "JD"
+
+    def test_returns_full_name_when_no_nickname(self, service, mock_repo):
+        mock_repo.find_by_id.return_value = Mock(
+            nickname=None, first_name="Jane", last_name="Smith"
+        )
+        assert service.get_user_display_name(1) == "Jane Smith"
+
+    def test_raises_when_user_not_found(self, service, mock_repo):
+        mock_repo.find_by_id.return_value = None
+        with pytest.raises(ValueError, match="User 42 not found"):
+            service.get_user_display_name(42)
+
+class TestIsEligibleForDiscount:
+    def test_eligible_user(self, service, mock_repo):
+        mock_repo.find_by_id.return_value = Mock(
+            account_age_days=400, total_orders=15
+        )
+        assert service.is_eligible_for_discount(1) is True
+
+    def test_not_eligible_too_new(self, service, mock_repo):
+        mock_repo.find_by_id.return_value = Mock(
+            account_age_days=100, total_orders=15
+        )
+        assert service.is_eligible_for_discount(1) is False
+
+    def test_not_eligible_too_few_orders(self, service, mock_repo):
+        mock_repo.find_by_id.return_value = Mock(
+            account_age_days=400, total_orders=5
+        )
+        assert service.is_eligible_for_discount(1) is False
+
+    def test_not_found_returns_false(self, service, mock_repo):
+        mock_repo.find_by_id.return_value = None
+        assert service.is_eligible_for_discount(99) is False
+  </pre>
+
+  <h2>3. Integration Testing</h2>
+  <p>Integration tests verify that multiple components work together correctly. They test interactions between modules, services, databases, or APIs.</p>
+
+  <h3>API Integration Test Example (JavaScript)</h3>
+  <pre>
+// Integration test with supertest
+const request = require('supertest');
+const app = require('../app');
+const db = require('../db');
+
+beforeAll(async () => {
+  await db.connect();
+  await db.migrate();
+});
+
+afterAll(async () => {
+  await db.disconnect();
+});
+
+beforeEach(async () => {
+  await db.clearAllTables();
+});
+
+describe('POST /api/users', () => {
+  test('creates a user and returns 201', async () => {
+    const response = await request(app)
+      .post('/api/users')
+      .send({ name: 'Alice', email: 'alice@example.com' })
+      .expect(201);
+
+    expect(response.body).toMatchObject({
+      id: expect.any(Number),
+      name: 'Alice',
+      email: 'alice@example.com',
+    });
+
+    // Verify it was actually persisted
+    const getResponse = await request(app)
+      .get(`/api/users/${response.body.id}`)
+      .expect(200);
+
+    expect(getResponse.body.name).toBe('Alice');
+  });
+
+  test('returns 400 for invalid email', async () => {
+    const response = await request(app)
+      .post('/api/users')
+      .send({ name: 'Bob', email: 'not-an-email' })
+      .expect(400);
+
+    expect(response.body.error).toContain('email');
+  });
+
+  test('returns 409 for duplicate email', async () => {
+    await request(app)
+      .post('/api/users')
+      .send({ name: 'Alice', email: 'alice@example.com' });
+
+    await request(app)
+      .post('/api/users')
+      .send({ name: 'Alice2', email: 'alice@example.com' })
+      .expect(409);
+  });
+});
+  </pre>
+
+  <h2>4. End-to-End (E2E) Testing</h2>
+  <p>E2E tests simulate real user interactions through the full application stack.</p>
+
+  <h3>Playwright Example</h3>
+  <pre>
+// login.spec.ts
+import { test, expect } from '@playwright/test';
+
+test.describe('Login Flow', () => {
+  test('successful login redirects to dashboard', async ({ page }) => {
+    await page.goto('/login');
+
+    await page.fill('[data-testid="email-input"]', 'user@example.com');
+    await page.fill('[data-testid="password-input"]', 'securePassword123');
+    await page.click('[data-testid="login-button"]');
+
+    // Wait for navigation
+    await expect(page).toHaveURL('/dashboard');
+    await expect(page.locator('[data-testid="welcome-message"]'))
+      .toContainText('Welcome back');
+  });
+
+  test('invalid credentials show error message', async ({ page }) => {
+    await page.goto('/login');
+
+    await page.fill('[data-testid="email-input"]', 'user@example.com');
+    await page.fill('[data-testid="password-input"]', 'wrongPassword');
+    await page.click('[data-testid="login-button"]');
+
+    await expect(page.locator('[data-testid="error-message"]'))
+      .toBeVisible();
+    await expect(page.locator('[data-testid="error-message"]'))
+      .toContainText('Invalid credentials');
+    await expect(page).toHaveURL('/login'); // Should stay on login page
+  });
+});
+  </pre>
+
+  <h2>5. Mocking, Stubbing &amp; Spying</h2>
+  <table>
+    <tr><th>Technique</th><th>Purpose</th><th>Example</th></tr>
+    <tr><td><strong>Mock</strong></td><td>Replace a dependency entirely with a controlled fake. Can verify it was called correctly.</td><td>Mock a database module to return predefined data without hitting a real DB.</td></tr>
+    <tr><td><strong>Stub</strong></td><td>Replace a specific method with a canned response. Focus on controlling output.</td><td>Stub <code>Date.now()</code> to always return a fixed timestamp.</td></tr>
+    <tr><td><strong>Spy</strong></td><td>Wrap a real function to observe calls without changing behavior.</td><td>Spy on <code>console.log</code> to verify it was called with expected arguments.</td></tr>
+  </table>
+
+  <pre>
+// Mocking in JavaScript (Jest)
+// Mock an external API module
+jest.mock('./api');
+const api = require('./api');
+
+test('fetches and processes user data', async () => {
+  // Stub the return value
+  api.fetchUser.mockResolvedValue({ id: 1, name: 'Alice', role: 'admin' });
+
+  const result = await processUser(1);
+
+  // Verify the mock was called correctly
+  expect(api.fetchUser).toHaveBeenCalledWith(1);
+  expect(api.fetchUser).toHaveBeenCalledTimes(1);
+  expect(result.isAdmin).toBe(true);
+});
+
+// Spy example
+test('logs warning for deprecated method', () => {
+  const spy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+  callDeprecatedMethod();
+
+  expect(spy).toHaveBeenCalledWith(expect.stringContaining('deprecated'));
+  spy.mockRestore(); // Restore original behavior
+});
+  </pre>
+
+  <h2>6. TDD vs BDD</h2>
+
+  <h3>Test-Driven Development (TDD)</h3>
+  <pre>
+  The TDD Cycle (Red-Green-Refactor):
+
+  1. RED:    Write a failing test for the next piece of functionality
+  2. GREEN:  Write the minimum code to make the test pass
+  3. REFACTOR: Clean up the code while keeping tests green
+
+  Repeat for each small increment of functionality.
+  </pre>
+
+  <h3>TDD Example</h3>
+  <pre>
+// Step 1 (RED): Write failing test
+test('FizzBuzz returns "Fizz" for multiples of 3', () => {
+  expect(fizzBuzz(3)).toBe('Fizz');
+  expect(fizzBuzz(9)).toBe('Fizz');
+});
+
+// Step 2 (GREEN): Write minimum code
+function fizzBuzz(n) {
+  if (n % 3 === 0) return 'Fizz';
+  return String(n);
+}
+
+// Step 3: Add more tests, refactor
+test('returns "Buzz" for multiples of 5', () => {
+  expect(fizzBuzz(5)).toBe('Buzz');
+  expect(fizzBuzz(10)).toBe('Buzz');
+});
+
+test('returns "FizzBuzz" for multiples of 15', () => {
+  expect(fizzBuzz(15)).toBe('FizzBuzz');
+});
+
+// Final implementation after TDD cycles:
+function fizzBuzz(n) {
+  if (n % 15 === 0) return 'FizzBuzz';
+  if (n % 3 === 0) return 'Fizz';
+  if (n % 5 === 0) return 'Buzz';
+  return String(n);
+}
+  </pre>
+
+  <h3>Behavior-Driven Development (BDD)</h3>
+  <p>BDD extends TDD with natural language descriptions using Given/When/Then format:</p>
+  <pre>
+// Using Cucumber / Gherkin syntax
+Feature: User Login
+
+  Scenario: Successful login with valid credentials
+    Given the user is on the login page
+    And the user has a valid account with email "alice@test.com"
+    When the user enters email "alice@test.com" and password "password123"
+    And the user clicks the login button
+    Then the user should be redirected to the dashboard
+    And the user should see a welcome message
+
+  Scenario: Failed login with wrong password
+    Given the user is on the login page
+    When the user enters email "alice@test.com" and password "wrong"
+    And the user clicks the login button
+    Then the user should see an error message "Invalid credentials"
+    And the user should remain on the login page
+  </pre>
+
+  <table>
+    <tr><th>Aspect</th><th>TDD</th><th>BDD</th></tr>
+    <tr><td>Focus</td><td>Implementation correctness</td><td>System behavior from user perspective</td></tr>
+    <tr><td>Language</td><td>Technical (code)</td><td>Natural language (Given/When/Then)</td></tr>
+    <tr><td>Audience</td><td>Developers</td><td>Developers + non-technical stakeholders</td></tr>
+    <tr><td>Scope</td><td>Unit/function level</td><td>Feature/scenario level</td></tr>
+    <tr><td>Tools</td><td>Jest, pytest, JUnit</td><td>Cucumber, Behave, SpecFlow</td></tr>
+  </table>
+
+  <h2>7. Test Coverage</h2>
+  <p>Test coverage measures what percentage of your code is executed by tests.</p>
+
+  <h3>Coverage Types</h3>
+  <table>
+    <tr><th>Type</th><th>What It Measures</th><th>Example</th></tr>
+    <tr><td><strong>Line Coverage</strong></td><td>% of lines executed</td><td>80 of 100 lines executed = 80%</td></tr>
+    <tr><td><strong>Branch Coverage</strong></td><td>% of conditional branches taken</td><td>Both if and else paths tested</td></tr>
+    <tr><td><strong>Function Coverage</strong></td><td>% of functions called</td><td>18 of 20 functions called = 90%</td></tr>
+    <tr><td><strong>Statement Coverage</strong></td><td>% of statements executed</td><td>Similar to line but counts multi-statement lines</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Coverage Pitfalls:</strong>
+    <ul>
+      <li>100% coverage does NOT mean your code is bug-free. Tests might execute code without properly asserting behavior.</li>
+      <li>Chasing coverage numbers can lead to low-value tests that test implementation details rather than behavior.</li>
+      <li>A reasonable target is 70-80% for most projects. Critical paths (payment, authentication) should be close to 100%.</li>
+      <li>Branch coverage is more meaningful than line coverage.</li>
+    </ul>
+  </div>
+
+  <h2>8. Property-Based Testing</h2>
+  <p>Instead of specific examples, property-based testing generates random inputs to verify that properties (invariants) always hold.</p>
+
+  <pre>
+# Python example with Hypothesis
+from hypothesis import given, strategies as st
+from my_module import sort_list, encode, decode
+
+# Property: output is always sorted
+@given(st.lists(st.integers()))
+def test_sort_produces_sorted_output(xs):
+    result = sort_list(xs)
+    assert all(result[i] &lt;= result[i+1] for i in range(len(result)-1))
+
+# Property: output has same length as input
+@given(st.lists(st.integers()))
+def test_sort_preserves_length(xs):
+    assert len(sort_list(xs)) == len(xs)
+
+# Property: encoding then decoding returns original
+@given(st.text())
+def test_encode_decode_roundtrip(s):
+    assert decode(encode(s)) == s
+  </pre>
+
+  <div class="tip">
+    <strong>When to use property-based testing:</strong> Serialization/deserialization, sorting, encoding/decoding, mathematical operations, data transformations - anywhere you can define invariants that should always hold regardless of input.
+  </div>
+
+  <h2>9. Load &amp; Stress Testing</h2>
+  <table>
+    <tr><th>Test Type</th><th>Purpose</th><th>Tool</th></tr>
+    <tr><td><strong>Load Testing</strong></td><td>Verify performance under expected load</td><td>k6, JMeter, Locust, Artillery</td></tr>
+    <tr><td><strong>Stress Testing</strong></td><td>Find breaking point by exceeding expected load</td><td>k6, JMeter, Gatling</td></tr>
+    <tr><td><strong>Spike Testing</strong></td><td>Test sudden traffic spikes</td><td>k6, Locust</td></tr>
+    <tr><td><strong>Soak Testing</strong></td><td>Test sustained load over extended period (memory leaks)</td><td>k6, JMeter</td></tr>
+  </table>
+
+  <pre>
+// k6 load test example
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+
+export const options = {
+  stages: [
+    { duration: '2m', target: 100 },  // Ramp up to 100 users
+    { duration: '5m', target: 100 },  // Stay at 100 users
+    { duration: '2m', target: 0 },    // Ramp down
+  ],
+  thresholds: {
+    http_req_duration: ['p(95)&lt;500'],  // 95% of requests under 500ms
+    http_req_failed: ['rate&lt;0.01'],    // Less than 1% failure rate
+  },
+};
+
+export default function () {
+  const res = http.get('https://api.example.com/users');
+  check(res, {
+    'status is 200': (r) => r.status === 200,
+    'response time &lt; 500ms': (r) => r.timings.duration &lt; 500,
+  });
+  sleep(1);
+}
+  </pre>
+
+  <h2>10. Writing Testable Code</h2>
+  <h3>Principles for Testability</h3>
+  <ul>
+    <li><strong>Dependency Injection:</strong> Pass dependencies in rather than creating them internally</li>
+    <li><strong>Single Responsibility:</strong> Functions/classes that do one thing are easier to test</li>
+    <li><strong>Pure Functions:</strong> Same input always produces same output, no side effects</li>
+    <li><strong>Avoid Global State:</strong> Global variables make tests non-deterministic and order-dependent</li>
+    <li><strong>Interface Segregation:</strong> Depend on abstractions, not concrete implementations</li>
+  </ul>
+
+  <pre>
+// HARD TO TEST: Tight coupling, hidden dependencies
+class OrderService {
+  async placeOrder(items) {
+    const db = new DatabaseConnection();           // Hidden dependency
+    const payment = new StripePaymentProcessor();   // Hidden dependency
+    const total = items.reduce((sum, i) => sum + i.price, 0);
+    await payment.charge(total);
+    await db.save({ items, total, date: new Date() }); // Hard to test date
+    return { success: true };
+  }
+}
+
+// EASY TO TEST: Dependency injection, clear interfaces
+class OrderService {
+  constructor(db, paymentProcessor, clock = () => new Date()) {
+    this.db = db;
+    this.payment = paymentProcessor;
+    this.clock = clock;
+  }
+
+  async placeOrder(items) {
+    const total = items.reduce((sum, i) => sum + i.price, 0);
+    await this.payment.charge(total);
+    await this.db.save({ items, total, date: this.clock() });
+    return { success: true };
+  }
+}
+
+// In tests: inject mocks
+const service = new OrderService(mockDb, mockPayment, () => fixedDate);
+  </pre>
+
+  <h2>11. Common Interview Questions</h2>
+
+  <div class="example">
+    <strong>Q: How do you decide what to test?</strong><br>
+    Focus on behavior, not implementation. Test the public API/interface of your modules. Prioritize: critical business logic, edge cases, error handling, and previously buggy areas. Use the test pyramid as a guide: many unit tests, fewer integration tests, minimal E2E tests. For each function, think about: happy path, edge cases (empty input, null, boundaries), error cases, and invariants.
+  </div>
+
+  <div class="example">
+    <strong>Q: What makes a good unit test?</strong><br>
+    Follow the FIRST principles: <strong>F</strong>ast (milliseconds), <strong>I</strong>ndependent (no test depends on another), <strong>R</strong>epeatable (same result every time), <strong>S</strong>elf-validating (pass or fail, no manual checking), <strong>T</strong>imely (written close to the code). Also: test one concept per test, use descriptive names, arrange-act-assert pattern, test behavior not implementation.
+  </div>
+
+  <div class="example">
+    <strong>Q: When would you NOT write tests?</strong><br>
+    Throwaway prototypes, one-time scripts, generated code, trivial getters/setters, and UI layout tests (prefer visual regression testing). However, if code will live in production, it should have tests. The cost of not testing grows exponentially with system complexity and team size.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Software Testing Fundamentals Quiz",
+    "questions": [
+      {
+        "question": "According to the test pyramid, which type of test should you have the MOST of?",
+        "options": ["E2E tests", "Integration tests", "Unit tests", "Manual tests"],
+        "answer": 2,
+        "explanation": "The test pyramid recommends having the most unit tests (fast, cheap, reliable), fewer integration tests, and the fewest E2E tests. This gives the best balance of coverage, speed, and maintenance cost."
+      },
+      {
+        "question": "What is the correct order of the TDD cycle?",
+        "options": ["Green, Red, Refactor", "Red, Green, Refactor", "Refactor, Red, Green", "Red, Refactor, Green"],
+        "answer": 1,
+        "explanation": "TDD follows Red-Green-Refactor: (1) RED - write a failing test, (2) GREEN - write the minimum code to pass, (3) REFACTOR - improve the code while keeping tests green."
+      },
+      {
+        "question": "What is the key difference between a mock and a spy?",
+        "options": ["Mocks are faster than spies", "A mock replaces a dependency entirely; a spy wraps a real function to observe calls", "Spies can only be used in unit tests; mocks in integration tests", "There is no difference"],
+        "answer": 1,
+        "explanation": "A mock replaces a dependency with a controlled fake (you define its behavior). A spy wraps the real implementation, allowing it to execute normally while recording calls, arguments, and return values for verification."
+      },
+      {
+        "question": "Which type of test coverage is generally considered more meaningful?",
+        "options": ["Line coverage", "Branch coverage", "Function coverage", "Statement coverage"],
+        "answer": 1,
+        "explanation": "Branch coverage measures whether all conditional branches (if/else, switch cases) are tested, which is more meaningful than just knowing a line was executed. A line might be executed without testing all possible paths through conditional logic."
+      },
+      {
+        "question": "What does property-based testing verify?",
+        "options": ["Object properties in OOP code", "CSS properties in UI tests", "Invariants that should hold for all possible inputs", "Property files and configuration"],
+        "answer": 2,
+        "explanation": "Property-based testing generates random inputs to verify that certain properties (invariants) always hold, such as 'sorting a list always produces a sorted list' or 'encoding then decoding returns the original input.' It can discover edge cases that example-based tests miss."
+      },
+      {
+        "question": "Which principle makes code easier to test by allowing mock dependencies?",
+        "options": ["Inheritance", "Dependency Injection", "Encapsulation", "Polymorphism"],
+        "answer": 1,
+        "explanation": "Dependency Injection passes dependencies as parameters rather than creating them internally. This allows tests to inject mock/stub implementations, isolating the unit under test from external systems like databases, APIs, or file systems."
+      }
+    ]
+  }
+  </script>
+</article>

@@ -1,0 +1,636 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Low-Level Design: Parking Lot</h1>
+
+  <p>The parking lot design problem is one of the most popular object-oriented design (OOD) interview questions. It tests your ability to identify entities, define relationships, apply OOP principles, and implement a working solution. This guide walks through the complete design process.</p>
+
+  <h2>Step 1: Gather Requirements</h2>
+
+  <h3>Functional Requirements</h3>
+  <ul>
+    <li>The parking lot has multiple floors, each with many parking spots</li>
+    <li>Support multiple vehicle types: motorcycle, car, truck/bus</li>
+    <li>Different spot sizes: small (motorcycle), medium (car), large (truck)</li>
+    <li>A vehicle can only park in a spot that fits its size (or larger)</li>
+    <li>Track which spots are available on each floor</li>
+    <li>Issue a parking ticket on entry; collect payment on exit</li>
+    <li>Support multiple entry and exit points</li>
+    <li>Calculate parking fee based on duration and vehicle type</li>
+  </ul>
+
+  <h3>Non-Functional Requirements</h3>
+  <ul>
+    <li>Thread-safe: multiple vehicles may enter/exit simultaneously</li>
+    <li>Efficient spot lookup: quickly find the nearest available spot</li>
+    <li>Extensible: easy to add new vehicle types or pricing strategies</li>
+  </ul>
+
+  <h2>Step 2: Identify Core Entities</h2>
+
+  <table>
+    <tr><th>Entity</th><th>Responsibility</th></tr>
+    <tr><td><strong>ParkingLot</strong></td><td>Singleton; manages floors, entry/exit</td></tr>
+    <tr><td><strong>ParkingFloor</strong></td><td>Contains spots; tracks availability per floor</td></tr>
+    <tr><td><strong>ParkingSpot</strong></td><td>Individual spot with size and occupancy status</td></tr>
+    <tr><td><strong>Vehicle</strong></td><td>Abstract base; concrete types: Car, Motorcycle, Truck</td></tr>
+    <tr><td><strong>ParkingTicket</strong></td><td>Issued on entry; records vehicle, spot, entry time</td></tr>
+    <tr><td><strong>Payment</strong></td><td>Calculates and processes parking fee</td></tr>
+    <tr><td><strong>EntryPanel / ExitPanel</strong></td><td>Handle vehicle entry and exit workflows</td></tr>
+  </table>
+
+  <h2>Step 3: Class Diagram</h2>
+
+  <div class="mermaid">
+    <pre>
+classDiagram
+    class ParkingLot {
+        -name: String
+        -floors: List~ParkingFloor~
+        -entryPanels: List~EntryPanel~
+        -exitPanels: List~ExitPanel~
+        +getInstance() ParkingLot
+        +addFloor(floor)
+        +findAvailableSpot(vehicleType) ParkingSpot
+        +parkVehicle(vehicle) ParkingTicket
+        +unparkVehicle(ticket) Payment
+    }
+
+    class ParkingFloor {
+        -floorNumber: int
+        -spots: Map~SpotType, List~ParkingSpot~~
+        +getAvailableSpots(spotType) List
+        +parkVehicle(vehicle, spot) bool
+        +freeSpot(spot)
+    }
+
+    class ParkingSpot {
+        -spotId: String
+        -spotType: SpotType
+        -vehicle: Vehicle
+        -isAvailable: bool
+        +park(vehicle) bool
+        +removeVehicle() Vehicle
+    }
+
+    class Vehicle {
+        &lt;&lt;abstract&gt;&gt;
+        -licensePlate: String
+        -vehicleType: VehicleType
+        +getType() VehicleType
+    }
+
+    class Car {
+    }
+    class Motorcycle {
+    }
+    class Truck {
+    }
+
+    class ParkingTicket {
+        -ticketId: String
+        -vehicle: Vehicle
+        -spot: ParkingSpot
+        -entryTime: DateTime
+        -exitTime: DateTime
+        -status: TicketStatus
+    }
+
+    class PaymentProcessor {
+        +calculateFee(ticket) float
+        +processPayment(ticket, method) Payment
+    }
+
+    ParkingLot "1" --> "*" ParkingFloor
+    ParkingFloor "1" --> "*" ParkingSpot
+    ParkingSpot "1" --> "0..1" Vehicle
+    Vehicle &lt;|-- Car
+    Vehicle &lt;|-- Motorcycle
+    Vehicle &lt;|-- Truck
+    ParkingTicket --> Vehicle
+    ParkingTicket --> ParkingSpot
+    </pre>
+  </div>
+
+  <h2>Step 4: Define Enumerations</h2>
+
+  <pre>
+from enum import Enum
+from datetime import datetime
+
+class VehicleType(Enum):
+    MOTORCYCLE = 1
+    CAR = 2
+    TRUCK = 3
+
+class SpotType(Enum):
+    SMALL = 1       # Fits motorcycle
+    MEDIUM = 2      # Fits car
+    LARGE = 3       # Fits truck
+
+class TicketStatus(Enum):
+    ACTIVE = 1
+    PAID = 2
+    LOST = 3
+
+class PaymentMethod(Enum):
+    CASH = 1
+    CREDIT_CARD = 2
+    MOBILE = 3
+
+# Mapping: which vehicle types fit which spot types
+VEHICLE_TO_SPOT = {
+    VehicleType.MOTORCYCLE: [SpotType.SMALL, SpotType.MEDIUM, SpotType.LARGE],
+    VehicleType.CAR: [SpotType.MEDIUM, SpotType.LARGE],
+    VehicleType.TRUCK: [SpotType.LARGE],
+}
+  </pre>
+
+  <h2>Step 5: Implementation (Python)</h2>
+
+  <h3>Vehicle Classes</h3>
+  <pre>
+from abc import ABC
+
+class Vehicle(ABC):
+    def __init__(self, license_plate: str, vehicle_type: VehicleType):
+        self._license_plate = license_plate
+        self._vehicle_type = vehicle_type
+
+    @property
+    def license_plate(self) -> str:
+        return self._license_plate
+
+    @property
+    def vehicle_type(self) -> VehicleType:
+        return self._vehicle_type
+
+    def __str__(self) -> str:
+        return f"{self._vehicle_type.name} [{self._license_plate}]"
+
+class Car(Vehicle):
+    def __init__(self, license_plate: str):
+        super().__init__(license_plate, VehicleType.CAR)
+
+class Motorcycle(Vehicle):
+    def __init__(self, license_plate: str):
+        super().__init__(license_plate, VehicleType.MOTORCYCLE)
+
+class Truck(Vehicle):
+    def __init__(self, license_plate: str):
+        super().__init__(license_plate, VehicleType.TRUCK)
+  </pre>
+
+  <h3>ParkingSpot</h3>
+  <pre>
+import threading
+
+class ParkingSpot:
+    def __init__(self, spot_id: str, spot_type: SpotType, floor_number: int):
+        self._spot_id = spot_id
+        self._spot_type = spot_type
+        self._floor_number = floor_number
+        self._vehicle: Vehicle = None
+        self._lock = threading.Lock()
+
+    @property
+    def spot_id(self) -> str:
+        return self._spot_id
+
+    @property
+    def spot_type(self) -> SpotType:
+        return self._spot_type
+
+    @property
+    def is_available(self) -> bool:
+        return self._vehicle is None
+
+    @property
+    def vehicle(self) -> Vehicle:
+        return self._vehicle
+
+    def park(self, vehicle: Vehicle) -> bool:
+        """Thread-safe parking operation"""
+        with self._lock:
+            if not self.is_available:
+                return False
+            if self._spot_type not in VEHICLE_TO_SPOT.get(vehicle.vehicle_type, []):
+                return False  # Spot too small for this vehicle
+            # Actually, check if spot type is compatible
+            compatible_spots = VEHICLE_TO_SPOT[vehicle.vehicle_type]
+            if self._spot_type not in compatible_spots:
+                return False
+            self._vehicle = vehicle
+            return True
+
+    def remove_vehicle(self) -> Vehicle:
+        with self._lock:
+            vehicle = self._vehicle
+            self._vehicle = None
+            return vehicle
+
+    def __str__(self) -> str:
+        status = "AVAILABLE" if self.is_available else f"OCCUPIED by {self._vehicle}"
+        return f"Spot {self._spot_id} ({self._spot_type.name}): {status}"
+  </pre>
+
+  <h3>ParkingFloor</h3>
+  <pre>
+from typing import List, Dict, Optional
+from collections import defaultdict
+
+class ParkingFloor:
+    def __init__(self, floor_number: int):
+        self._floor_number = floor_number
+        self._spots: Dict[SpotType, List[ParkingSpot]] = defaultdict(list)
+
+    @property
+    def floor_number(self) -> int:
+        return self._floor_number
+
+    def add_spot(self, spot: ParkingSpot) -> None:
+        self._spots[spot.spot_type].append(spot)
+
+    def get_available_spots(self, spot_type: SpotType) -> List[ParkingSpot]:
+        return [s for s in self._spots[spot_type] if s.is_available]
+
+    def find_available_spot(self, vehicle_type: VehicleType) -> Optional[ParkingSpot]:
+        """Find the first available spot that fits the vehicle"""
+        compatible_spot_types = VEHICLE_TO_SPOT[vehicle_type]
+        for spot_type in compatible_spot_types:
+            available = self.get_available_spots(spot_type)
+            if available:
+                return available[0]
+        return None
+
+    def get_availability_summary(self) -> dict:
+        summary = {}
+        for spot_type, spots in self._spots.items():
+            available = sum(1 for s in spots if s.is_available)
+            total = len(spots)
+            summary[spot_type.name] = f"{available}/{total}"
+        return summary
+  </pre>
+
+  <h3>ParkingTicket</h3>
+  <pre>
+import uuid
+
+class ParkingTicket:
+    def __init__(self, vehicle: Vehicle, spot: ParkingSpot):
+        self._ticket_id = str(uuid.uuid4())[:8].upper()
+        self._vehicle = vehicle
+        self._spot = spot
+        self._entry_time = datetime.now()
+        self._exit_time: Optional[datetime] = None
+        self._status = TicketStatus.ACTIVE
+
+    @property
+    def ticket_id(self) -> str:
+        return self._ticket_id
+
+    @property
+    def vehicle(self) -> Vehicle:
+        return self._vehicle
+
+    @property
+    def spot(self) -> ParkingSpot:
+        return self._spot
+
+    @property
+    def entry_time(self) -> datetime:
+        return self._entry_time
+
+    @property
+    def status(self) -> TicketStatus:
+        return self._status
+
+    def close_ticket(self) -> None:
+        self._exit_time = datetime.now()
+        self._status = TicketStatus.PAID
+
+    def get_duration_hours(self) -> float:
+        end = self._exit_time or datetime.now()
+        duration = (end - self._entry_time).total_seconds() / 3600
+        return max(duration, 1.0)  # Minimum 1 hour charge
+
+    def __str__(self) -> str:
+        return (f"Ticket [{self._ticket_id}] | {self._vehicle} | "
+                f"Spot: {self._spot.spot_id} | Status: {self._status.name}")
+  </pre>
+
+  <h3>Payment (Strategy Pattern)</h3>
+  <pre>
+from abc import ABC, abstractmethod
+
+class PricingStrategy(ABC):
+    @abstractmethod
+    def calculate_fee(self, hours: float, vehicle_type: VehicleType) -> float:
+        pass
+
+class HourlyPricing(PricingStrategy):
+    RATES = {
+        VehicleType.MOTORCYCLE: 1.00,
+        VehicleType.CAR: 2.00,
+        VehicleType.TRUCK: 4.00,
+    }
+
+    def calculate_fee(self, hours: float, vehicle_type: VehicleType) -> float:
+        rate = self.RATES.get(vehicle_type, 2.00)
+        return round(rate * hours, 2)
+
+class FlatRatePricing(PricingStrategy):
+    RATES = {
+        VehicleType.MOTORCYCLE: 5.00,
+        VehicleType.CAR: 10.00,
+        VehicleType.TRUCK: 20.00,
+    }
+
+    def calculate_fee(self, hours: float, vehicle_type: VehicleType) -> float:
+        return self.RATES.get(vehicle_type, 10.00)
+
+class PaymentProcessor:
+    def __init__(self, pricing_strategy: PricingStrategy):
+        self._pricing = pricing_strategy
+
+    def calculate_fee(self, ticket: ParkingTicket) -> float:
+        hours = ticket.get_duration_hours()
+        return self._pricing.calculate_fee(hours, ticket.vehicle.vehicle_type)
+
+    def process_payment(self, ticket: ParkingTicket, method: PaymentMethod) -> dict:
+        fee = self.calculate_fee(ticket)
+        ticket.close_ticket()
+        return {
+            "ticket_id": ticket.ticket_id,
+            "vehicle": str(ticket.vehicle),
+            "duration_hours": round(ticket.get_duration_hours(), 2),
+            "fee": fee,
+            "payment_method": method.name,
+            "status": "PAID"
+        }
+  </pre>
+
+  <h3>ParkingLot (Singleton, Facade)</h3>
+  <pre>
+class ParkingLot:
+    """Singleton Parking Lot -- main entry point for all operations"""
+    _instance = None
+    _lock = threading.Lock()
+
+    def __new__(cls, *args, **kwargs):
+        with cls._lock:
+            if cls._instance is None:
+                cls._instance = super().__new__(cls)
+            return cls._instance
+
+    def __init__(self, name: str = "Default Parking Lot"):
+        if hasattr(self, '_initialized'):
+            return
+        self._name = name
+        self._floors: List[ParkingFloor] = []
+        self._active_tickets: Dict[str, ParkingTicket] = {}  # ticket_id -> ticket
+        self._vehicle_ticket_map: Dict[str, str] = {}        # license_plate -> ticket_id
+        self._payment_processor = PaymentProcessor(HourlyPricing())
+        self._lock = threading.Lock()
+        self._initialized = True
+
+    def add_floor(self, floor: ParkingFloor) -> None:
+        self._floors.append(floor)
+
+    def park_vehicle(self, vehicle: Vehicle) -> Optional[ParkingTicket]:
+        """Find a spot and issue a ticket"""
+        with self._lock:
+            if vehicle.license_plate in self._vehicle_ticket_map:
+                print(f"Vehicle {vehicle.license_plate} is already parked!")
+                return None
+
+            # Search floors for available spot
+            for floor in self._floors:
+                spot = floor.find_available_spot(vehicle.vehicle_type)
+                if spot:
+                    if spot.park(vehicle):
+                        ticket = ParkingTicket(vehicle, spot)
+                        self._active_tickets[ticket.ticket_id] = ticket
+                        self._vehicle_ticket_map[vehicle.license_plate] = ticket.ticket_id
+                        print(f"Parked {vehicle} at Spot {spot.spot_id} "
+                              f"(Floor {floor.floor_number})")
+                        print(f"Ticket: {ticket.ticket_id}")
+                        return ticket
+
+            print(f"No available spot for {vehicle}. Parking lot is full!")
+            return None
+
+    def unpark_vehicle(self, ticket_id: str,
+                       payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD) -> Optional[dict]:
+        """Process payment and free the spot"""
+        with self._lock:
+            ticket = self._active_tickets.get(ticket_id)
+            if not ticket:
+                print(f"Ticket {ticket_id} not found!")
+                return None
+
+            # Process payment
+            payment = self._payment_processor.process_payment(ticket, payment_method)
+
+            # Free the spot
+            ticket.spot.remove_vehicle()
+
+            # Clean up
+            del self._active_tickets[ticket_id]
+            del self._vehicle_ticket_map[ticket.vehicle.license_plate]
+
+            print(f"Vehicle {ticket.vehicle} unparked. Fee: ${payment['fee']:.2f}")
+            return payment
+
+    def get_availability(self) -> dict:
+        result = {}
+        for floor in self._floors:
+            result[f"Floor {floor.floor_number}"] = floor.get_availability_summary()
+        return result
+
+    def get_active_ticket_count(self) -> int:
+        return len(self._active_tickets)
+  </pre>
+
+  <h2>Step 6: Usage Example</h2>
+
+  <pre>
+# Setup parking lot
+lot = ParkingLot("Downtown Parking")
+
+# Create Floor 1: 5 small, 10 medium, 3 large spots
+floor1 = ParkingFloor(1)
+for i in range(5):
+    floor1.add_spot(ParkingSpot(f"1-S{i+1}", SpotType.SMALL, 1))
+for i in range(10):
+    floor1.add_spot(ParkingSpot(f"1-M{i+1}", SpotType.MEDIUM, 1))
+for i in range(3):
+    floor1.add_spot(ParkingSpot(f"1-L{i+1}", SpotType.LARGE, 1))
+lot.add_floor(floor1)
+
+# Create Floor 2
+floor2 = ParkingFloor(2)
+for i in range(3):
+    floor2.add_spot(ParkingSpot(f"2-S{i+1}", SpotType.SMALL, 2))
+for i in range(8):
+    floor2.add_spot(ParkingSpot(f"2-M{i+1}", SpotType.MEDIUM, 2))
+for i in range(5):
+    floor2.add_spot(ParkingSpot(f"2-L{i+1}", SpotType.LARGE, 2))
+lot.add_floor(floor2)
+
+# Park vehicles
+car1 = Car("ABC-1234")
+ticket1 = lot.park_vehicle(car1)
+# Output: Parked CAR [ABC-1234] at Spot 1-M1 (Floor 1)
+
+moto1 = Motorcycle("MOTO-001")
+ticket2 = lot.park_vehicle(moto1)
+# Output: Parked MOTORCYCLE [MOTO-001] at Spot 1-S1 (Floor 1)
+
+truck1 = Truck("TRUCK-XL")
+ticket3 = lot.park_vehicle(truck1)
+# Output: Parked TRUCK [TRUCK-XL] at Spot 1-L1 (Floor 1)
+
+# Check availability
+print(lot.get_availability())
+# {'Floor 1': {'SMALL': '4/5', 'MEDIUM': '9/10', 'LARGE': '2/3'},
+#  'Floor 2': {'SMALL': '3/3', 'MEDIUM': '8/8', 'LARGE': '5/5'}}
+
+# Unpark (after some time)
+payment = lot.unpark_vehicle(ticket1.ticket_id, PaymentMethod.CREDIT_CARD)
+# Output: Vehicle CAR [ABC-1234] unparked. Fee: $2.00
+print(payment)
+# {'ticket_id': 'A1B2C3D4', 'vehicle': 'CAR [ABC-1234]',
+#  'duration_hours': 1.0, 'fee': 2.0, 'payment_method': 'CREDIT_CARD', 'status': 'PAID'}
+  </pre>
+
+  <h2>Java Implementation (Key Classes)</h2>
+
+  <pre>
+// Java: Core classes for comparison
+
+public abstract class Vehicle {
+    private String licensePlate;
+    private VehicleType type;
+
+    public Vehicle(String licensePlate, VehicleType type) {
+        this.licensePlate = licensePlate;
+        this.type = type;
+    }
+
+    public String getLicensePlate() { return licensePlate; }
+    public VehicleType getType() { return type; }
+}
+
+public class Car extends Vehicle {
+    public Car(String licensePlate) { super(licensePlate, VehicleType.CAR); }
+}
+
+public class ParkingSpot {
+    private final String spotId;
+    private final SpotType spotType;
+    private Vehicle vehicle;
+    private final ReentrantLock lock = new ReentrantLock();
+
+    public ParkingSpot(String spotId, SpotType spotType) {
+        this.spotId = spotId;
+        this.spotType = spotType;
+    }
+
+    public boolean isAvailable() { return vehicle == null; }
+
+    public boolean park(Vehicle vehicle) {
+        lock.lock();
+        try {
+            if (!isAvailable()) return false;
+            if (!canFitVehicle(vehicle.getType())) return false;
+            this.vehicle = vehicle;
+            return true;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    public Vehicle removeVehicle() {
+        lock.lock();
+        try {
+            Vehicle v = this.vehicle;
+            this.vehicle = null;
+            return v;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private boolean canFitVehicle(VehicleType vehicleType) {
+        return spotType.ordinal() >= vehicleType.ordinal();
+    }
+}
+  </pre>
+
+  <h2>Design Patterns Used</h2>
+
+  <table>
+    <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
+    <tr><td><strong>Singleton</strong></td><td>ParkingLot</td><td>Only one parking lot instance; global access point</td></tr>
+    <tr><td><strong>Strategy</strong></td><td>PricingStrategy</td><td>Swap pricing algorithms (hourly vs flat rate) without changing ParkingLot</td></tr>
+    <tr><td><strong>Factory</strong></td><td>Vehicle creation</td><td>Could add a VehicleFactory to create vehicles from type strings</td></tr>
+    <tr><td><strong>Facade</strong></td><td>ParkingLot class</td><td>Simple interface (parkVehicle/unparkVehicle) hides complex internal logic</td></tr>
+    <tr><td><strong>Template Method</strong></td><td>Vehicle base class</td><td>Common interface; subclasses specify type</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "Why is the ParkingLot class implemented as a Singleton?",
+      "options": ["Because Singleton is the most popular design pattern", "Because there should be exactly one ParkingLot instance managing all state, preventing inconsistent state from multiple instances", "Because Singleton is faster than regular classes", "Because Python requires Singleton for thread safety"],
+      "answer": 1,
+      "explanation": "A Singleton ensures one ParkingLot manages all floors, spots, and tickets. Multiple instances would lead to inconsistent availability counts (one instance might think a spot is free while another knows it's occupied). The single instance provides a consistent, authoritative view."
+    },
+    {
+      "question": "Why is threading.Lock used in ParkingSpot.park()?",
+      "options": ["To make the code faster", "To prevent two vehicles from being assigned the same spot simultaneously in a concurrent environment", "To prevent memory leaks", "Because Python requires locks for all operations"],
+      "answer": 1,
+      "explanation": "Without locking, a race condition can occur: two threads check is_available() simultaneously, both see True, and both assign their vehicle to the same spot. The lock ensures only one thread can check availability and assign the spot atomically."
+    },
+    {
+      "question": "How does the Strategy pattern benefit the payment system?",
+      "options": ["It makes payments faster", "It allows switching between pricing algorithms (hourly, flat rate, dynamic) without modifying the ParkingLot or PaymentProcessor code", "It ensures thread safety in payments", "It reduces memory usage"],
+      "answer": 1,
+      "explanation": "The Strategy pattern encapsulates pricing logic into interchangeable classes. The ParkingLot can use HourlyPricing during weekdays, FlatRatePricing on weekends, or a future DynamicPricing class -- all without changing the ParkingLot or PaymentProcessor code. This follows the Open/Closed Principle."
+    },
+    {
+      "question": "In this design, can a motorcycle park in a LARGE spot? Why or why not?",
+      "options": ["No, each vehicle must park in its exact-size spot", "Yes, because VEHICLE_TO_SPOT maps MOTORCYCLE to [SMALL, MEDIUM, LARGE], allowing it to fit in any size spot", "Only if no SMALL spots are available", "It depends on the floor"],
+      "answer": 1,
+      "explanation": "The VEHICLE_TO_SPOT mapping defines that motorcycles can park in SMALL, MEDIUM, or LARGE spots. The find_available_spot method iterates through compatible spot types in order (SMALL first), so it prefers the smallest compatible spot but will use a larger one if needed."
+    },
+    {
+      "question": "What would you change to add support for electric vehicle charging spots?",
+      "options": ["Rewrite the entire system", "Add an EV_CHARGING value to SpotType enum, create an ElectricVehicle subclass, and update VEHICLE_TO_SPOT mapping", "Remove the current vehicle types and start over", "Add a boolean flag to every spot"],
+      "answer": 1,
+      "explanation": "The design is extensible: add EV_CHARGING to SpotType, create ElectricCar extending Vehicle with VehicleType.ELECTRIC_CAR, add it to the VEHICLE_TO_SPOT mapping, and create spots of that type on floors. No existing classes need modification -- this follows the Open/Closed Principle."
+    },
+    {
+      "question": "Why is the vehicle_ticket_map maintained separately from active_tickets?",
+      "options": ["To use less memory", "To quickly check if a vehicle is already parked (by license plate) without searching through all tickets", "To support multiple tickets per vehicle", "For database compatibility"],
+      "answer": 1,
+      "explanation": "The vehicle_ticket_map provides O(1) lookup by license plate to check if a vehicle is already parked (preventing duplicate parking). Without it, you'd need to iterate through all active_tickets to find a matching license plate, which is O(n). This is a common pattern: maintain multiple indexes for different access patterns."
+    }
+  ]
+  </script>
+</article>

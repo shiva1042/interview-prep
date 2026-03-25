@@ -1,0 +1,370 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Searching Algorithms</h1>
+  <p>Searching is a core operation in computer science. Knowing when and how to apply different search strategies is critical for coding interviews. This article covers linear search, binary search and its variations, and interpolation search.</p>
+
+  <h2>Complexity Comparison</h2>
+  <table>
+    <tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th><th>Requires Sorted?</th></tr>
+    <tr><td>Linear Search</td><td>O(1)</td><td>O(n)</td><td>O(n)</td><td>O(1)</td><td>No</td></tr>
+    <tr><td>Binary Search (Iterative)</td><td>O(1)</td><td>O(log n)</td><td>O(log n)</td><td>O(1)</td><td>Yes</td></tr>
+    <tr><td>Binary Search (Recursive)</td><td>O(1)</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td><td>Yes</td></tr>
+    <tr><td>Interpolation Search</td><td>O(1)</td><td>O(log log n)</td><td>O(n)</td><td>O(1)</td><td>Yes (uniform)</td></tr>
+  </table>
+
+  <h2>1. Linear Search</h2>
+  <p>Linear search sequentially checks each element until a match is found or the entire list has been searched. It works on unsorted data.</p>
+
+  <h3>JavaScript Implementation</h3>
+  <pre><code>function linearSearch(arr, target) {
+  for (let i = 0; i &lt; arr.length; i++) {
+    if (arr[i] === target) return i;
+  }
+  return -1;
+}
+
+console.log(linearSearch([10, 23, 45, 70, 11, 15], 70)); // Output: 3
+console.log(linearSearch([10, 23, 45, 70, 11, 15], 99)); // Output: -1</code></pre>
+
+  <h3>Python Implementation</h3>
+  <pre><code>def linear_search(arr, target):
+    for i in range(len(arr)):
+        if arr[i] == target:
+            return i
+    return -1
+
+print(linear_search([10, 23, 45, 70, 11, 15], 70))  # Output: 3
+print(linear_search([10, 23, 45, 70, 11, 15], 99))  # Output: -1</code></pre>
+
+  <div class="tip"><strong>When to use Linear Search:</strong> When the array is unsorted, the array is very small, or you only need to search once and sorting would be more expensive than scanning.</div>
+
+  <h2>2. Binary Search (Iterative)</h2>
+  <p>Binary search works on sorted arrays by repeatedly dividing the search interval in half. It is one of the most important algorithms to master for interviews.</p>
+
+  <h3>JavaScript Implementation</h3>
+  <pre><code>function binarySearch(arr, target) {
+  let low = 0;
+  let high = arr.length - 1;
+
+  while (low &lt;= high) {
+    const mid = low + Math.floor((high - low) / 2); // Avoids overflow
+    if (arr[mid] === target) return mid;
+    if (arr[mid] &lt; target) low = mid + 1;
+    else high = mid - 1;
+  }
+  return -1;
+}
+
+console.log(binarySearch([2, 3, 4, 10, 40], 10)); // Output: 3</code></pre>
+
+  <h3>Python Implementation</h3>
+  <pre><code>def binary_search(arr, target):
+    low, high = 0, len(arr) - 1
+
+    while low &lt;= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] &lt; target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return -1
+
+print(binary_search([2, 3, 4, 10, 40], 10))  # Output: 3</code></pre>
+
+  <div class="warning"><strong>Common Bug:</strong> Always compute <code>mid = low + (high - low) / 2</code> instead of <code>mid = (low + high) / 2</code> to avoid integer overflow when low and high are large.</div>
+
+  <h2>3. Binary Search (Recursive)</h2>
+
+  <h3>JavaScript Implementation</h3>
+  <pre><code>function binarySearchRecursive(arr, target, low = 0, high = arr.length - 1) {
+  if (low &gt; high) return -1;
+
+  const mid = low + Math.floor((high - low) / 2);
+  if (arr[mid] === target) return mid;
+  if (arr[mid] &lt; target) return binarySearchRecursive(arr, target, mid + 1, high);
+  return binarySearchRecursive(arr, target, low, mid - 1);
+}
+
+console.log(binarySearchRecursive([1, 2, 3, 4, 5, 6, 7, 8], 5)); // Output: 4</code></pre>
+
+  <h3>Python Implementation</h3>
+  <pre><code>def binary_search_recursive(arr, target, low=0, high=None):
+    if high is None:
+        high = len(arr) - 1
+    if low &gt; high:
+        return -1
+
+    mid = low + (high - low) // 2
+    if arr[mid] == target:
+        return mid
+    elif arr[mid] &lt; target:
+        return binary_search_recursive(arr, target, mid + 1, high)
+    else:
+        return binary_search_recursive(arr, target, low, mid - 1)
+
+print(binary_search_recursive([1, 2, 3, 4, 5, 6, 7, 8], 5))  # Output: 4</code></pre>
+
+  <h2>4. Binary Search Variations</h2>
+
+  <h3>Find First Occurrence</h3>
+  <p>When duplicates exist, find the leftmost index of the target.</p>
+
+  <h3>JavaScript</h3>
+  <pre><code>function findFirst(arr, target) {
+  let low = 0, high = arr.length - 1;
+  let result = -1;
+
+  while (low &lt;= high) {
+    const mid = low + Math.floor((high - low) / 2);
+    if (arr[mid] === target) {
+      result = mid;
+      high = mid - 1; // Keep searching left
+    } else if (arr[mid] &lt; target) {
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return result;
+}
+
+console.log(findFirst([1, 2, 2, 2, 3, 4, 5], 2)); // Output: 1</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def find_first(arr, target):
+    low, high = 0, len(arr) - 1
+    result = -1
+
+    while low &lt;= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == target:
+            result = mid
+            high = mid - 1  # Keep searching left
+        elif arr[mid] &lt; target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return result
+
+print(find_first([1, 2, 2, 2, 3, 4, 5], 2))  # Output: 1</code></pre>
+
+  <h3>Find Last Occurrence</h3>
+
+  <h3>JavaScript</h3>
+  <pre><code>function findLast(arr, target) {
+  let low = 0, high = arr.length - 1;
+  let result = -1;
+
+  while (low &lt;= high) {
+    const mid = low + Math.floor((high - low) / 2);
+    if (arr[mid] === target) {
+      result = mid;
+      low = mid + 1; // Keep searching right
+    } else if (arr[mid] &lt; target) {
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return result;
+}
+
+console.log(findLast([1, 2, 2, 2, 3, 4, 5], 2)); // Output: 3</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def find_last(arr, target):
+    low, high = 0, len(arr) - 1
+    result = -1
+
+    while low &lt;= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == target:
+            result = mid
+            low = mid + 1  # Keep searching right
+        elif arr[mid] &lt; target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return result
+
+print(find_last([1, 2, 2, 2, 3, 4, 5], 2))  # Output: 3</code></pre>
+
+  <h3>Search in Rotated Sorted Array</h3>
+  <p>A classic interview problem: search in an array that was sorted and then rotated at some pivot.</p>
+
+  <div class="example"><strong>Example:</strong> Array [4, 5, 6, 7, 0, 1, 2] is a rotation of [0, 1, 2, 4, 5, 6, 7]. We need to find a target in O(log n).</div>
+
+  <h3>JavaScript</h3>
+  <pre><code>function searchRotated(arr, target) {
+  let low = 0, high = arr.length - 1;
+
+  while (low &lt;= high) {
+    const mid = low + Math.floor((high - low) / 2);
+    if (arr[mid] === target) return mid;
+
+    // Left half is sorted
+    if (arr[low] &lt;= arr[mid]) {
+      if (target &gt;= arr[low] &amp;&amp; target &lt; arr[mid]) {
+        high = mid - 1;
+      } else {
+        low = mid + 1;
+      }
+    }
+    // Right half is sorted
+    else {
+      if (target &gt; arr[mid] &amp;&amp; target &lt;= arr[high]) {
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+  }
+  return -1;
+}
+
+console.log(searchRotated([4, 5, 6, 7, 0, 1, 2], 0)); // Output: 4
+console.log(searchRotated([4, 5, 6, 7, 0, 1, 2], 3)); // Output: -1</code></pre>
+
+  <h3>Python</h3>
+  <pre><code>def search_rotated(arr, target):
+    low, high = 0, len(arr) - 1
+
+    while low &lt;= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == target:
+            return mid
+
+        # Left half is sorted
+        if arr[low] &lt;= arr[mid]:
+            if arr[low] &lt;= target &lt; arr[mid]:
+                high = mid - 1
+            else:
+                low = mid + 1
+        # Right half is sorted
+        else:
+            if arr[mid] &lt; target &lt;= arr[high]:
+                low = mid + 1
+            else:
+                high = mid - 1
+    return -1
+
+print(search_rotated([4, 5, 6, 7, 0, 1, 2], 0))  # Output: 4
+print(search_rotated([4, 5, 6, 7, 0, 1, 2], 3))  # Output: -1</code></pre>
+
+  <h2>5. Interpolation Search</h2>
+  <p>Interpolation search improves on binary search for uniformly distributed sorted data. Instead of always going to the middle, it estimates the position of the target based on its value.</p>
+
+  <h3>JavaScript Implementation</h3>
+  <pre><code>function interpolationSearch(arr, target) {
+  let low = 0, high = arr.length - 1;
+
+  while (low &lt;= high &amp;&amp; target &gt;= arr[low] &amp;&amp; target &lt;= arr[high]) {
+    if (low === high) {
+      return arr[low] === target ? low : -1;
+    }
+
+    // Estimate position
+    const pos = low + Math.floor(
+      ((target - arr[low]) * (high - low)) / (arr[high] - arr[low])
+    );
+
+    if (arr[pos] === target) return pos;
+    if (arr[pos] &lt; target) low = pos + 1;
+    else high = pos - 1;
+  }
+  return -1;
+}
+
+console.log(interpolationSearch([10, 20, 30, 40, 50, 60, 70, 80, 90], 70));
+// Output: 6</code></pre>
+
+  <h3>Python Implementation</h3>
+  <pre><code>def interpolation_search(arr, target):
+    low, high = 0, len(arr) - 1
+
+    while low &lt;= high and target &gt;= arr[low] and target &lt;= arr[high]:
+        if low == high:
+            return low if arr[low] == target else -1
+
+        # Estimate position
+        pos = low + ((target - arr[low]) * (high - low)) // (arr[high] - arr[low])
+
+        if arr[pos] == target:
+            return pos
+        elif arr[pos] &lt; target:
+            low = pos + 1
+        else:
+            high = pos - 1
+    return -1
+
+print(interpolation_search([10, 20, 30, 40, 50, 60, 70, 80, 90], 70))
+# Output: 6</code></pre>
+
+  <div class="tip"><strong>Interview Tip:</strong> Interpolation search achieves O(log log n) average time on uniformly distributed data, but degrades to O(n) in the worst case. Binary search is usually preferred unless the data distribution is known to be uniform.</div>
+
+  <h2>Choosing the Right Search Algorithm</h2>
+  <table>
+    <tr><th>Scenario</th><th>Best Choice</th><th>Why</th></tr>
+    <tr><td>Unsorted data, single search</td><td>Linear Search</td><td>No preprocessing needed</td></tr>
+    <tr><td>Sorted data, many searches</td><td>Binary Search</td><td>O(log n) per query</td></tr>
+    <tr><td>Sorted with duplicates</td><td>Binary Search (first/last)</td><td>Find boundaries in O(log n)</td></tr>
+    <tr><td>Rotated sorted array</td><td>Modified Binary Search</td><td>Still achieves O(log n)</td></tr>
+    <tr><td>Uniform distribution</td><td>Interpolation Search</td><td>O(log log n) average</td></tr>
+    <tr><td>Frequent insertions + searches</td><td>BST / Hash Table</td><td>Better than re-sorting</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">[
+    {
+      "question": "What is the time complexity of binary search?",
+      "options": ["O(n)", "O(log n)", "O(n log n)", "O(1)"],
+      "answer": 1,
+      "explanation": "Binary search halves the search space at each step, giving O(log n) time complexity."
+    },
+    {
+      "question": "What is required for binary search to work correctly?",
+      "options": ["The array must contain unique elements", "The array must be sorted", "The array must have even length", "The array must contain integers only"],
+      "answer": 1,
+      "explanation": "Binary search requires a sorted array. It can work with duplicates and any comparable data type."
+    },
+    {
+      "question": "In a rotated sorted array [4,5,6,7,0,1,2], what is the key insight for binary search?",
+      "options": ["Always search the left half", "At least one half is always sorted", "The pivot is always in the middle", "Use linear search instead"],
+      "answer": 1,
+      "explanation": "In a rotated sorted array, at least one half (left or right of mid) is always sorted. We check if the target falls in the sorted half to decide which direction to search."
+    },
+    {
+      "question": "What is the space complexity of recursive binary search?",
+      "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+      "answer": 1,
+      "explanation": "Recursive binary search uses O(log n) space for the call stack, since the recursion depth is at most log n."
+    },
+    {
+      "question": "Why do we use low + (high - low) / 2 instead of (low + high) / 2?",
+      "options": ["It is faster", "To avoid integer overflow", "It gives a different result", "It is required for recursion"],
+      "answer": 1,
+      "explanation": "When low and high are both large integers, (low + high) can overflow. Using low + (high - low) / 2 avoids this issue."
+    },
+    {
+      "question": "When does interpolation search perform worse than binary search?",
+      "options": ["When data is uniformly distributed", "When the array is very small", "When data is not uniformly distributed", "When the target is in the middle"],
+      "answer": 2,
+      "explanation": "Interpolation search can degrade to O(n) when data is not uniformly distributed, while binary search always guarantees O(log n)."
+    }
+  ]</script>
+</article>

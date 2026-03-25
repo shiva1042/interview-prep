@@ -1,0 +1,171 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Teamwork Interview Questions</h1>
+
+  <p>Teamwork questions assess how you collaborate, communicate, and contribute to a team's success. Tech companies value engineers who can work effectively across disciplines, mentor others, give and receive feedback, and elevate the entire team's performance -- not just their own.</p>
+
+  <h2>Key Teamwork Signals</h2>
+
+  <table>
+    <tr><th>Signal</th><th>What It Looks Like</th><th>Story Type</th></tr>
+    <tr><td><strong>Collaboration</strong></td><td>Working effectively with diverse teams and roles</td><td>Cross-functional project, pair programming</td></tr>
+    <tr><td><strong>Communication</strong></td><td>Sharing information proactively and clearly</td><td>Knowledge sharing, documentation, syncs</td></tr>
+    <tr><td><strong>Mentoring</strong></td><td>Helping others grow technically and professionally</td><td>Onboarding new hires, code review teaching</td></tr>
+    <tr><td><strong>Adaptability</strong></td><td>Adjusting your approach based on team needs</td><td>Picking up unfamiliar work, changing plans</td></tr>
+    <tr><td><strong>Constructive Feedback</strong></td><td>Giving and receiving feedback gracefully</td><td>Code review stories, retrospective improvements</td></tr>
+    <tr><td><strong>Selflessness</strong></td><td>Prioritizing team success over personal achievement</td><td>Helping a teammate meet their deadline, doing unglamorous but necessary work</td></tr>
+  </table>
+
+  <h2>Question 1: "Tell me about a time you worked on a cross-functional team."</h2>
+
+  <div class="example">
+    <strong>Situation:</strong> Our company decided to rebuild the user onboarding flow to reduce the 40% drop-off rate at signup. The project required collaboration between engineering (my team), product design, data science, and marketing. Each team had different priorities: design wanted a beautiful multi-step flow, data science wanted more data collection fields, marketing wanted to minimize friction, and engineering needed it to be maintainable.
+    <br/><br/>
+    <strong>Task:</strong> As one of two backend engineers on the project, I was responsible for the API layer and integration with our user service. I also took on the unofficial role of facilitating communication between teams because I noticed information was getting siloed.
+    <br/><br/>
+    <strong>Action:</strong> I started by creating a shared Slack channel and a brief project document that outlined each team's constraints and priorities side by side. Seeing everyone's concerns in one place helped us identify the real conflicts versus perceived ones. For example, marketing and design actually agreed on minimalism -- they just defined it differently.
+    <br/><br/>
+    I proposed a data-driven approach: build the simplest viable onboarding (3 steps instead of 7), instrument every interaction, and use A/B testing to validate whether additional fields improved user quality. This gave data science the data they wanted without adding the friction marketing feared.
+    <br/><br/>
+    To bridge the communication gap with design, I spent an afternoon pair-programming with the front-end engineer, helping them understand the API contracts I was building. I also created a Figma comment thread where I flagged technical constraints on the design mocks early, before they were finalized -- preventing rework later.
+    <br/><br/>
+    When the data science team's user quality model wasn't ready by our launch date, I built a simple heuristic fallback that could be swapped out later. I communicated this trade-off to the team and documented the interface so the DS team could plug in their model when ready.
+    <br/><br/>
+    <strong>Result:</strong> We launched the new onboarding in 5 weeks. The drop-off rate decreased from 40% to 22%, a 45% improvement. The A/B testing framework I proposed led to 3 subsequent optimizations over the following month, further reducing drop-off to 18%. The design team told me it was the smoothest engineering collaboration they'd experienced, and the project was featured in a company all-hands as an example of great cross-functional work. I learned that proactive communication and creating shared artifacts are the best tools for cross-team alignment.
+  </div>
+
+  <h2>Question 2: "Tell me about a time you mentored someone."</h2>
+
+  <div class="example">
+    <strong>Situation:</strong> A new junior engineer joined our team straight from a bootcamp. She was technically capable (strong in Python and web development) but struggled with software engineering practices in a production environment: writing tests, code review etiquette, debugging production issues, and navigating our large codebase. After her first month, she told me she felt overwhelmed and was considering whether she was "cut out" for the job.
+    <br/><br/>
+    <strong>Task:</strong> I volunteered to be her official mentor. My goal was to help her become a confident, independent contributor within 3 months while making sure she felt supported and valued.
+    <br/><br/>
+    <strong>Action:</strong> I structured our mentorship around three pillars.
+    <br/><br/>
+    <strong>1. Weekly 1-on-1s (30 minutes):</strong> We discussed her current challenges, reviewed her progress, and I shared relevant experiences from my own career. I was intentional about normalizing struggle -- I told her about my own difficult first year and mistakes I made.
+    <br/><br/>
+    <strong>2. Pairing sessions (2 hours/week):</strong> Instead of just giving her answers, I modeled my thought process out loud. When debugging a production issue together, I'd narrate: "First I check the logs, then I look at the recent deployments, then I check if there's a pattern in the error rate..." This made my implicit knowledge explicit.
+    <br/><br/>
+    <strong>3. Graduated independence:</strong> I created a progression of tasks -- starting with well-defined bug fixes, moving to small features, then to designing and implementing a complete feature independently. For her code reviews, I initially gave detailed feedback on every PR. Over time, I shifted to higher-level comments and encouraged her to review others' code too.
+    <br/><br/>
+    I also connected her with engineers on other teams who had different expertise, so she had a broader support network beyond just me.
+    <br/><br/>
+    <strong>Result:</strong> Within 3 months, she independently designed and shipped a new notification preferences system that affected 50K users -- with zero bugs in production. Her code review feedback became so thorough that other team members specifically requested her reviews. At her 6-month review, her manager rated her "exceeding expectations." She later told me that our pairing sessions and the "narrated debugging" technique were the most valuable parts of her onboarding.
+    <br/><br/>
+    For me, mentoring improved my own skills too -- explaining concepts forced me to solidify my own understanding, and her fresh perspective helped me question assumptions I'd taken for granted.
+  </div>
+
+  <h2>Question 3: "Tell me about how you handle code reviews."</h2>
+
+  <div class="example">
+    <strong>Situation:</strong> When I joined my current team, code reviews were a source of friction. Reviews were either rubber stamps ("LGTM" with no comments) or adversarial -- senior engineers would leave dozens of nitpick comments that demoralized the author without catching real issues. PR review turnaround averaged 3 days, blocking feature delivery.
+    <br/><br/>
+    <strong>Task:</strong> I wanted to transform code reviews from a bottleneck into a learning opportunity and quality gate, without forcing process changes from a position of authority.
+    <br/><br/>
+    <strong>Action:</strong> I started by leading by example. In my own reviews, I categorized comments clearly:
+    <ul>
+      <li><strong>[blocking]</strong> -- Must fix before merge (bugs, security issues)</li>
+      <li><strong>[suggestion]</strong> -- Would improve code but not required</li>
+      <li><strong>[nit]</strong> -- Style preference, take it or leave it</li>
+      <li><strong>[question]</strong> -- I'm curious about the design choice</li>
+    </ul>
+    <br/>
+    This simple labeling system reduced ambiguity ("Is this a blocker or a suggestion?") and made reviews less stressful. I also started adding positive comments: "Nice use of the Strategy pattern here" or "This error handling is thorough."
+    <br/><br/>
+    After a month, several teammates adopted my categorization system. I then proposed a team discussion about code review guidelines. Rather than dictating rules, I facilitated a retrospective where everyone shared what worked and what didn't. We collectively agreed on: 24-hour turnaround SLA for reviews, the categorization system, automated linting to eliminate style debates, and a "two thumbs up" rule for any PR changing shared infrastructure.
+    <br/><br/>
+    I also set up "review rotations" so junior engineers reviewed senior code too -- this distributed knowledge and empowered juniors.
+    <br/><br/>
+    <strong>Result:</strong> Review turnaround dropped from 3 days to under 24 hours. The team's post-deployment bug rate decreased by 30% because reviews caught more real issues. In our quarterly survey, team satisfaction with code reviews went from 2.5/5 to 4.2/5. Several other teams adopted our categorization system and review guidelines. I learned that changing team practices is most effective when you lead by example first, then facilitate collective agreement rather than imposing rules.
+  </div>
+
+  <h2>Question 4: "Tell me about a time you helped a teammate who was struggling."</h2>
+
+  <div class="example">
+    <strong>Situation:</strong> One of our mid-level engineers was assigned to implement a complex data migration that involved restructuring our user table schema across 4 services. After two weeks, I noticed in standup that his progress updates were vague ("still working on the migration plan"), and he seemed stressed. I'd done a similar migration the previous year.
+    <br/><br/>
+    <strong>Task:</strong> I wanted to help without overstepping or making him feel I was questioning his ability. He hadn't asked for help, and I needed to be sensitive to his pride and autonomy.
+    <br/><br/>
+    <strong>Action:</strong> I approached him casually after standup: "Hey, I did a similar migration last year and it was way harder than I expected. Want to grab coffee and I can share some of the gotchas I ran into?" This framing positioned it as sharing my past difficulty, not questioning his competence.
+    <br/><br/>
+    Over coffee, he opened up that he was stuck on the zero-downtime migration strategy -- how to migrate 200 million rows without locking the table or losing writes. I shared the dual-write pattern I'd used: write to both old and new schemas during migration, backfill historical data, then cut over reads. I also shared my migration runbook template.
+    <br/><br/>
+    Rather than taking over, I offered to be a "sounding board" -- he'd share his plan, I'd ask probing questions and flag potential issues. We met for 30 minutes twice that week. I also connected him with our DBA who had expertise in online schema changes.
+    <br/><br/>
+    <strong>Result:</strong> He completed the migration in the following 3 weeks with zero downtime and zero data loss. He later presented the migration approach at our team tech talk, giving credit to the dual-write pattern and my runbook template. He told me privately that the coffee conversation was a turning point -- he'd been too embarrassed to ask for help and was considering escalating to the manager that it couldn't be done on time. I learned the importance of making help feel safe and natural rather than formal -- a casual "I struggled with this too" opens doors that a Slack message saying "do you need help?" might not.
+  </div>
+
+  <h2>Teamwork Stories: What Makes Them Great</h2>
+
+  <div class="tip">
+    <strong>Strong teamwork answers share these qualities:</strong>
+    <ul>
+      <li><strong>You elevated others</strong> -- not just yourself. Mention how teammates grew or succeeded because of your contributions.</li>
+      <li><strong>You adapted your communication</strong> -- you communicated differently with designers than with engineers, or adjusted your style for a teammate's preference.</li>
+      <li><strong>You created systems, not just solved instances</strong> -- guidelines, templates, processes that benefit the team long-term.</li>
+      <li><strong>You balanced assertiveness with humility</strong> -- you had opinions but held them loosely; you advocated for your ideas but deferred when appropriate.</li>
+      <li><strong>You showed awareness of team dynamics</strong> -- you noticed when someone was struggling, when communication was breaking down, or when the team's process had a gap.</li>
+    </ul>
+  </div>
+
+  <div class="warning">
+    <strong>Avoid These Teamwork Pitfalls:</strong>
+    <ul>
+      <li><strong>"I did everything myself"</strong> -- this suggests you can't delegate or collaborate</li>
+      <li><strong>"My team was great, we all just worked together"</strong> -- too vague; what did YOU specifically contribute?</li>
+      <li><strong>"I fixed their code for them"</strong> -- helping someone grow is better than doing their work for them</li>
+      <li><strong>"I went to my manager because the team wouldn't listen"</strong> -- try to resolve at the peer level first</li>
+    </ul>
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What is the most important quality to demonstrate in a cross-functional teamwork story?",
+      "options": ["Technical superiority over other disciplines", "Proactive communication and creating shared understanding across different teams with different priorities", "Doing the work of other teams to keep things moving", "Agreeing with every team to avoid conflict"],
+      "answer": 1,
+      "explanation": "Cross-functional success depends on communication: creating shared documents, facilitating alignment meetings, bridging knowledge gaps, and translating requirements between disciplines. The best stories show you proactively connecting teams and creating shared artifacts rather than waiting for information to flow naturally."
+    },
+    {
+      "question": "When mentoring a junior engineer, why is 'narrated debugging' more effective than just giving the answer?",
+      "options": ["It takes longer, which justifies the mentor's time", "It makes your implicit problem-solving process explicit, teaching the junior HOW to think rather than just WHAT the answer is", "It proves you're a better debugger", "It keeps the junior from bothering you again"],
+      "answer": 1,
+      "explanation": "Narrated debugging teaches the problem-solving process, not just the solution. By thinking out loud ('First I check logs, then recent deploys, then error patterns...'), you transfer tacit knowledge that would otherwise take years to develop. This empowers the mentee to debug independently in the future."
+    },
+    {
+      "question": "In the code review improvement story, why was leading by example more effective than proposing rules immediately?",
+      "options": ["Because proposing rules is against company policy", "Because leading by example demonstrates the value of the practice before asking others to adopt it, creating organic buy-in rather than resistance", "Because it's faster than having a meeting", "Because rules are never effective in engineering teams"],
+      "answer": 1,
+      "explanation": "When you lead by example, teammates see the benefits firsthand (clearer reviews, faster turnaround) before being asked to change. This creates organic demand for the practice. Imposing rules top-down often creates resistance, especially among experienced engineers who value autonomy."
+    },
+    {
+      "question": "When you notice a teammate struggling, what is the best initial approach?",
+      "options": ["Report it to their manager immediately", "Send a direct Slack message saying 'do you need help?'", "Approach casually, normalizing the difficulty ('I struggled with this too'), and offer to share your experience", "Wait for them to ask for help -- offering unsolicited help is disrespectful"],
+      "answer": 2,
+      "explanation": "Normalizing difficulty ('I struggled with this too') removes the stigma of asking for help. It positions your offer as sharing experience rather than rescuing someone. A casual setting (coffee, hallway chat) is less threatening than a formal meeting or public Slack message. The key is making help feel safe."
+    },
+    {
+      "question": "How should you categorize code review comments to make reviews more constructive?",
+      "options": ["All comments should be blocking -- anything worth mentioning is worth fixing", "Use categories like [blocking], [suggestion], [nit], [question] to clarify intent and reduce ambiguity about what must be fixed vs. what is optional", "Only leave positive comments to maintain team morale", "Use numbered scores (1-5) for each line of code"],
+      "answer": 1,
+      "explanation": "Categorizing comments removes ambiguity about intent. Authors know immediately which comments require changes vs. which are optional suggestions. This reduces review cycle time, prevents style debates from blocking merges, and makes the process less stressful for everyone."
+    }
+  ]
+  </script>
+</article>

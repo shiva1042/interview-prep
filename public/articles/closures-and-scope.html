@@ -1,0 +1,442 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Closures and Scope in JavaScript</h1>
+
+  <h2>1. Understanding Scope</h2>
+
+  <p>Scope determines where variables are accessible in your code. JavaScript has three types of scope:</p>
+
+  <table>
+    <tr><th>Scope Type</th><th>Created By</th><th>Accessible From</th></tr>
+    <tr><td>Global Scope</td><td>Code outside any function/block</td><td>Everywhere</td></tr>
+    <tr><td>Function Scope</td><td><code>function</code> keyword</td><td>Inside the function and nested functions</td></tr>
+    <tr><td>Block Scope</td><td><code>{}</code> with <code>let</code>/<code>const</code></td><td>Inside the block only</td></tr>
+  </table>
+
+  <pre>
+// Global scope
+const globalVar = "I'm global";
+
+function outer() {
+  // Function scope
+  const outerVar = "I'm in outer";
+
+  if (true) {
+    // Block scope
+    const blockVar = "I'm in a block";
+    var functionVar = "I'm function-scoped despite being in a block";
+
+    console.log(globalVar);   // accessible
+    console.log(outerVar);    // accessible
+    console.log(blockVar);    // accessible
+  }
+
+  console.log(functionVar);   // accessible (var is function-scoped)
+  // console.log(blockVar);   // ReferenceError (let/const are block-scoped)
+}
+</pre>
+
+  <h2>2. Lexical Scope</h2>
+
+  <p>JavaScript uses <strong>lexical scoping</strong> (also called static scoping), meaning a function's scope is determined by where it is <em>defined</em>, not where it is <em>called</em>.</p>
+
+  <pre>
+const name = "Global";
+
+function outer() {
+  const name = "Outer";
+
+  function inner() {
+    // inner() looks up name in the scope where it was DEFINED
+    console.log(name); // "Outer", not "Global"
+  }
+
+  return inner;
+}
+
+const fn = outer();
+fn(); // "Outer" - still accesses outer's scope even though called from global scope
+
+// Another example demonstrating lexical scope
+function makeGreeter(greeting) {
+  return function(name) {
+    // This function remembers 'greeting' from where it was defined
+    return `${greeting}, ${name}!`;
+  };
+}
+
+const hello = makeGreeter("Hello");
+const hola = makeGreeter("Hola");
+console.log(hello("Alice")); // "Hello, Alice!"
+console.log(hola("Bob"));   // "Hola, Bob!"
+</pre>
+
+  <h2>3. What is a Closure?</h2>
+
+  <p>A closure is a function that retains access to its outer (enclosing) scope's variables even after the outer function has returned. Every function in JavaScript forms a closure.</p>
+
+  <div class="tip">
+    <strong>Key Insight:</strong> A closure is not just the function - it's the function together with its reference to the outer scope. The variables are not copied; the closure holds a <em>reference</em> to the original variables.
+  </div>
+
+  <pre>
+function createCounter() {
+  let count = 0; // This variable is "enclosed" by the returned functions
+
+  return {
+    increment() {
+      count++;
+      return count;
+    },
+    decrement() {
+      count--;
+      return count;
+    },
+    getCount() {
+      return count;
+    }
+  };
+}
+
+const counter = createCounter();
+console.log(counter.increment()); // 1
+console.log(counter.increment()); // 2
+console.log(counter.decrement()); // 1
+console.log(counter.getCount());  // 1
+
+// count is NOT accessible directly
+// console.log(counter.count); // undefined
+// This is data privacy through closures!
+</pre>
+
+  <h2>4. Classic Closure Interview Question: The Loop Problem</h2>
+
+  <pre>
+// THE PROBLEM: var in a loop
+for (var i = 0; i < 3; i++) {
+  setTimeout(function() {
+    console.log(i);
+  }, 1000);
+}
+// Output: 3, 3, 3 (NOT 0, 1, 2!)
+// Why? Because var is function-scoped. All callbacks share the same 'i',
+// which is 3 by the time the callbacks execute.
+
+// SOLUTION 1: Use let (block scoping)
+for (let i = 0; i < 3; i++) {
+  setTimeout(function() {
+    console.log(i);
+  }, 1000);
+}
+// Output: 0, 1, 2
+
+// SOLUTION 2: IIFE (Immediately Invoked Function Expression)
+for (var i = 0; i < 3; i++) {
+  (function(j) {
+    setTimeout(function() {
+      console.log(j);
+    }, 1000);
+  })(i);
+}
+// Output: 0, 1, 2
+
+// SOLUTION 3: Using bind or a factory function
+for (var i = 0; i < 3; i++) {
+  setTimeout(console.log.bind(console, i), 1000);
+}
+// Output: 0, 1, 2
+</pre>
+
+  <h2>5. IIFE (Immediately Invoked Function Expression)</h2>
+
+  <pre>
+// Basic IIFE syntax
+(function() {
+  const secret = "hidden";
+  console.log("IIFE executed!");
+})();
+
+// With arrow function
+(() => {
+  console.log("Arrow IIFE!");
+})();
+
+// IIFE with return value
+const result = (function() {
+  const x = 10;
+  const y = 20;
+  return x + y;
+})();
+console.log(result); // 30
+
+// IIFE for initialization
+const config = (() => {
+  const env = "production";
+  const apiUrl = env === "production"
+    ? "https://api.example.com"
+    : "http://localhost:3000";
+
+  return Object.freeze({
+    env,
+    apiUrl,
+    timeout: 5000
+  });
+})();
+</pre>
+
+  <h2>6. The Module Pattern</h2>
+
+  <pre>
+// Classic Module Pattern using closures
+const UserModule = (function() {
+  // Private variables
+  let users = [];
+  let nextId = 1;
+
+  // Private function
+  function validateUser(user) {
+    return user.name && user.name.length > 0;
+  }
+
+  // Public API (revealed)
+  return {
+    addUser(name, email) {
+      const user = { id: nextId++, name, email };
+      if (!validateUser(user)) {
+        throw new Error("Invalid user");
+      }
+      users.push(user);
+      return user;
+    },
+
+    getUser(id) {
+      return users.find(u => u.id === id) || null;
+    },
+
+    getAllUsers() {
+      return [...users]; // Return a copy, not the original
+    },
+
+    get count() {
+      return users.length;
+    }
+  };
+})();
+
+UserModule.addUser("Alice", "alice@example.com");
+UserModule.addUser("Bob", "bob@example.com");
+console.log(UserModule.getAllUsers());
+console.log(UserModule.count); // 2
+// UserModule.users is undefined - truly private!
+</pre>
+
+  <h2>7. Closure Practical Examples</h2>
+
+  <h3>Memoization</h3>
+  <pre>
+function memoize(fn) {
+  const cache = new Map();
+
+  return function(...args) {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) {
+      console.log("Cache hit!");
+      return cache.get(key);
+    }
+    const result = fn.apply(this, args);
+    cache.set(key, result);
+    return result;
+  };
+}
+
+const expensiveAdd = memoize((a, b) => {
+  console.log("Computing...");
+  return a + b;
+});
+
+console.log(expensiveAdd(1, 2)); // "Computing..." then 3
+console.log(expensiveAdd(1, 2)); // "Cache hit!" then 3
+console.log(expensiveAdd(3, 4)); // "Computing..." then 7
+</pre>
+
+  <h3>Function Factory</h3>
+  <pre>
+function createMultiplier(multiplier) {
+  return function(number) {
+    return number * multiplier;
+  };
+}
+
+const double = createMultiplier(2);
+const triple = createMultiplier(3);
+const tenTimes = createMultiplier(10);
+
+console.log(double(5));   // 10
+console.log(triple(5));   // 15
+console.log(tenTimes(5)); // 50
+</pre>
+
+  <h3>Private State with Closures</h3>
+  <pre>
+function createBankAccount(initialBalance) {
+  let balance = initialBalance;
+  const transactions = [];
+
+  return {
+    deposit(amount) {
+      if (amount <= 0) throw new Error("Deposit must be positive");
+      balance += amount;
+      transactions.push({ type: "deposit", amount, date: new Date() });
+      return balance;
+    },
+
+    withdraw(amount) {
+      if (amount <= 0) throw new Error("Withdrawal must be positive");
+      if (amount > balance) throw new Error("Insufficient funds");
+      balance -= amount;
+      transactions.push({ type: "withdrawal", amount, date: new Date() });
+      return balance;
+    },
+
+    getBalance() {
+      return balance;
+    },
+
+    getTransactionHistory() {
+      return [...transactions];
+    }
+  };
+}
+
+const account = createBankAccount(100);
+account.deposit(50);    // 150
+account.withdraw(30);   // 120
+console.log(account.getBalance()); // 120
+</pre>
+
+  <h2>8. Common Closure Gotchas</h2>
+
+  <pre>
+// Gotcha 1: Closures capture references, not values
+function createFunctions() {
+  let val = 1;
+  const fn1 = () => val;
+
+  val = 2;
+  const fn2 = () => val;
+
+  return [fn1, fn2];
+}
+
+const [fn1, fn2] = createFunctions();
+console.log(fn1()); // 2 (not 1! Both closures reference the same 'val')
+console.log(fn2()); // 2
+
+// Gotcha 2: Closures in event listeners can cause memory leaks
+function setup() {
+  const largeData = new Array(1000000).fill("data");
+
+  document.getElementById("btn").addEventListener("click", function() {
+    // This closure retains a reference to largeData
+    // even if you only need a small part of it
+    console.log(largeData.length);
+  });
+}
+
+// Better: only capture what you need
+function setupBetter() {
+  const largeData = new Array(1000000).fill("data");
+  const dataLength = largeData.length; // capture only what's needed
+
+  document.getElementById("btn").addEventListener("click", function() {
+    console.log(dataLength);
+  });
+  // largeData can now be garbage collected
+}
+</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Closures and Scope Quiz",
+    "questions": [
+      {
+        "id": "closure1",
+        "type": "multiple-choice",
+        "question": "What will the following code output?\nfor (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}",
+        "options": ["0, 1, 2", "3, 3, 3", "undefined, undefined, undefined", "0, 0, 0"],
+        "answer": 1,
+        "explanation": "Because var is function-scoped (not block-scoped), there is only one 'i' variable shared across all iterations. By the time the setTimeout callbacks execute, the loop has completed and i is 3."
+      },
+      {
+        "id": "closure2",
+        "type": "multiple-choice",
+        "question": "What is a closure in JavaScript?",
+        "options": [
+          "A function that has been called and returned",
+          "A function bundled together with references to its surrounding lexical scope",
+          "A function that takes another function as an argument",
+          "A self-executing anonymous function"
+        ],
+        "answer": 1,
+        "explanation": "A closure is a function that retains access to variables from its lexical scope, even when the function is executed outside that scope."
+      },
+      {
+        "id": "closure3",
+        "type": "multiple-choice",
+        "question": "What does the following code output?\nfunction outer() {\n  let x = 10;\n  function inner() { console.log(x); }\n  x = 20;\n  return inner;\n}\nouter()();",
+        "options": ["10", "20", "undefined", "ReferenceError"],
+        "answer": 1,
+        "explanation": "Closures capture references to variables, not their values at the time of closure creation. When inner() executes, x has already been changed to 20."
+      },
+      {
+        "id": "closure4",
+        "type": "multiple-choice",
+        "question": "Which of the following is NOT a valid way to fix the var-in-loop problem?",
+        "options": [
+          "Using let instead of var",
+          "Wrapping the callback in an IIFE",
+          "Using const instead of var",
+          "Using Function.prototype.bind"
+        ],
+        "answer": 2,
+        "explanation": "You cannot use const in a standard for loop's initialization because the loop variable needs to be reassigned on each iteration. However, let, IIFE, and bind are all valid solutions."
+      },
+      {
+        "id": "closure5",
+        "type": "multiple-choice",
+        "question": "What is the main advantage of the Module Pattern?",
+        "options": [
+          "It makes code run faster",
+          "It provides data privacy through closures",
+          "It automatically handles async operations",
+          "It prevents all types of errors"
+        ],
+        "answer": 1,
+        "explanation": "The Module Pattern uses closures to create private variables and functions, exposing only a public API. This provides data encapsulation and privacy."
+      },
+      {
+        "id": "closure6",
+        "type": "multiple-choice",
+        "question": "What is the output?\nconst fns = [];\nfor (let i = 0; i < 3; i++) {\n  fns.push(() => i);\n}\nconsole.log(fns.map(fn => fn()));",
+        "options": ["[3, 3, 3]", "[0, 1, 2]", "[undefined, undefined, undefined]", "TypeError"],
+        "answer": 1,
+        "explanation": "With 'let', each iteration of the loop creates a new binding for i. Each closure captures its own copy of i, resulting in [0, 1, 2]."
+      }
+    ]
+  }
+  </script>
+</article>

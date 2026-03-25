@@ -1,0 +1,487 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>ES6+ Features for Interviews</h1>
+
+  <h2>1. Destructuring</h2>
+
+  <h3>Array Destructuring</h3>
+  <pre>
+// Basic
+const [a, b, c] = [1, 2, 3];
+console.log(a, b, c); // 1 2 3
+
+// Skip elements
+const [first, , third] = [1, 2, 3];
+console.log(first, third); // 1 3
+
+// Default values
+const [x = 10, y = 20] = [5];
+console.log(x, y); // 5 20
+
+// Swap variables without temp
+let p = 1, q = 2;
+[p, q] = [q, p];
+console.log(p, q); // 2 1
+
+// Rest pattern
+const [head, ...tail] = [1, 2, 3, 4, 5];
+console.log(head); // 1
+console.log(tail); // [2, 3, 4, 5]
+
+// Nested destructuring
+const [[a1, a2], [b1, b2]] = [[1, 2], [3, 4]];
+console.log(a1, a2, b1, b2); // 1 2 3 4
+</pre>
+
+  <h3>Object Destructuring</h3>
+  <pre>
+const user = {
+  name: "Alice",
+  age: 30,
+  address: {
+    city: "Portland",
+    state: "OR"
+  },
+  scores: [95, 87, 92]
+};
+
+// Basic
+const { name, age } = user;
+console.log(name, age); // "Alice" 30
+
+// Rename variables
+const { name: userName, age: userAge } = user;
+console.log(userName); // "Alice"
+
+// Default values
+const { name: n, role = "user" } = user;
+console.log(role); // "user"
+
+// Nested destructuring
+const { address: { city, state } } = user;
+console.log(city, state); // "Portland" "OR"
+
+// Mixed: object with array
+const { scores: [firstScore, ...restScores] } = user;
+console.log(firstScore);  // 95
+console.log(restScores);  // [87, 92]
+
+// Function parameter destructuring
+function createUser({ name, age, role = "viewer" }) {
+  return { name, age, role, createdAt: new Date() };
+}
+const newUser = createUser({ name: "Bob", age: 25 });
+</pre>
+
+  <h2>2. Spread and Rest Operators</h2>
+
+  <pre>
+// SPREAD: Expanding elements (...)
+// Arrays
+const arr1 = [1, 2, 3];
+const arr2 = [4, 5, 6];
+const combined = [...arr1, ...arr2]; // [1, 2, 3, 4, 5, 6]
+
+// Shallow clone
+const original = [1, [2, 3], 4];
+const clone = [...original];
+clone[0] = 99;           // doesn't affect original
+clone[1].push(999);      // DOES affect original (shallow copy)
+
+// Objects
+const defaults = { theme: "dark", lang: "en", fontSize: 14 };
+const userPrefs = { theme: "light", fontSize: 16 };
+const settings = { ...defaults, ...userPrefs };
+// { theme: "light", lang: "en", fontSize: 16 }
+// Later properties override earlier ones
+
+// REST: Collecting remaining elements
+// In function parameters
+function sum(...numbers) {
+  return numbers.reduce((total, n) => total + n, 0);
+}
+console.log(sum(1, 2, 3, 4)); // 10
+
+// In destructuring
+const { theme, ...otherSettings } = settings;
+console.log(theme);          // "light"
+console.log(otherSettings);  // { lang: "en", fontSize: 16 }
+
+// Removing a property immutably
+const user2 = { name: "Alice", age: 30, password: "secret" };
+const { password, ...safeUser } = user2;
+console.log(safeUser); // { name: "Alice", age: 30 }
+</pre>
+
+  <h2>3. Arrow Functions</h2>
+
+  <pre>
+// Basic syntax variations
+const add = (a, b) => a + b;
+const square = x => x * x;        // Single param: parens optional
+const greet = () => "Hello!";     // No params: parens required
+const multiLine = (x) => {        // Multi-line: braces + return
+  const result = x * 2;
+  return result;
+};
+
+// Returning an object literal (must wrap in parentheses)
+const makeUser = (name, age) => ({ name, age });
+</pre>
+
+  <table>
+    <tr><th>Feature</th><th>Regular Function</th><th>Arrow Function</th></tr>
+    <tr><td><code>this</code> binding</td><td>Dynamic (depends on how called)</td><td>Lexical (inherits from enclosing scope)</td></tr>
+    <tr><td><code>arguments</code> object</td><td>Available</td><td>Not available (use rest params)</td></tr>
+    <tr><td>Can be constructor</td><td>Yes (<code>new</code>)</td><td>No</td></tr>
+    <tr><td><code>prototype</code> property</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Suitable for methods</td><td>Yes</td><td>Usually not (this binding issues)</td></tr>
+  </table>
+
+  <pre>
+// The critical 'this' difference
+const obj = {
+  name: "Alice",
+  // Regular function: 'this' is the object
+  greetRegular: function() {
+    return `Hello, ${this.name}`;
+  },
+  // Arrow function: 'this' is from outer scope (not the object)
+  greetArrow: () => {
+    return `Hello, ${this.name}`; // 'this' is the outer scope!
+  },
+  // Arrow function works great in callbacks
+  delayedGreet: function() {
+    setTimeout(() => {
+      // Arrow inherits 'this' from delayedGreet
+      console.log(`Hello, ${this.name}`); // "Hello, Alice"
+    }, 100);
+  }
+};
+
+console.log(obj.greetRegular()); // "Hello, Alice"
+console.log(obj.greetArrow());   // "Hello, undefined" (or global name)
+</pre>
+
+  <h2>4. Map and Set</h2>
+
+  <pre>
+// Map: key-value pairs where keys can be ANY type
+const map = new Map();
+map.set("string", "value1");
+map.set(42, "value2");
+map.set(true, "value3");
+
+const objKey = { id: 1 };
+map.set(objKey, "value4");
+
+console.log(map.get("string"));  // "value1"
+console.log(map.get(42));        // "value2"
+console.log(map.get(objKey));    // "value4"
+console.log(map.size);           // 4
+console.log(map.has(42));        // true
+
+// Iteration
+for (const [key, value] of map) {
+  console.log(`${key}: ${value}`);
+}
+
+// Create from array of pairs
+const map2 = new Map([["a", 1], ["b", 2], ["c", 3]]);
+
+// Set: collection of unique values
+const set = new Set([1, 2, 3, 2, 1]);
+console.log(set);        // Set(3) {1, 2, 3}
+console.log(set.size);   // 3
+
+set.add(4);
+set.delete(1);
+console.log(set.has(2)); // true
+
+// Common use: deduplicate array
+const nums = [1, 2, 2, 3, 3, 3, 4];
+const unique = [...new Set(nums)];
+console.log(unique); // [1, 2, 3, 4]
+
+// Set operations
+const a = new Set([1, 2, 3, 4]);
+const b = new Set([3, 4, 5, 6]);
+
+const union = new Set([...a, ...b]);           // {1,2,3,4,5,6}
+const intersection = new Set([...a].filter(x => b.has(x))); // {3,4}
+const difference = new Set([...a].filter(x => !b.has(x)));  // {1,2}
+</pre>
+
+  <h2>5. WeakMap and WeakSet</h2>
+
+  <pre>
+// WeakMap: keys must be objects, and are held weakly (can be GC'd)
+const cache = new WeakMap();
+
+function expensiveComputation(obj) {
+  if (cache.has(obj)) {
+    return cache.get(obj);
+  }
+  const result = /* expensive work */ obj.value * 2;
+  cache.set(obj, result);
+  return result;
+}
+
+let data = { value: 42 };
+expensiveComputation(data); // Computed
+expensiveComputation(data); // Cached
+data = null; // cache entry can now be garbage collected
+
+// WeakSet: values must be objects, held weakly
+const visited = new WeakSet();
+
+function processNode(node) {
+  if (visited.has(node)) return; // Already processed
+  visited.add(node);
+  // ... process node
+}
+</pre>
+
+  <table>
+    <tr><th>Feature</th><th>Map/Set</th><th>WeakMap/WeakSet</th></tr>
+    <tr><td>Key/Value types</td><td>Any</td><td>Objects only (keys for WeakMap)</td></tr>
+    <tr><td>Iterable</td><td>Yes</td><td>No</td></tr>
+    <tr><td>.size property</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Garbage collection</td><td>Prevents GC of keys</td><td>Allows GC of keys</td></tr>
+    <tr><td>Use case</td><td>General collections</td><td>Metadata, caches, tracking</td></tr>
+  </table>
+
+  <h2>6. Generators and Iterators</h2>
+
+  <pre>
+// Generator function (uses function*)
+function* numberGenerator() {
+  yield 1;
+  yield 2;
+  yield 3;
+}
+
+const gen = numberGenerator();
+console.log(gen.next()); // { value: 1, done: false }
+console.log(gen.next()); // { value: 2, done: false }
+console.log(gen.next()); // { value: 3, done: false }
+console.log(gen.next()); // { value: undefined, done: true }
+
+// Generators are iterable
+for (const num of numberGenerator()) {
+  console.log(num); // 1, 2, 3
+}
+
+// Infinite sequence
+function* fibonacci() {
+  let a = 0, b = 1;
+  while (true) {
+    yield a;
+    [a, b] = [b, a + b];
+  }
+}
+
+// Take first 10 fibonacci numbers
+function take(gen, n) {
+  const result = [];
+  for (const val of gen) {
+    result.push(val);
+    if (result.length >= n) break;
+  }
+  return result;
+}
+
+console.log(take(fibonacci(), 10)); // [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+
+// Custom iterable
+class Range {
+  constructor(start, end) {
+    this.start = start;
+    this.end = end;
+  }
+
+  [Symbol.iterator]() {
+    let current = this.start;
+    const end = this.end;
+    return {
+      next() {
+        return current <= end
+          ? { value: current++, done: false }
+          : { done: true };
+      }
+    };
+  }
+}
+
+for (const n of new Range(1, 5)) {
+  console.log(n); // 1, 2, 3, 4, 5
+}
+
+console.log([...new Range(1, 5)]); // [1, 2, 3, 4, 5]
+</pre>
+
+  <h2>7. Optional Chaining and Nullish Coalescing</h2>
+
+  <pre>
+const user = {
+  name: "Alice",
+  address: {
+    street: "123 Main St"
+  },
+  getFullName() {
+    return `${this.name} Smith`;
+  }
+};
+
+// Optional chaining (?.)
+console.log(user.address?.street);    // "123 Main St"
+console.log(user.address?.zipCode);   // undefined (no error)
+console.log(user.phone?.number);      // undefined (no error)
+console.log(user.getFullName?.());    // "Alice Smith"
+console.log(user.nonExistent?.());    // undefined (no error)
+
+// Array element access
+const arr = [1, 2, 3];
+console.log(arr?.[0]);  // 1
+console.log(arr?.[99]); // undefined
+
+// Nullish coalescing (??)
+// Returns right side ONLY if left is null or undefined
+console.log(null ?? "default");      // "default"
+console.log(undefined ?? "default"); // "default"
+console.log(0 ?? "default");        // 0 (0 is not null/undefined)
+console.log("" ?? "default");       // "" (empty string is not null/undefined)
+console.log(false ?? "default");    // false
+
+// Compare with || (logical OR)
+console.log(0 || "default");        // "default" (0 is falsy!)
+console.log("" || "default");       // "default" (empty string is falsy!)
+
+// Nullish coalescing assignment (??=)
+let config = { timeout: 0, retries: null };
+config.timeout ??= 5000; // unchanged (0 is not nullish)
+config.retries ??= 3;    // set to 3 (null is nullish)
+console.log(config); // { timeout: 0, retries: 3 }
+</pre>
+
+  <h2>8. Other Useful ES6+ Features</h2>
+
+  <pre>
+// Shorthand property names
+const name2 = "Alice";
+const age2 = 30;
+const user3 = { name2, age2 }; // { name2: "Alice", age2: 30 }
+
+// Computed property names
+const prop = "score";
+const obj2 = { [prop]: 100, [`${prop}Label`]: "High" };
+// { score: 100, scoreLabel: "High" }
+
+// Object.entries / Object.fromEntries
+const obj3 = { a: 1, b: 2, c: 3 };
+const entries = Object.entries(obj3);      // [["a",1],["b",2],["c",3]]
+const doubled = Object.fromEntries(
+  entries.map(([k, v]) => [k, v * 2])
+);
+console.log(doubled); // { a: 2, b: 4, c: 6 }
+
+// Array methods
+const numbers = [1, 2, 3, 4, 5];
+console.log(numbers.find(n => n > 3));        // 4
+console.log(numbers.findIndex(n => n > 3));   // 3
+console.log(numbers.includes(3));             // true
+console.log([1, [2, [3]]].flat(Infinity));    // [1, 2, 3]
+console.log(numbers.at(-1));                  // 5 (last element)
+
+// String methods
+console.log("hello".padStart(10, "*"));  // "*****hello"
+console.log("hello".padEnd(10, "*"));    // "hello*****"
+console.log("  hello  ".trimStart());    // "hello  "
+console.log("abc".replaceAll("b", "B")); // "aBc"
+
+// Logical assignment
+let a2 = null;
+a2 ||= "default";  // a2 = "default" (a2 was falsy)
+a2 &&= a2.toUpperCase(); // a2 = "DEFAULT" (a2 was truthy)
+</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "ES6+ Features Quiz",
+    "questions": [
+      {
+        "id": "es6_1",
+        "type": "multiple-choice",
+        "question": "What is the output of:\nconst [a, ...rest, b] = [1, 2, 3, 4];",
+        "options": ["a=1, rest=[2,3], b=4", "a=1, rest=[2,3,4], b=undefined", "SyntaxError", "a=1, rest=[], b=4"],
+        "answer": 2,
+        "explanation": "Rest element must be the last element in a destructuring pattern. Having 'b' after '...rest' causes a SyntaxError."
+      },
+      {
+        "id": "es6_2",
+        "type": "multiple-choice",
+        "question": "What is the main difference between ?? and ||?",
+        "options": [
+          "?? checks for falsy values, || checks for nullish values",
+          "?? checks for null/undefined only, || checks for any falsy value",
+          "They are identical in behavior",
+          "|| is deprecated in favor of ??"
+        ],
+        "answer": 1,
+        "explanation": "The nullish coalescing operator (??) only treats null and undefined as 'empty'. The logical OR (||) treats all falsy values (0, '', false, null, undefined, NaN) as 'empty'."
+      },
+      {
+        "id": "es6_3",
+        "type": "multiple-choice",
+        "question": "Why can't arrow functions be used as constructors?",
+        "options": [
+          "They don't have a return statement",
+          "They lack their own 'this' binding and 'prototype' property",
+          "They can only take one argument",
+          "They are always async"
+        ],
+        "answer": 1,
+        "explanation": "Arrow functions don't have their own 'this' binding (they inherit it lexically) and don't have a 'prototype' property, which are both required for constructor functions to work with 'new'."
+      },
+      {
+        "id": "es6_4",
+        "type": "multiple-choice",
+        "question": "What does [...new Set([1, 2, 2, 3, 3])] return?",
+        "options": ["[1, 2, 2, 3, 3]", "[1, 2, 3]", "Set(3) {1, 2, 3}", "Error"],
+        "answer": 1,
+        "explanation": "Set removes duplicates. The spread operator converts the Set back into an array. This is the most concise way to deduplicate an array in JavaScript."
+      },
+      {
+        "id": "es6_5",
+        "type": "multiple-choice",
+        "question": "What is a generator function's return value?",
+        "options": ["The first yielded value", "An iterator object", "A Promise", "undefined"],
+        "answer": 1,
+        "explanation": "A generator function returns an iterator (generator object) that implements the iterator protocol with a next() method. Values are produced lazily on each next() call."
+      },
+      {
+        "id": "es6_6",
+        "type": "multiple-choice",
+        "question": "What is the output?\nconst obj = { a: 1, b: 2, a: 3 };\nconsole.log(obj);",
+        "options": ["{ a: 1, b: 2 }", "{ a: 3, b: 2 }", "SyntaxError", "{ a: 1, b: 2, a: 3 }"],
+        "answer": 1,
+        "explanation": "Duplicate keys in an object literal are valid in JavaScript. The last value wins, so 'a' is set to 3."
+      }
+    ]
+  }
+  </script>
+</article>

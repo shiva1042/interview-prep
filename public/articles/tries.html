@@ -1,0 +1,504 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Tries (Prefix Trees)</h1>
+
+  <p>A Trie (pronounced "try") is a tree-like data structure used for efficient storage and retrieval of strings. Unlike hash maps, tries can efficiently find all strings with a common prefix, making them ideal for autocomplete, spell checking, and word search problems. Trie problems appear regularly in FAANG interviews.</p>
+
+  <h2>Trie Structure</h2>
+
+  <pre>
+// Visualizing a trie containing: ["app", "apple", "api", "bat"]
+//
+//       (root)
+//       /    \
+//      a      b
+//      |      |
+//      p      a
+//     / \     |
+//    p   i*   t*
+//    |
+//    l
+//    |
+//    e*
+//
+// * marks end of word
+// "api" -> a -> p -> i (end)
+// "app" -> a -> p -> p (end)
+// "apple" -> a -> p -> p -> l -> e (end)</pre>
+
+  <h3>Trie Operations Complexity</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Time</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Insert word</td><td>O(m)</td><td>m = word length</td></tr>
+      <tr><td>Search word</td><td>O(m)</td><td>m = word length</td></tr>
+      <tr><td>Search prefix</td><td>O(m)</td><td>m = prefix length</td></tr>
+      <tr><td>Delete word</td><td>O(m)</td><td>m = word length</td></tr>
+      <tr><td>Autocomplete (all with prefix)</td><td>O(m + k)</td><td>m = prefix, k = results</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Basic Trie Implementation</h2>
+
+  <pre>
+// JavaScript: Trie using hash maps for children
+class TrieNode {
+    constructor() {
+        this.children = {};
+        this.isEndOfWord = false;
+    }
+}
+
+class Trie {
+    constructor() {
+        this.root = new TrieNode();
+    }
+
+    // Insert a word - O(m)
+    insert(word) {
+        let node = this.root;
+        for (const char of word) {
+            if (!(char in node.children)) {
+                node.children[char] = new TrieNode();
+            }
+            node = node.children[char];
+        }
+        node.isEndOfWord = true;
+    }
+
+    // Search for exact word - O(m)
+    search(word) {
+        const node = this._findNode(word);
+        return node !== null &amp;&amp; node.isEndOfWord;
+    }
+
+    // Check if any word starts with prefix - O(m)
+    startsWith(prefix) {
+        return this._findNode(prefix) !== null;
+    }
+
+    // Helper: traverse to the node at end of prefix
+    _findNode(prefix) {
+        let node = this.root;
+        for (const char of prefix) {
+            if (!(char in node.children)) return null;
+            node = node.children[char];
+        }
+        return node;
+    }
+}
+
+// Usage:
+const trie = new Trie();
+trie.insert("apple");
+trie.search("apple");    // true
+trie.search("app");      // false (not marked as end)
+trie.startsWith("app");  // true
+trie.insert("app");
+trie.search("app");      // true</pre>
+
+  <pre>
+# Python: Trie implementation
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.is_end = False
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        node = self.root
+        for char in word:
+            if char not in node.children:
+                node.children[char] = TrieNode()
+            node = node.children[char]
+        node.is_end = True
+
+    def search(self, word):
+        node = self._find_node(word)
+        return node is not None and node.is_end
+
+    def starts_with(self, prefix):
+        return self._find_node(prefix) is not None
+
+    def _find_node(self, prefix):
+        node = self.root
+        for char in prefix:
+            if char not in node.children:
+                return None
+            node = node.children[char]
+        return node</pre>
+
+  <h2>Trie with Array Children (Fixed Alphabet)</h2>
+
+  <pre>
+// JavaScript: More memory-efficient for lowercase English letters
+class TrieNodeArray {
+    constructor() {
+        this.children = new Array(26).fill(null);
+        this.isEndOfWord = false;
+    }
+}
+
+class TrieArray {
+    constructor() {
+        this.root = new TrieNodeArray();
+    }
+
+    insert(word) {
+        let node = this.root;
+        for (const char of word) {
+            const index = char.charCodeAt(0) - 97; // 'a' = 97
+            if (!node.children[index]) {
+                node.children[index] = new TrieNodeArray();
+            }
+            node = node.children[index];
+        }
+        node.isEndOfWord = true;
+    }
+
+    search(word) {
+        let node = this.root;
+        for (const char of word) {
+            const index = char.charCodeAt(0) - 97;
+            if (!node.children[index]) return false;
+            node = node.children[index];
+        }
+        return node.isEndOfWord;
+    }
+}</pre>
+
+  <h2>Problem 1: Autocomplete / Words with Prefix</h2>
+  <pre>
+// JavaScript: Find all words with given prefix
+class AutocompleteTrie extends Trie {
+    autocomplete(prefix) {
+        const node = this._findNode(prefix);
+        if (!node) return [];
+
+        const results = [];
+        this._collectWords(node, prefix, results);
+        return results;
+    }
+
+    _collectWords(node, currentWord, results) {
+        if (node.isEndOfWord) {
+            results.push(currentWord);
+        }
+
+        for (const [char, childNode] of Object.entries(node.children)) {
+            this._collectWords(childNode, currentWord + char, results);
+        }
+    }
+}
+
+// const trie = new AutocompleteTrie();
+// trie.insert("app"); trie.insert("apple"); trie.insert("application");
+// trie.insert("api"); trie.insert("banana");
+// trie.autocomplete("app") => ["app", "apple", "application"]</pre>
+
+  <pre>
+# Python version
+def autocomplete(trie, prefix):
+    node = trie._find_node(prefix)
+    if not node:
+        return []
+
+    results = []
+
+    def dfs(current_node, current_word):
+        if current_node.is_end:
+            results.append(current_word)
+        for char, child in current_node.children.items():
+            dfs(child, current_word + char)
+
+    dfs(node, prefix)
+    return results</pre>
+
+  <h2>Problem 2: Word Search II</h2>
+
+  <p>Given an m x n board of characters and a list of words, find all words in the board. Each word must be constructed from letters of sequentially adjacent cells.</p>
+
+  <pre>
+# Python: O(m * n * 4^L) where L is max word length
+class Solution:
+    def find_words(self, board, words):
+        # Build trie from word list
+        root = TrieNode()
+        for word in words:
+            node = root
+            for char in word:
+                if char not in node.children:
+                    node.children[char] = TrieNode()
+                node = node.children[char]
+            node.word = word  # Store full word at end node
+
+        rows, cols = len(board), len(board[0])
+        result = []
+
+        def dfs(r, c, node):
+            char = board[r][c]
+            if char not in node.children:
+                return
+
+            next_node = node.children[char]
+
+            if hasattr(next_node, 'word') and next_node.word:
+                result.append(next_node.word)
+                next_node.word = None  # Avoid duplicates
+
+            board[r][c] = '#'  # Mark visited
+
+            for dr, dc in [(0,1),(0,-1),(1,0),(-1,0)]:
+                nr, nc = r + dr, c + dc
+                if 0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols and board[nr][nc] != '#':
+                    dfs(nr, nc, next_node)
+
+            board[r][c] = char  # Restore
+
+            # Optimization: prune empty branches
+            if not next_node.children:
+                del node.children[char]
+
+        for r in range(rows):
+            for c in range(cols):
+                dfs(r, c, root)
+
+        return result</pre>
+
+  <h2>Problem 3: Design Add and Search Words</h2>
+  <pre>
+// JavaScript: Support '.' wildcard in search
+class WordDictionary {
+    constructor() {
+        this.root = new TrieNode();
+    }
+
+    addWord(word) {
+        let node = this.root;
+        for (const char of word) {
+            if (!(char in node.children)) {
+                node.children[char] = new TrieNode();
+            }
+            node = node.children[char];
+        }
+        node.isEndOfWord = true;
+    }
+
+    search(word) {
+        return this._searchHelper(word, 0, this.root);
+    }
+
+    _searchHelper(word, index, node) {
+        if (index === word.length) {
+            return node.isEndOfWord;
+        }
+
+        const char = word[index];
+
+        if (char === '.') {
+            // Wildcard: try all children
+            for (const child of Object.values(node.children)) {
+                if (this._searchHelper(word, index + 1, child)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if (!(char in node.children)) return false;
+        return this._searchHelper(word, index + 1, node.children[char]);
+    }
+}
+
+// const wd = new WordDictionary();
+// wd.addWord("bad"); wd.addWord("dad"); wd.addWord("mad");
+// wd.search("pad")  => false
+// wd.search("bad")  => true
+// wd.search(".ad")  => true
+// wd.search("b..")  => true</pre>
+
+  <h2>Problem 4: Replace Words (Prefix Replacement)</h2>
+  <pre>
+# Python: Replace words in a sentence with their root/prefix
+def replace_words(dictionary, sentence):
+    # Build trie of roots
+    root = TrieNode()
+    for word in dictionary:
+        node = root
+        for char in word:
+            if char not in node.children:
+                node.children[char] = TrieNode()
+            node = node.children[char]
+        node.is_end = True
+
+    def find_root(word):
+        node = root
+        for i, char in enumerate(word):
+            if char not in node.children:
+                return word  # No root found
+            node = node.children[char]
+            if node.is_end:
+                return word[:i + 1]  # Found shortest root
+        return word
+
+    words = sentence.split()
+    return ' '.join(find_root(word) for word in words)
+
+# replace_words(["cat","bat","rat"], "the cattle was rattled by the battery")
+# => "the cat was rat by the bat"</pre>
+
+  <h2>Problem 5: Count Words with Prefix</h2>
+  <pre>
+// JavaScript: Trie with prefix counting
+class CountTrie {
+    constructor() {
+        this.root = { children: {}, prefixCount: 0, wordCount: 0 };
+    }
+
+    insert(word) {
+        let node = this.root;
+        for (const char of word) {
+            if (!(char in node.children)) {
+                node.children[char] = { children: {}, prefixCount: 0, wordCount: 0 };
+            }
+            node = node.children[char];
+            node.prefixCount++;
+        }
+        node.wordCount++;
+    }
+
+    countWordsEqualTo(word) {
+        let node = this.root;
+        for (const char of word) {
+            if (!(char in node.children)) return 0;
+            node = node.children[char];
+        }
+        return node.wordCount;
+    }
+
+    countWordsStartingWith(prefix) {
+        let node = this.root;
+        for (const char of prefix) {
+            if (!(char in node.children)) return 0;
+            node = node.children[char];
+        }
+        return node.prefixCount;
+    }
+}</pre>
+
+  <h2>Trie vs Hash Map for String Problems</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>Trie</th>
+        <th>Hash Map/Set</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Prefix search</td><td>O(m) - native support</td><td>O(n * m) - scan all keys</td></tr>
+      <tr><td>Exact search</td><td>O(m)</td><td>O(m) average</td></tr>
+      <tr><td>Autocomplete</td><td>Efficient</td><td>Requires iteration</td></tr>
+      <tr><td>Space</td><td>Higher (node overhead)</td><td>Lower per entry</td></tr>
+      <tr><td>Sorted iteration</td><td>Naturally sorted</td><td>Not sorted</td></tr>
+      <tr><td>Wildcard search</td><td>Efficient with DFS</td><td>Difficult</td></tr>
+    </tbody>
+  </table>
+
+  <div class="tip">
+    <strong>When to use a Trie:</strong>
+    <ul>
+      <li>Problems involving prefix matching (autocomplete, typeahead)</li>
+      <li>Word search on a board/grid with a dictionary</li>
+      <li>Counting words with common prefixes</li>
+      <li>Replacing words by their shortest root</li>
+      <li>Problems where you need to efficiently store and query a dictionary of strings</li>
+    </ul>
+  </div>
+
+  <div class="warning">
+    <strong>Space Consideration:</strong> Tries can use significant memory. Each node potentially has 26 children (for lowercase English). For large dictionaries, consider using compressed tries (radix trees) where chains of single-child nodes are merged.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Tries Quiz",
+    "questions": [
+      {
+        "question": "What is the time complexity of searching for a word of length m in a trie?",
+        "options": ["O(1)", "O(log n)", "O(m)", "O(n)"],
+        "answer": 2,
+        "explanation": "Searching in a trie takes O(m) time where m is the length of the word, since we traverse exactly m nodes from root to the end of the word."
+      },
+      {
+        "question": "What distinguishes a complete word from a prefix in a trie?",
+        "options": [
+          "Complete words are stored in leaf nodes only",
+          "A boolean flag (isEndOfWord) marks nodes where a complete word ends",
+          "Prefixes have more children",
+          "Complete words use a different node type"
+        ],
+        "answer": 1,
+        "explanation": "Each node has an isEndOfWord boolean flag. A word like 'app' ends at a node that could also be a prefix for 'apple'. The flag distinguishes between a complete word and a prefix."
+      },
+      {
+        "question": "In the Word Search II problem, why do we use a trie instead of searching each word individually?",
+        "options": [
+          "A trie uses less memory",
+          "We can search all words simultaneously by sharing prefix traversals on the board",
+          "A trie is easier to implement",
+          "Board traversal requires a trie"
+        ],
+        "answer": 1,
+        "explanation": "Using a trie allows us to search for all words simultaneously during a single board traversal. Common prefixes are shared, avoiding redundant DFS explorations for each word."
+      },
+      {
+        "question": "How does wildcard search (using '.') work in a trie?",
+        "options": [
+          "Replace '.' with every possible character in the word, then search each",
+          "At a '.' character, recursively search all children of the current node",
+          "Skip the '.' character and continue searching",
+          "Wildcards are not possible with tries"
+        ],
+        "answer": 1,
+        "explanation": "When encountering a '.', we recursively try all children of the current node. If any branch leads to a match, we return true. This is a DFS approach."
+      },
+      {
+        "question": "What is the primary advantage of a trie over a hash set for string operations?",
+        "options": [
+          "Faster exact match lookup",
+          "Less memory usage",
+          "Efficient prefix-based operations (autocomplete, prefix search)",
+          "Simpler implementation"
+        ],
+        "answer": 2,
+        "explanation": "The main advantage of tries is efficient prefix operations. Finding all words with a given prefix is O(prefix_length + results) in a trie, but requires scanning the entire hash set otherwise."
+      }
+    ]
+  }
+  </script>
+</article>

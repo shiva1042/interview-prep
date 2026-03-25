@@ -1,0 +1,474 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Linked Lists</h1>
+
+  <p>Linked lists are a fundamental data structure where elements are stored in nodes, each pointing to the next. Unlike arrays, linked lists do not store elements in contiguous memory, which gives them different performance characteristics. Linked list problems test your ability to manipulate pointers, handle edge cases, and think about memory carefully.</p>
+
+  <h2>Singly Linked List</h2>
+
+  <h3>Node Structure</h3>
+  <pre>
+// JavaScript
+class ListNode {
+    constructor(val = 0, next = null) {
+        this.val = val;
+        this.next = next;
+    }
+}
+
+// Create: 1 -> 2 -> 3 -> null
+const head = new ListNode(1, new ListNode(2, new ListNode(3)));</pre>
+
+  <pre>
+# Python
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+# Create: 1 -> 2 -> 3 -> None
+head = ListNode(1, ListNode(2, ListNode(3)))</pre>
+
+  <h3>Operations and Complexity</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Singly Linked</th>
+        <th>Doubly Linked</th>
+        <th>Array</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Access by index</td><td>O(n)</td><td>O(n)</td><td>O(1)</td></tr>
+      <tr><td>Insert at head</td><td>O(1)</td><td>O(1)</td><td>O(n)</td></tr>
+      <tr><td>Insert at tail</td><td>O(n)*</td><td>O(1)</td><td>O(1) amortized</td></tr>
+      <tr><td>Delete at head</td><td>O(1)</td><td>O(1)</td><td>O(n)</td></tr>
+      <tr><td>Delete given node</td><td>O(n)**</td><td>O(1)</td><td>O(n)</td></tr>
+      <tr><td>Search</td><td>O(n)</td><td>O(n)</td><td>O(n) / O(log n)</td></tr>
+    </tbody>
+  </table>
+  <p>* O(1) if tail pointer is maintained. ** O(1) if you have a pointer to the previous node.</p>
+
+  <h2>Doubly Linked List</h2>
+  <pre>
+// JavaScript
+class DoublyListNode {
+    constructor(val = 0, prev = null, next = null) {
+        this.val = val;
+        this.prev = prev;
+        this.next = next;
+    }
+}
+
+class DoublyLinkedList {
+    constructor() {
+        this.head = new DoublyListNode(0); // sentinel head
+        this.tail = new DoublyListNode(0); // sentinel tail
+        this.head.next = this.tail;
+        this.tail.prev = this.head;
+    }
+
+    addToFront(val) {
+        const node = new DoublyListNode(val, this.head, this.head.next);
+        this.head.next.prev = node;
+        this.head.next = node;
+        return node;
+    }
+
+    removeNode(node) {
+        node.prev.next = node.next;
+        node.next.prev = node.prev;
+    }
+}</pre>
+
+  <h2>The Dummy Head Technique</h2>
+
+  <p>Using a dummy (sentinel) node simplifies edge cases where the head itself might change.</p>
+
+  <div class="tip">
+    <strong>Tip:</strong> Whenever a linked list problem might modify the head node, create a dummy node: <code>const dummy = new ListNode(0); dummy.next = head;</code> Then return <code>dummy.next</code> at the end. This eliminates special-case handling.
+  </div>
+
+  <h2>Problem 1: Reverse a Linked List</h2>
+  <pre>
+// JavaScript: Iterative - O(n) time, O(1) space
+function reverseList(head) {
+    let prev = null;
+    let curr = head;
+
+    while (curr !== null) {
+        const next = curr.next;  // Save next
+        curr.next = prev;        // Reverse pointer
+        prev = curr;             // Move prev forward
+        curr = next;             // Move curr forward
+    }
+    return prev;
+}
+
+// JavaScript: Recursive - O(n) time, O(n) space (call stack)
+function reverseListRecursive(head) {
+    if (head === null || head.next === null) return head;
+
+    const newHead = reverseListRecursive(head.next);
+    head.next.next = head;  // Reverse the pointer
+    head.next = null;       // Remove old pointer
+    return newHead;
+}</pre>
+
+  <pre>
+# Python: Iterative
+def reverse_list(head):
+    prev = None
+    curr = head
+
+    while curr:
+        next_node = curr.next
+        curr.next = prev
+        prev = curr
+        curr = next_node
+
+    return prev</pre>
+
+  <h2>Problem 2: Detect a Cycle (Floyd's Algorithm)</h2>
+  <pre>
+// JavaScript: O(n) time, O(1) space
+function hasCycle(head) {
+    let slow = head;
+    let fast = head;
+
+    while (fast !== null &amp;&amp; fast.next !== null) {
+        slow = slow.next;
+        fast = fast.next.next;
+
+        if (slow === fast) return true;
+    }
+    return false;
+}
+
+// Find the start of the cycle
+function detectCycle(head) {
+    let slow = head;
+    let fast = head;
+
+    while (fast !== null &amp;&amp; fast.next !== null) {
+        slow = slow.next;
+        fast = fast.next.next;
+
+        if (slow === fast) {
+            // Move one pointer to head, then advance both by 1
+            slow = head;
+            while (slow !== fast) {
+                slow = slow.next;
+                fast = fast.next;
+            }
+            return slow; // Start of cycle
+        }
+    }
+    return null; // No cycle
+}</pre>
+
+  <div class="example">
+    <strong>Why does Floyd's algorithm work?</strong><br>
+    If the cycle starts at position <code>k</code> from the head, and the cycle length is <code>c</code>, when slow and fast meet, slow has traveled <code>k + m</code> steps where <code>m &lt; c</code>. Moving one pointer back to head and advancing both by 1 ensures they meet at the cycle start after exactly <code>k</code> steps.
+  </div>
+
+  <h2>Problem 3: Merge Two Sorted Lists</h2>
+  <pre>
+# Python: O(n + m) time, O(1) space
+def merge_two_lists(l1, l2):
+    dummy = ListNode(0)
+    current = dummy
+
+    while l1 and l2:
+        if l1.val &lt;= l2.val:
+            current.next = l1
+            l1 = l1.next
+        else:
+            current.next = l2
+            l2 = l2.next
+        current = current.next
+
+    current.next = l1 if l1 else l2
+    return dummy.next</pre>
+
+  <h2>Problem 4: Remove Nth Node From End</h2>
+  <pre>
+// JavaScript: O(n) time, O(1) space using two-pointer gap
+function removeNthFromEnd(head, n) {
+    const dummy = new ListNode(0, head);
+    let fast = dummy;
+    let slow = dummy;
+
+    // Move fast n+1 steps ahead
+    for (let i = 0; i &lt;= n; i++) {
+        fast = fast.next;
+    }
+
+    // Move both until fast reaches end
+    while (fast !== null) {
+        fast = fast.next;
+        slow = slow.next;
+    }
+
+    // Remove the nth node
+    slow.next = slow.next.next;
+    return dummy.next;
+}</pre>
+
+  <h2>Problem 5: Find the Middle of a Linked List</h2>
+  <pre>
+# Python: O(n) time, O(1) space
+def find_middle(head):
+    slow = fast = head
+
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+
+    return slow  # slow is at the middle</pre>
+
+  <h2>Problem 6: Palindrome Linked List</h2>
+  <pre>
+// JavaScript: O(n) time, O(1) space
+function isPalindrome(head) {
+    // Step 1: Find middle
+    let slow = head, fast = head;
+    while (fast &amp;&amp; fast.next) {
+        slow = slow.next;
+        fast = fast.next.next;
+    }
+
+    // Step 2: Reverse second half
+    let prev = null;
+    while (slow) {
+        const next = slow.next;
+        slow.next = prev;
+        prev = slow;
+        slow = next;
+    }
+
+    // Step 3: Compare both halves
+    let left = head, right = prev;
+    while (right) {
+        if (left.val !== right.val) return false;
+        left = left.next;
+        right = right.next;
+    }
+    return true;
+}</pre>
+
+  <h2>Problem 7: Add Two Numbers</h2>
+  <pre>
+# Python: Numbers stored in reverse order in linked lists
+# O(max(m, n)) time, O(max(m, n)) space
+def add_two_numbers(l1, l2):
+    dummy = ListNode(0)
+    current = dummy
+    carry = 0
+
+    while l1 or l2 or carry:
+        val1 = l1.val if l1 else 0
+        val2 = l2.val if l2 else 0
+
+        total = val1 + val2 + carry
+        carry = total // 10
+        current.next = ListNode(total % 10)
+        current = current.next
+
+        if l1: l1 = l1.next
+        if l2: l2 = l2.next
+
+    return dummy.next
+
+# 342 + 465 = 807
+# Input:  2->4->3, 5->6->4
+# Output: 7->0->8</pre>
+
+  <h2>Problem 8: Reorder List</h2>
+  <pre>
+// JavaScript: L0->Ln->L1->Ln-1->L2->Ln-2->...
+// O(n) time, O(1) space
+function reorderList(head) {
+    if (!head || !head.next) return;
+
+    // Step 1: Find middle
+    let slow = head, fast = head;
+    while (fast.next &amp;&amp; fast.next.next) {
+        slow = slow.next;
+        fast = fast.next.next;
+    }
+
+    // Step 2: Reverse second half
+    let prev = null, curr = slow.next;
+    slow.next = null;
+    while (curr) {
+        const next = curr.next;
+        curr.next = prev;
+        prev = curr;
+        curr = next;
+    }
+
+    // Step 3: Merge alternating
+    let first = head, second = prev;
+    while (second) {
+        const tmp1 = first.next, tmp2 = second.next;
+        first.next = second;
+        second.next = tmp1;
+        first = tmp1;
+        second = tmp2;
+    }
+}</pre>
+
+  <h2>Problem 9: Copy List with Random Pointer</h2>
+  <pre>
+# Python: O(n) time, O(n) space using hash map
+def copy_random_list(head):
+    if not head:
+        return None
+
+    # Map original nodes to their copies
+    node_map = {}
+    current = head
+    while current:
+        node_map[current] = ListNode(current.val)
+        current = current.next
+
+    # Set next and random pointers
+    current = head
+    while current:
+        if current.next:
+            node_map[current].next = node_map[current.next]
+        if current.random:
+            node_map[current].random = node_map[current.random]
+        current = current.next
+
+    return node_map[head]</pre>
+
+  <h2>Common Linked List Patterns</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Pattern</th>
+        <th>Technique</th>
+        <th>Problems</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Two Pointers (slow/fast)</td>
+        <td>Slow moves 1 step, fast moves 2</td>
+        <td>Find middle, detect cycle, palindrome</td>
+      </tr>
+      <tr>
+        <td>Dummy Head</td>
+        <td>Create sentinel node before head</td>
+        <td>Merge lists, remove nodes, insert</td>
+      </tr>
+      <tr>
+        <td>Reversal</td>
+        <td>prev/curr/next pointer manipulation</td>
+        <td>Reverse list, palindrome, reorder</td>
+      </tr>
+      <tr>
+        <td>Gap Technique</td>
+        <td>Move one pointer n steps ahead first</td>
+        <td>Remove Nth from end, find kth from end</td>
+      </tr>
+      <tr>
+        <td>Merge</td>
+        <td>Compare and link nodes from two lists</td>
+        <td>Merge sorted lists, sort list</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="warning">
+    <strong>Common Mistakes:</strong>
+    <ul>
+      <li>Forgetting to handle null/empty list inputs</li>
+      <li>Losing reference to the head when modifying the list</li>
+      <li>Creating cycles by not properly setting <code>next = null</code> after splitting</li>
+      <li>Off-by-one errors with the fast/slow pointer technique</li>
+    </ul>
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Linked Lists Quiz",
+    "questions": [
+      {
+        "question": "What is the time complexity of inserting at the beginning of a singly linked list?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+        "answer": 0,
+        "explanation": "Inserting at the head of a linked list is O(1) because you only need to create a new node and update the head pointer."
+      },
+      {
+        "question": "In Floyd's cycle detection algorithm, how do the two pointers move?",
+        "options": [
+          "Both move one step at a time",
+          "Slow moves one step, fast moves two steps",
+          "Both move two steps at a time",
+          "Slow moves two steps, fast moves three steps"
+        ],
+        "answer": 1,
+        "explanation": "The slow pointer moves one step at a time while the fast pointer moves two steps. If there's a cycle, the fast pointer will eventually catch up to the slow pointer."
+      },
+      {
+        "question": "Why is a dummy (sentinel) head node useful in linked list problems?",
+        "options": [
+          "It makes the list faster to traverse",
+          "It reduces space complexity",
+          "It eliminates special-case handling when the head might change",
+          "It enables binary search"
+        ],
+        "answer": 2,
+        "explanation": "A dummy head node simplifies code by eliminating the need for special cases when the head node might be removed or when building a new list from scratch."
+      },
+      {
+        "question": "What is the space complexity of recursively reversing a linked list?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+        "answer": 2,
+        "explanation": "The recursive approach uses O(n) space due to the call stack, one frame per node. The iterative approach uses O(1) space."
+      },
+      {
+        "question": "To check if a linked list is a palindrome in O(1) space, what three steps are needed?",
+        "options": [
+          "Copy to array, reverse array, compare",
+          "Find middle, reverse second half, compare halves",
+          "Sort the list, then check adjacent elements",
+          "Use a hash map to count frequencies"
+        ],
+        "answer": 1,
+        "explanation": "Find the middle using slow/fast pointers, reverse the second half in-place, then compare the first half with the reversed second half."
+      },
+      {
+        "question": "What advantage does a doubly linked list have over a singly linked list?",
+        "options": [
+          "Uses less memory",
+          "Faster traversal",
+          "O(1) deletion of a node when you have a pointer to it",
+          "O(1) search"
+        ],
+        "answer": 2,
+        "explanation": "With a doubly linked list, you can delete a node in O(1) time because you have access to both the previous and next nodes. In a singly linked list, deletion requires finding the previous node first, which is O(n)."
+      }
+    ]
+  }
+  </script>
+</article>

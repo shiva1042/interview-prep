@@ -1,0 +1,228 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Mock Behavioral Interview</h1>
+  <p>10 common behavioral questions with STAR-format sample responses and interviewer evaluation criteria.</p>
+
+  <h2>The STAR Method</h2>
+  <table>
+    <tr><th>Component</th><th>What to Cover</th><th>Time Allocation</th></tr>
+    <tr><td><strong>S</strong>ituation</td><td>Set the context: company, team, project, timeline</td><td>15-20%</td></tr>
+    <tr><td><strong>T</strong>ask</td><td>Your specific responsibility or the challenge</td><td>10-15%</td></tr>
+    <tr><td><strong>A</strong>ction</td><td>What YOU did (specific steps, decisions, reasoning)</td><td>50-60%</td></tr>
+    <tr><td><strong>R</strong>esult</td><td>Quantifiable outcome, what you learned</td><td>15-20%</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Key Tips:</strong>
+    <ul>
+      <li>Use "I" not "we" -- interviewers want to know YOUR contribution</li>
+      <li>Keep answers to 2-3 minutes</li>
+      <li>Prepare 6-8 strong stories that can be adapted to multiple questions</li>
+      <li>Quantify results whenever possible (%, time saved, revenue impact)</li>
+      <li>Be honest -- interviewers can tell when you're making things up</li>
+    </ul>
+  </div>
+
+  <h2>Question 1: Tell me about a challenging technical problem you solved.</h2>
+
+  <h3>What interviewers evaluate:</h3>
+  <ul>
+    <li>Problem-solving approach and technical depth</li>
+    <li>Ability to break down complex problems</li>
+    <li>Persistence and resourcefulness</li>
+  </ul>
+
+  <div class="example">
+    <strong>Sample STAR Response:</strong>
+    <p><strong>Situation:</strong> At my previous company, our main e-commerce application experienced random 500 errors during peak traffic, affecting approximately 5% of checkout requests. The issue had been intermittent for two weeks and the team hadn't been able to reproduce it locally.</p>
+    <p><strong>Task:</strong> I was asked to lead the investigation and find the root cause, as it was directly impacting revenue -- we estimated $50K in lost transactions per week.</p>
+    <p><strong>Action:</strong> I started by adding structured logging to the checkout service to capture the full request context when errors occurred. I analyzed the error patterns and noticed they correlated with specific time windows. I set up distributed tracing with Jaeger and discovered that the errors coincided with our cache invalidation cycle. The Redis cache was experiencing brief connection pool exhaustion because our connection timeout was set too low (100ms) and the pool size was undersized for peak traffic. I implemented connection pool tuning (increased pool size from 10 to 50, timeout from 100ms to 500ms), added circuit breaker patterns using Resilience4j, and created a fallback to serve stale cached data during cache connection issues.</p>
+    <p><strong>Result:</strong> The 500 error rate dropped from 5% to 0.01%. Checkout completion rate improved by 8%, translating to approximately $200K in recovered quarterly revenue. I also documented the debugging process and set up alerting dashboards, which became a template the team used for future incident investigations.</p>
+  </div>
+
+  <h2>Question 2: Describe a time you disagreed with a teammate or manager.</h2>
+
+  <h3>What interviewers evaluate:</h3>
+  <ul>
+    <li>Conflict resolution skills</li>
+    <li>Communication and professionalism</li>
+    <li>Ability to advocate for ideas while respecting others</li>
+  </ul>
+
+  <div class="example">
+    <strong>Sample STAR Response:</strong>
+    <p><strong>Situation:</strong> During a sprint planning meeting, my tech lead proposed using a microservices architecture for our new notification system. I believed a simpler monolithic approach would be better given our team size (4 developers) and timeline (6 weeks).</p>
+    <p><strong>Task:</strong> I needed to respectfully push back while being open to their reasoning.</p>
+    <p><strong>Action:</strong> Rather than disagreeing in the meeting, I scheduled a one-on-one to discuss it. I prepared a comparison document showing: (1) the operational overhead of running multiple services with just 4 engineers, (2) the deployment complexity, and (3) a timeline estimate showing microservices would take 10-12 weeks vs 5-6 for a modular monolith. I also acknowledged the valid points of microservices -- independent scaling and technology flexibility -- but argued these benefits wouldn't matter at our current scale. I proposed a modular monolith with clear service boundaries that could be extracted into microservices later when justified.</p>
+    <p><strong>Result:</strong> My tech lead appreciated the data-driven approach and agreed with the modular monolith. We delivered the notification system in 5 weeks. Six months later, when we needed to scale the email component independently, we extracted it into a separate service with minimal refactoring because of the clean boundaries. My manager later cited this as a good example of "disagree and commit" culture.</p>
+  </div>
+
+  <h2>Question 3: Tell me about a time you failed.</h2>
+
+  <h3>What interviewers evaluate:</h3>
+  <ul>
+    <li>Self-awareness and honesty</li>
+    <li>Growth mindset and learning ability</li>
+    <li>Accountability (no blame-shifting)</li>
+  </ul>
+
+  <div class="example">
+    <strong>Sample Response:</strong>
+    <p><strong>Situation:</strong> I was leading the migration of our payment processing from a legacy system to Stripe. The project had a tight 3-month deadline.</p>
+    <p><strong>Task:</strong> I was responsible for the technical implementation and migration plan.</p>
+    <p><strong>Action:</strong> I underestimated the complexity of edge cases in our legacy billing logic -- subscription upgrades, partial refunds, and proration. I had estimated 2 weeks for the migration logic but it took 5 weeks. I was so focused on the happy path that I didn't invest enough time upfront mapping out all the edge cases. When I realized we were behind, I immediately communicated to my manager, reprioritized features, and brought in another engineer to parallelize the work. I also created a comprehensive test suite with 200+ test cases covering every billing scenario.</p>
+    <p><strong>Result:</strong> We delivered 2 weeks late. While the final result was solid (zero billing errors post-migration), the delay impacted the marketing launch. I learned to always do a thorough edge case analysis before estimating. Now I use a "pre-mortem" technique where I imagine what could go wrong before starting any major project. This approach has made my estimates much more accurate since then.</p>
+  </div>
+
+  <h2>Question 4: Describe a project you're most proud of.</h2>
+
+  <h3>What interviewers evaluate:</h3>
+  <ul>
+    <li>Passion for engineering and impact</li>
+    <li>Technical skills and initiative</li>
+    <li>End-to-end ownership</li>
+  </ul>
+
+  <div class="example">
+    <strong>Sample Response:</strong>
+    <p><strong>Situation:</strong> Our customer support team was spending 30+ hours per week manually categorizing and routing support tickets (about 2,000 tickets per week).</p>
+    <p><strong>Task:</strong> I proposed and led an initiative to build an automated ticket classification and routing system.</p>
+    <p><strong>Action:</strong> I designed a pipeline that used NLP to categorize tickets by topic and urgency. I built the system using a fine-tuned BERT model, integrated it with our Zendesk API, and created a feedback loop where support agents could correct misclassifications to improve the model over time. I collaborated with the support team lead to define the routing rules and priority levels. The system ran in "shadow mode" for 2 weeks alongside manual routing to validate accuracy before going live.</p>
+    <p><strong>Result:</strong> The system achieved 92% accuracy in ticket classification, reducing manual routing time by 85% (from 30 hours to 4.5 hours per week). First-response time improved by 40% because tickets reached the right specialist immediately. The project won our quarterly innovation award and was highlighted in the company all-hands.</p>
+  </div>
+
+  <h2>Question 5: How do you handle tight deadlines?</h2>
+
+  <div class="example">
+    <strong>Sample Response:</strong>
+    <p><strong>Situation:</strong> Two weeks before a major product launch, we discovered that our authentication service couldn't handle the projected load based on load testing results -- it was failing at 500 concurrent users when we expected 5,000.</p>
+    <p><strong>Task:</strong> I needed to fix the performance issues without delaying the launch.</p>
+    <p><strong>Action:</strong> I prioritized ruthlessly. First, I profiled the service and identified that 80% of the latency came from two issues: unoptimized database queries (no indexing on the session table) and synchronous token validation that could be cached. I added database indexes (immediate 3x improvement), implemented Redis caching for JWT token validation (eliminated 90% of DB hits), and set up connection pooling. For the remaining edge cases that needed more time, I worked with my PM to scope them out of the launch and schedule them for a fast-follow release. I also set up load testing in CI to prevent regression.</p>
+    <p><strong>Result:</strong> The service handled 8,000 concurrent users in load testing, 60% above our target. We launched on time with zero authentication-related incidents. The deferred items were completed in the following sprint.</p>
+  </div>
+
+  <h2>Question 6: Tell me about a time you mentored someone or helped a teammate grow.</h2>
+
+  <div class="example">
+    <strong>Sample Response:</strong>
+    <p><strong>Situation:</strong> A junior developer joined our team and was struggling with code reviews -- their PRs consistently had architectural issues and took 3-4 review cycles to merge.</p>
+    <p><strong>Task:</strong> As a senior engineer, I wanted to help them improve without being discouraging.</p>
+    <p><strong>Action:</strong> I started with a 1:1 where I asked about their experience and learning goals. I implemented several strategies: (1) paired programming sessions twice a week on complex features, (2) "design before code" -- I asked them to write a brief design doc before starting any task, which I'd review in 15 minutes, catching issues before code was written, (3) I refactored one of my own PRs during a team demo to show that even experienced engineers iterate. I also set up a shared reading list with links to relevant design pattern articles.</p>
+    <p><strong>Result:</strong> Within 3 months, their PRs went from 3-4 review cycles to typically 1-2. They started proactively writing design docs and eventually mentored a new intern using the same approach. My manager noted this as a key example of "raising the team's bar" during my performance review.</p>
+  </div>
+
+  <h2>Question 7: Describe a time you had to learn a new technology quickly.</h2>
+
+  <div class="example">
+    <strong>Sample Response:</strong>
+    <p><strong>Situation:</strong> Our team decided to migrate from REST to GraphQL for our mobile app's API layer. I had no prior GraphQL experience, and I was expected to lead the implementation starting in 2 weeks.</p>
+    <p><strong>Task:</strong> I needed to become proficient enough in GraphQL to design the schema and lead the migration.</p>
+    <p><strong>Action:</strong> I created a structured learning plan: Week 1 -- completed an online course, read the official spec, and built a small prototype. Week 2 -- studied production GraphQL implementations (GitHub's API, Shopify's API) and identified patterns relevant to our use case. I also set up a lunch-and-learn where I taught the basics to the team, which forced me to solidify my understanding. I drafted the initial schema and got feedback from a friend at another company who had extensive GraphQL experience.</p>
+    <p><strong>Result:</strong> I led the migration successfully over 6 weeks. The mobile team reported 40% fewer API calls due to GraphQL's flexible queries, and app load time decreased by 25%. I published an internal blog post about the migration that became a reference for other teams adopting GraphQL.</p>
+  </div>
+
+  <h2>Question 8: How do you prioritize when you have multiple urgent tasks?</h2>
+
+  <div class="example">
+    <strong>Sample Response:</strong>
+    <p><strong>Situation:</strong> During a sprint, I was simultaneously dealing with: a production bug affecting 10% of users, a feature deadline for a partner integration, and a code review blocking two teammates.</p>
+    <p><strong>Task:</strong> I needed to handle all three without dropping the ball on any.</p>
+    <p><strong>Action:</strong> I assessed impact and urgency: (1) Production bug -- highest priority (revenue impact, affecting users NOW). I spent the first 2 hours diagnosing and deploying a hotfix. (2) Code reviews -- took 30 minutes between tasks, unblocking my teammates so they could continue working. (3) Partner feature -- I communicated with the PM about the production issue, reset expectations on the timeline (pushed by 1 day), and focused on it after the bug was resolved. I also sent a status update to stakeholders so no one was surprised.</p>
+    <p><strong>Result:</strong> Production bug was fixed within 3 hours. Teammates were unblocked the same morning. The partner feature was delivered 1 day late, but the PM had already aligned with the partner. My manager appreciated the transparent communication and prioritization.</p>
+  </div>
+
+  <h2>Question 9: Tell me about a time you improved a process or system without being asked.</h2>
+
+  <div class="example">
+    <strong>Sample Response:</strong>
+    <p><strong>Situation:</strong> Our CI/CD pipeline took 45 minutes to run, and developers were frequently context-switching while waiting for builds. I noticed this in our team retrospective as a consistent pain point.</p>
+    <p><strong>Task:</strong> I took the initiative to optimize the pipeline even though it wasn't on any sprint's backlog.</p>
+    <p><strong>Action:</strong> I analyzed the pipeline stages and found: (1) tests weren't parallelized, (2) Docker layers weren't cached, (3) we were running the full test suite on every commit. I parallelized tests across 4 workers, implemented Docker layer caching, and set up a tiered testing strategy -- fast unit tests on every push, integration tests on PR creation, and full E2E on merge to main. I did this work during "innovation time" over two weeks.</p>
+    <p><strong>Result:</strong> Pipeline time dropped from 45 minutes to 12 minutes. Developer satisfaction survey scores for "tooling" improved from 3.2/5 to 4.5/5. The approach was adopted by three other teams.</p>
+  </div>
+
+  <h2>Question 10: Where do you see yourself in 5 years?</h2>
+
+  <div class="example">
+    <strong>Sample Response:</strong>
+    <p>In 5 years, I see myself as a senior or staff engineer who has deep expertise in distributed systems and a track record of delivering high-impact projects. I want to grow in two dimensions: technically, by tackling increasingly complex system design challenges and becoming a go-to person for architectural decisions; and in leadership, by mentoring engineers, influencing technical direction, and contributing to a strong engineering culture. I'm excited about this role because it aligns with both -- I'd work on systems at scale while collaborating with talented engineers I can learn from.</p>
+  </div>
+
+  <h2>Interviewer Evaluation Rubric</h2>
+  <table>
+    <tr><th>Signal</th><th>Strong</th><th>Weak</th></tr>
+    <tr><td>Ownership</td><td>Uses "I", takes responsibility, drives action</td><td>Uses "we" exclusively, passive role, blame others</td></tr>
+    <tr><td>Impact</td><td>Quantified results, clear business/user impact</td><td>Vague outcomes, no metrics</td></tr>
+    <tr><td>Self-awareness</td><td>Acknowledges mistakes, describes growth</td><td>Perfect in every story, no self-reflection</td></tr>
+    <tr><td>Communication</td><td>Structured (STAR), concise (2-3 min), clear</td><td>Rambling, unstructured, too long or too short</td></tr>
+    <tr><td>Technical depth</td><td>Explains technical decisions and trade-offs</td><td>Surface-level, buzzword-heavy</td></tr>
+    <tr><td>Collaboration</td><td>Shows teamwork, gives credit, seeks feedback</td><td>Solo hero, dismissive of others</td></tr>
+    <tr><td>Growth mindset</td><td>Learned from failures, adapted approach</td><td>Rigid, defensive about past decisions</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "In the STAR method, which component should take the most time?",
+        "options": ["Situation", "Task", "Action", "Result"],
+        "answer": 2,
+        "explanation": "The Action section should be 50-60% of your answer. This is where you demonstrate YOUR specific contributions, decisions, and problem-solving approach."
+      },
+      {
+        "question": "What should you avoid when answering 'Tell me about a time you failed'?",
+        "options": [
+          "Admitting you made a mistake",
+          "Blaming others or external factors",
+          "Explaining what you learned",
+          "Describing the impact of the failure"
+        ],
+        "answer": 1,
+        "explanation": "Never blame others. Interviewers want to see accountability, self-awareness, and growth. Taking ownership of mistakes and showing what you learned is a strong positive signal."
+      },
+      {
+        "question": "Why should you use 'I' instead of 'we' in behavioral answers?",
+        "options": [
+          "It sounds more professional",
+          "The interviewer wants to understand YOUR specific contribution",
+          "It makes the story shorter",
+          "It shows you work alone"
+        ],
+        "answer": 1,
+        "explanation": "Interviewers need to evaluate YOUR skills and contributions. Using 'we' makes it unclear what your role was. You can acknowledge the team while clearly stating your individual actions."
+      },
+      {
+        "question": "What makes a behavioral answer 'strong' in terms of results?",
+        "options": [
+          "Saying 'it went well'",
+          "Quantified outcomes with specific metrics and business impact",
+          "Describing how happy your manager was",
+          "Listing all the technologies you used"
+        ],
+        "answer": 1,
+        "explanation": "Strong results are specific and quantifiable: '40% reduction in load time', '$200K in recovered revenue', '85% reduction in manual work'. Vague statements like 'it went well' are unconvincing."
+      },
+      {
+        "question": "How many prepared stories should you have for behavioral interviews?",
+        "options": ["1-2 very detailed stories", "6-8 adaptable stories", "15+ stories, one for each question", "You should improvise every answer"],
+        "answer": 1,
+        "explanation": "6-8 well-prepared stories can be adapted to cover most behavioral questions. Each story should demonstrate multiple qualities (leadership, problem-solving, conflict resolution). This gives you flexibility without over-preparing."
+      }
+    ]
+  }
+  </script>
+</article>

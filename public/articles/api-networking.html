@@ -1,0 +1,331 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>API &amp; Networking for Developers</h1>
+
+  <h2>1. REST vs GraphQL vs gRPC</h2>
+
+  <table>
+    <tr><th>Feature</th><th>REST</th><th>GraphQL</th><th>gRPC</th></tr>
+    <tr><td>Protocol</td><td>HTTP</td><td>HTTP (usually POST)</td><td>HTTP/2</td></tr>
+    <tr><td>Data format</td><td>JSON (usually)</td><td>JSON</td><td>Protocol Buffers (binary)</td></tr>
+    <tr><td>Schema</td><td>Optional (OpenAPI)</td><td>Required (SDL)</td><td>Required (.proto files)</td></tr>
+    <tr><td>Endpoint style</td><td>Multiple endpoints (/users, /posts)</td><td>Single endpoint (/graphql)</td><td>Service methods</td></tr>
+    <tr><td>Over/Under-fetching</td><td>Common problem</td><td>Client specifies exactly what it needs</td><td>Defined by protobuf message</td></tr>
+    <tr><td>Real-time</td><td>Polling / WebSockets</td><td>Subscriptions (WebSockets)</td><td>Bidirectional streaming</td></tr>
+    <tr><td>Caching</td><td>Easy (HTTP caching, CDN)</td><td>Harder (POST requests, custom)</td><td>No built-in HTTP caching</td></tr>
+    <tr><td>Best for</td><td>Public APIs, simple CRUD</td><td>Complex UIs, mobile apps</td><td>Microservices, low latency</td></tr>
+  </table>
+
+  <h3>REST Example</h3>
+  <pre>// Multiple requests needed for a user profile page
+GET /api/users/123          -> { id, name, email }
+GET /api/users/123/posts    -> [{ id, title, body }, ...]
+GET /api/users/123/followers -> [{ id, name }, ...]
+
+// Problem: 3 round trips, over-fetching (get all fields even if UI only needs name)</pre>
+
+  <h3>GraphQL Example</h3>
+  <pre>// Single request, client specifies exactly what it needs
+POST /graphql
+{
+  query {
+    user(id: "123") {
+      name
+      posts(first: 5) {
+        title
+      }
+      followers {
+        name
+      }
+    }
+  }
+}
+
+// Response matches the query shape exactly
+{
+  "data": {
+    "user": {
+      "name": "Alice",
+      "posts": [{ "title": "Hello World" }, ...],
+      "followers": [{ "name": "Bob" }, ...]
+    }
+  }
+}</pre>
+
+  <h3>gRPC Example</h3>
+  <pre>// user.proto -- Protocol Buffer definition
+syntax = "proto3";
+
+service UserService {
+  rpc GetUser (GetUserRequest) returns (User);
+  rpc ListUsers (ListUsersRequest) returns (stream User);  // server streaming
+}
+
+message GetUserRequest {
+  string id = 1;
+}
+
+message User {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+}
+
+// gRPC supports 4 communication patterns:
+// 1. Unary: single request, single response
+// 2. Server streaming: single request, stream of responses
+// 3. Client streaming: stream of requests, single response
+// 4. Bidirectional streaming: stream in both directions</pre>
+
+  <h2>2. WebSockets</h2>
+  <p>Full-duplex communication channel over a single TCP connection. Both client and server can send messages at any time.</p>
+
+  <h3>When to Use WebSockets</h3>
+  <table>
+    <tr><th>Use Case</th><th>Why WebSockets</th></tr>
+    <tr><td>Chat applications</td><td>Real-time bidirectional messaging</td></tr>
+    <tr><td>Live collaboration (Google Docs)</td><td>Instant updates between users</td></tr>
+    <tr><td>Trading platforms</td><td>Real-time price updates</td></tr>
+    <tr><td>Multiplayer games</td><td>Low-latency state synchronization</td></tr>
+    <tr><td>Live notifications</td><td>Server-initiated push</td></tr>
+  </table>
+
+  <pre>// Server (Node.js with ws library)
+const WebSocket = require('ws');
+const wss = new WebSocket.Server({ port: 8080 });
+
+wss.on('connection', (ws) => {
+  console.log('Client connected');
+
+  ws.on('message', (message) => {
+    // Broadcast to all clients
+    wss.clients.forEach(client => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(message);
+      }
+    });
+  });
+
+  ws.on('close', () => console.log('Client disconnected'));
+});
+
+// Client
+const ws = new WebSocket('ws://localhost:8080');
+ws.onopen = () => ws.send(JSON.stringify({ type: 'chat', text: 'Hello!' }));
+ws.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  displayMessage(data);
+};</pre>
+
+  <h2>3. Server-Sent Events (SSE)</h2>
+  <p>SSE provides a one-way channel from server to client over HTTP. Simpler than WebSockets for server-push scenarios.</p>
+
+  <pre>// Server (Node.js/Express)
+app.get('/events', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+
+  const sendEvent = (data) => {
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+  };
+
+  // Send events periodically
+  const interval = setInterval(() => {
+    sendEvent({ time: new Date().toISOString(), price: Math.random() * 100 });
+  }, 1000);
+
+  req.on('close', () => clearInterval(interval));
+});
+
+// Client
+const source = new EventSource('/events');
+source.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  updateDashboard(data);
+};
+source.onerror = () => console.log('SSE connection error');</pre>
+
+  <h3>SSE vs WebSocket</h3>
+  <table>
+    <tr><th>Feature</th><th>SSE</th><th>WebSocket</th></tr>
+    <tr><td>Direction</td><td>Server to client only</td><td>Bidirectional</td></tr>
+    <tr><td>Protocol</td><td>HTTP</td><td>WS/WSS (upgrade from HTTP)</td></tr>
+    <tr><td>Reconnection</td><td>Automatic</td><td>Manual</td></tr>
+    <tr><td>Data format</td><td>Text only</td><td>Text and binary</td></tr>
+    <tr><td>Browser support</td><td>All modern (no IE)</td><td>All modern</td></tr>
+    <tr><td>Proxy friendly</td><td>Yes (standard HTTP)</td><td>Sometimes problematic</td></tr>
+    <tr><td>Best for</td><td>Notifications, live feeds, dashboards</td><td>Chat, gaming, collaboration</td></tr>
+  </table>
+
+  <h2>4. CDN (Content Delivery Network)</h2>
+  <p>A CDN is a geographically distributed network of proxy servers that cache and serve content from locations closer to users.</p>
+
+  <h3>How CDN Works</h3>
+  <pre>Without CDN:
+User (Tokyo) --[200ms]--> Origin Server (New York)
+
+With CDN:
+User (Tokyo) --[10ms]--> CDN Edge (Tokyo) --cache hit--> Response
+User (Tokyo) --[10ms]--> CDN Edge (Tokyo) --cache miss--> Origin --[200ms]--> Cache + Response
+
+CDN serves: static assets (images, CSS, JS), videos, API responses (with caching headers)</pre>
+
+  <h3>CDN Benefits</h3>
+  <table>
+    <tr><th>Benefit</th><th>Details</th></tr>
+    <tr><td>Lower latency</td><td>Content served from nearest edge server</td></tr>
+    <tr><td>Reduced origin load</td><td>Edge servers handle majority of requests</td></tr>
+    <tr><td>DDoS protection</td><td>Distributed network absorbs attack traffic</td></tr>
+    <tr><td>High availability</td><td>If one edge fails, traffic routes to another</td></tr>
+    <tr><td>SSL termination</td><td>TLS handled at edge, reducing origin overhead</td></tr>
+  </table>
+
+  <h3>Cache Invalidation Strategies</h3>
+  <pre>// 1. Cache-Control headers
+Cache-Control: public, max-age=31536000  // cache for 1 year (immutable assets)
+Cache-Control: no-cache                   // always revalidate
+Cache-Control: no-store                   // never cache
+
+// 2. Cache busting with file hashing
+&lt;link rel="stylesheet" href="/styles.abc123.css"&gt;
+&lt;script src="/app.def456.js"&gt;&lt;/script&gt;
+// New hash on content change = new URL = cache miss = fresh content
+
+// 3. Purge API
+// POST /cdn/purge { "urls": ["/api/products"] }
+
+// 4. Stale-while-revalidate
+Cache-Control: max-age=60, stale-while-revalidate=300
+// Serve stale for up to 300s while fetching fresh in background</pre>
+
+  <h2>5. DNS Resolution Flow (Full Picture)</h2>
+  <pre>User types: https://www.example.com/page
+
+Step 1: DNS Resolution
+  Browser cache -> OS cache -> Router cache -> ISP Recursive Resolver
+  -> Root (.): "Ask .com TLD"
+  -> .com TLD: "Ask ns1.example.com"
+  -> Authoritative: "www.example.com = 93.184.216.34"
+
+Step 2: TCP Connection
+  Client <--SYN/SYN-ACK/ACK--> Server (93.184.216.34:443)
+
+Step 3: TLS Handshake
+  ClientHello -> ServerHello + Cert -> Key Exchange -> Encrypted
+
+Step 4: HTTP Request
+  GET /page HTTP/2
+  Host: www.example.com
+
+Step 5: Server Processing
+  Route -> Middleware -> Controller -> Database -> Response
+
+Step 6: HTTP Response
+  HTTP/2 200 OK
+  Content-Type: text/html
+  [HTML body]
+
+Step 7: Browser Rendering
+  Parse HTML -> Build DOM -> Parse CSS -> CSSOM -> Render Tree
+  -> Layout -> Paint -> Composite
+
+Total time breakdown (typical):
+  DNS:     ~20-120ms (cached: ~0ms)
+  TCP:     ~10-100ms (1 RTT)
+  TLS:     ~10-100ms (1-2 RTT)
+  Request: ~10-200ms (server processing)
+  TTFB:    ~50-500ms (Time to First Byte)
+  Render:  ~100-1000ms (depends on page complexity)</pre>
+
+  <h2>6. Long Polling vs Polling vs WebSocket</h2>
+  <table>
+    <tr><th>Technique</th><th>How It Works</th><th>Latency</th><th>Efficiency</th></tr>
+    <tr><td>Short Polling</td><td>Client repeatedly requests every N seconds</td><td>Up to N seconds</td><td>Low (many empty responses)</td></tr>
+    <tr><td>Long Polling</td><td>Server holds request until new data; client reconnects after response</td><td>Near real-time</td><td>Medium (connection overhead)</td></tr>
+    <tr><td>WebSocket</td><td>Persistent bidirectional connection</td><td>Real-time</td><td>High (minimal overhead)</td></tr>
+    <tr><td>SSE</td><td>Persistent server-to-client stream</td><td>Real-time</td><td>High (one direction)</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "What is the main advantage of GraphQL over REST?",
+        "options": [
+          "Better security",
+          "Client specifies exactly the data it needs, avoiding over/under-fetching",
+          "Faster binary protocol",
+          "Built-in real-time support"
+        ],
+        "answer": 1,
+        "explanation": "GraphQL lets the client define the exact shape and fields of the response, eliminating over-fetching (getting too much data) and under-fetching (needing multiple requests)."
+      },
+      {
+        "question": "Which communication protocol uses Protocol Buffers and HTTP/2?",
+        "options": ["REST", "GraphQL", "gRPC", "WebSocket"],
+        "answer": 2,
+        "explanation": "gRPC uses Protocol Buffers for serialization (compact binary format) and HTTP/2 for transport (multiplexing, streaming). It's designed for efficient microservice communication."
+      },
+      {
+        "question": "When should you choose SSE over WebSockets?",
+        "options": [
+          "When you need bidirectional communication",
+          "When you only need server-to-client push (notifications, feeds)",
+          "When you need to send binary data",
+          "When you need the lowest possible latency"
+        ],
+        "answer": 1,
+        "explanation": "SSE is simpler and works over standard HTTP, making it ideal for one-way server-to-client streaming. It has automatic reconnection. Use WebSockets when you need bidirectional communication."
+      },
+      {
+        "question": "What is the purpose of cache busting with file hashes?",
+        "options": [
+          "Improve security",
+          "Reduce file sizes",
+          "Ensure browsers fetch the latest version when content changes",
+          "Speed up DNS resolution"
+        ],
+        "answer": 2,
+        "explanation": "Adding a content hash to filenames (e.g., app.abc123.js) means the URL changes when content changes, forcing browsers to fetch the new file instead of using a stale cached version."
+      },
+      {
+        "question": "In the full DNS resolution flow, what does the root name server return?",
+        "options": [
+          "The final IP address",
+          "The address of the TLD name server for the domain's extension",
+          "The website's HTML content",
+          "A cached response from the ISP"
+        ],
+        "answer": 1,
+        "explanation": "Root name servers know the addresses of TLD (Top-Level Domain) servers. For example.com, the root server says 'ask the .com TLD server' and provides its address."
+      },
+      {
+        "question": "What is the key problem with short polling?",
+        "options": [
+          "It's too complex to implement",
+          "It wastes bandwidth and server resources with frequent empty requests",
+          "It doesn't work with HTTP",
+          "It requires WebSocket support"
+        ],
+        "answer": 1,
+        "explanation": "Short polling sends requests at fixed intervals regardless of whether new data exists, resulting in many wasted requests (empty responses) and unnecessary server load."
+      }
+    ]
+  }
+  </script>
+</article>

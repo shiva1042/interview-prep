@@ -1,0 +1,229 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Networking Fundamentals</h1>
+
+  <h2>1. OSI Model (7 Layers)</h2>
+  <p>The OSI (Open Systems Interconnection) model is a conceptual framework that describes how network communication works in 7 layers.</p>
+
+  <table>
+    <tr><th>Layer</th><th>Name</th><th>Function</th><th>Protocols/Devices</th><th>Data Unit</th></tr>
+    <tr><td>7</td><td><strong>Application</strong></td><td>User-facing protocols and services</td><td>HTTP, FTP, SMTP, DNS, SSH</td><td>Data</td></tr>
+    <tr><td>6</td><td><strong>Presentation</strong></td><td>Data formatting, encryption, compression</td><td>SSL/TLS, JPEG, ASCII, JSON</td><td>Data</td></tr>
+    <tr><td>5</td><td><strong>Session</strong></td><td>Manage sessions between applications</td><td>NetBIOS, RPC, PPTP</td><td>Data</td></tr>
+    <tr><td>4</td><td><strong>Transport</strong></td><td>End-to-end communication, reliability</td><td>TCP, UDP</td><td>Segment/Datagram</td></tr>
+    <tr><td>3</td><td><strong>Network</strong></td><td>Routing and logical addressing</td><td>IP, ICMP, Routers</td><td>Packet</td></tr>
+    <tr><td>2</td><td><strong>Data Link</strong></td><td>Node-to-node transfer, MAC addressing</td><td>Ethernet, Wi-Fi, Switches</td><td>Frame</td></tr>
+    <tr><td>1</td><td><strong>Physical</strong></td><td>Raw bit transmission over physical medium</td><td>Cables, Hubs, Radio signals</td><td>Bits</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Mnemonic (top to bottom):</strong> "All People Seem To Need Data Processing" (Application, Presentation, Session, Transport, Network, Data Link, Physical)
+  </div>
+
+  <h2>2. TCP/IP Stack (4 Layers)</h2>
+  <p>The practical model used on the internet. Maps to OSI but combines some layers.</p>
+
+  <table>
+    <tr><th>TCP/IP Layer</th><th>OSI Equivalent</th><th>Key Protocols</th></tr>
+    <tr><td><strong>Application</strong></td><td>Application + Presentation + Session</td><td>HTTP, DNS, FTP, SMTP, SSH</td></tr>
+    <tr><td><strong>Transport</strong></td><td>Transport</td><td>TCP, UDP</td></tr>
+    <tr><td><strong>Internet</strong></td><td>Network</td><td>IP (v4/v6), ICMP, ARP</td></tr>
+    <tr><td><strong>Network Access</strong></td><td>Data Link + Physical</td><td>Ethernet, Wi-Fi, PPP</td></tr>
+  </table>
+
+  <h3>Encapsulation</h3>
+  <pre>Sending data:
+Application:     [HTTP Data]
+Transport:       [TCP Header | HTTP Data]              = Segment
+Internet:        [IP Header | TCP Header | HTTP Data]  = Packet
+Network Access:  [Eth Header | IP Header | TCP | Data | Eth Trailer] = Frame
+
+Each layer wraps the previous layer's data with its own header.
+The receiving side unwraps (decapsulates) in reverse order.</pre>
+
+  <h2>3. IP Addressing</h2>
+
+  <h3>IPv4</h3>
+  <p>32-bit address written as four octets in dotted decimal notation (e.g., 192.168.1.100).</p>
+
+  <table>
+    <tr><th>Class</th><th>Range</th><th>Default Mask</th><th>Networks</th><th>Hosts per Network</th></tr>
+    <tr><td>A</td><td>1.0.0.0 - 126.255.255.255</td><td>/8 (255.0.0.0)</td><td>126</td><td>~16.7 million</td></tr>
+    <tr><td>B</td><td>128.0.0.0 - 191.255.255.255</td><td>/16 (255.255.0.0)</td><td>~16,000</td><td>65,534</td></tr>
+    <tr><td>C</td><td>192.0.0.0 - 223.255.255.255</td><td>/24 (255.255.255.0)</td><td>~2 million</td><td>254</td></tr>
+  </table>
+
+  <h3>Private IP Ranges (RFC 1918)</h3>
+  <table>
+    <tr><th>Class</th><th>Range</th><th>CIDR</th><th>Common Use</th></tr>
+    <tr><td>A</td><td>10.0.0.0 - 10.255.255.255</td><td>10.0.0.0/8</td><td>Large enterprises</td></tr>
+    <tr><td>B</td><td>172.16.0.0 - 172.31.255.255</td><td>172.16.0.0/12</td><td>Medium networks</td></tr>
+    <tr><td>C</td><td>192.168.0.0 - 192.168.255.255</td><td>192.168.0.0/16</td><td>Home/small office</td></tr>
+  </table>
+
+  <h3>Special Addresses</h3>
+  <table>
+    <tr><th>Address</th><th>Purpose</th></tr>
+    <tr><td>127.0.0.1</td><td>Loopback (localhost)</td></tr>
+    <tr><td>0.0.0.0</td><td>Default route / all interfaces</td></tr>
+    <tr><td>255.255.255.255</td><td>Broadcast</td></tr>
+    <tr><td>169.254.x.x</td><td>Link-local (APIPA, when DHCP fails)</td></tr>
+  </table>
+
+  <h2>4. Subnetting</h2>
+  <p>Subnetting divides a network into smaller sub-networks by borrowing bits from the host portion of the IP address.</p>
+
+  <div class="example">
+    <strong>Example: Subnet 192.168.1.0/24 into 4 subnets</strong>
+    <pre>Original: 192.168.1.0/24 (256 addresses, 254 usable hosts)
+
+Need 4 subnets -> borrow 2 bits from host (2^2 = 4)
+New mask: /26 (255.255.255.192)
+
+Subnet 1: 192.168.1.0/26    (hosts: .1 - .62,   broadcast: .63)
+Subnet 2: 192.168.1.64/26   (hosts: .65 - .126,  broadcast: .127)
+Subnet 3: 192.168.1.128/26  (hosts: .129 - .190, broadcast: .191)
+Subnet 4: 192.168.1.192/26  (hosts: .193 - .254, broadcast: .255)
+
+Each subnet: 64 addresses, 62 usable hosts (first = network, last = broadcast)</pre>
+  </div>
+
+  <h3>Quick Subnetting Reference</h3>
+  <table>
+    <tr><th>CIDR</th><th>Subnet Mask</th><th>Block Size</th><th>Usable Hosts</th></tr>
+    <tr><td>/24</td><td>255.255.255.0</td><td>256</td><td>254</td></tr>
+    <tr><td>/25</td><td>255.255.255.128</td><td>128</td><td>126</td></tr>
+    <tr><td>/26</td><td>255.255.255.192</td><td>64</td><td>62</td></tr>
+    <tr><td>/27</td><td>255.255.255.224</td><td>32</td><td>30</td></tr>
+    <tr><td>/28</td><td>255.255.255.240</td><td>16</td><td>14</td></tr>
+    <tr><td>/29</td><td>255.255.255.248</td><td>8</td><td>6</td></tr>
+    <tr><td>/30</td><td>255.255.255.252</td><td>4</td><td>2</td></tr>
+    <tr><td>/32</td><td>255.255.255.255</td><td>1</td><td>1</td></tr>
+  </table>
+
+  <h2>5. DNS (Domain Name System)</h2>
+  <p>DNS translates human-readable domain names (google.com) to IP addresses (142.250.80.46).</p>
+
+  <h3>DNS Resolution Process</h3>
+  <pre>User types: www.example.com
+
+1. Browser cache -> Found? Return IP
+2. OS cache (hosts file) -> Found? Return IP
+3. Recursive resolver (ISP's DNS) -> Found in cache? Return IP
+4. Root name server (.): "Ask .com TLD server"
+5. TLD name server (.com): "Ask example.com's authoritative server"
+6. Authoritative name server: "www.example.com = 93.184.216.34"
+7. Response cached at each level with TTL</pre>
+
+  <h3>DNS Record Types</h3>
+  <table>
+    <tr><th>Type</th><th>Purpose</th><th>Example</th></tr>
+    <tr><td><strong>A</strong></td><td>Domain to IPv4 address</td><td>example.com -> 93.184.216.34</td></tr>
+    <tr><td><strong>AAAA</strong></td><td>Domain to IPv6 address</td><td>example.com -> 2606:2800:220:1:...</td></tr>
+    <tr><td><strong>CNAME</strong></td><td>Alias to another domain</td><td>www.example.com -> example.com</td></tr>
+    <tr><td><strong>MX</strong></td><td>Mail server for domain</td><td>example.com -> mail.example.com (priority 10)</td></tr>
+    <tr><td><strong>NS</strong></td><td>Authoritative name servers</td><td>example.com -> ns1.example.com</td></tr>
+    <tr><td><strong>TXT</strong></td><td>Arbitrary text (SPF, DKIM, verification)</td><td>example.com -> "v=spf1 include:..."</td></tr>
+    <tr><td><strong>SRV</strong></td><td>Service location</td><td>_sip._tcp.example.com -> sipserver.example.com:5060</td></tr>
+    <tr><td><strong>PTR</strong></td><td>Reverse DNS (IP to domain)</td><td>34.216.184.93 -> example.com</td></tr>
+  </table>
+
+  <h2>6. DHCP (Dynamic Host Configuration Protocol)</h2>
+  <p>DHCP automatically assigns IP addresses and network configuration to devices on a network.</p>
+
+  <h3>DORA Process</h3>
+  <pre>Client                          Server
+  |                                |
+  |--- DISCOVER (broadcast) ------>|  "Any DHCP servers out there?"
+  |                                |
+  |<----- OFFER -------------------|  "Here's an IP: 192.168.1.50"
+  |                                |
+  |--- REQUEST (broadcast) ------->|  "I'll take 192.168.1.50"
+  |                                |
+  |<----- ACK --------------------|  "It's yours! Lease: 24 hours"
+  |                                |
+
+DHCP provides:
+- IP address
+- Subnet mask
+- Default gateway
+- DNS server addresses
+- Lease duration</pre>
+
+  <h2>7. NAT (Network Address Translation)</h2>
+  <p>NAT allows multiple devices on a private network to share a single public IP address.</p>
+  <table>
+    <tr><th>Type</th><th>Description</th></tr>
+    <tr><td>Static NAT</td><td>1-to-1 mapping: private IP to public IP</td></tr>
+    <tr><td>Dynamic NAT</td><td>Pool of public IPs shared among hosts</td></tr>
+    <tr><td>PAT (Port Address Translation)</td><td>Many-to-1: different ports distinguish connections (most common)</td></tr>
+  </table>
+
+  <pre>// PAT Example (home router)
+Internal: 192.168.1.10:3000 -> External: 203.0.113.1:40001
+Internal: 192.168.1.11:3000 -> External: 203.0.113.1:40002
+Internal: 192.168.1.10:3001 -> External: 203.0.113.1:40003
+
+// Router maintains a NAT table mapping internal IP:port to external port</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "Which OSI layer is responsible for routing and logical addressing?",
+        "options": ["Data Link (Layer 2)", "Network (Layer 3)", "Transport (Layer 4)", "Session (Layer 5)"],
+        "answer": 1,
+        "explanation": "The Network layer (Layer 3) handles routing packets between networks using logical (IP) addresses. Layer 2 handles MAC addresses within a local network."
+      },
+      {
+        "question": "How many usable host addresses are in a /26 subnet?",
+        "options": ["64", "62", "32", "30"],
+        "answer": 1,
+        "explanation": "/26 means 6 host bits (32-26), giving 2^6 = 64 addresses. Subtract 2 (network address and broadcast) = 62 usable hosts."
+      },
+      {
+        "question": "What DNS record type maps a domain name to an IPv4 address?",
+        "options": ["CNAME", "MX", "A", "AAAA"],
+        "answer": 2,
+        "explanation": "An A record maps a domain name to an IPv4 address. AAAA maps to IPv6. CNAME is an alias. MX is for mail servers."
+      },
+      {
+        "question": "What does DHCP's DORA stand for?",
+        "options": [
+          "Data, Offer, Request, Acknowledge",
+          "Discover, Offer, Request, Acknowledge",
+          "Discover, Open, Reply, Accept",
+          "Data, Open, Request, Accept"
+        ],
+        "answer": 1,
+        "explanation": "DORA: Discover (client broadcasts to find servers), Offer (server proposes IP), Request (client accepts an offer), Acknowledge (server confirms assignment)."
+      },
+      {
+        "question": "Which IP address range is reserved for private networks (Class C)?",
+        "options": [
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "127.0.0.0/8"
+        ],
+        "answer": 2,
+        "explanation": "192.168.0.0/16 is the Class C private range. 10.0.0.0/8 is Class A private. 172.16.0.0/12 is Class B private. 127.0.0.0/8 is loopback."
+      }
+    ]
+  }
+  </script>
+</article>

@@ -1,0 +1,400 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Prototypes and Classes in JavaScript</h1>
+
+  <h2>1. The Prototype Chain</h2>
+
+  <p>Every JavaScript object has an internal link to another object called its <strong>prototype</strong>. When you access a property on an object, JavaScript first looks on the object itself, then walks up the prototype chain until it finds the property or reaches <code>null</code>.</p>
+
+  <pre>
+const animal = {
+  type: "Animal",
+  speak() {
+    return `${this.name} makes a sound.`;
+  }
+};
+
+const dog = Object.create(animal);
+dog.name = "Rex";
+dog.bark = function() {
+  return `${this.name} barks!`;
+};
+
+console.log(dog.bark());           // "Rex barks!" (own property)
+console.log(dog.speak());          // "Rex makes a sound." (inherited from animal)
+console.log(dog.type);             // "Animal" (inherited from animal)
+console.log(dog.toString());       // "[object Object]" (inherited from Object.prototype)
+
+// Checking the chain
+console.log(dog.hasOwnProperty("name"));   // true
+console.log(dog.hasOwnProperty("speak"));  // false
+console.log(Object.getPrototypeOf(dog) === animal); // true
+</pre>
+
+  <div class="example">
+    <strong>Prototype Chain:</strong> <code>dog</code> -> <code>animal</code> -> <code>Object.prototype</code> -> <code>null</code>
+  </div>
+
+  <h2>2. Constructor Functions and .prototype</h2>
+
+  <pre>
+// Before ES6, constructor functions were the standard pattern
+function Person(name, age) {
+  this.name = name;
+  this.age = age;
+}
+
+// Methods added to .prototype are shared across all instances
+Person.prototype.greet = function() {
+  return `Hi, I'm ${this.name} and I'm ${this.age} years old.`;
+};
+
+Person.prototype.birthday = function() {
+  this.age++;
+};
+
+const alice = new Person("Alice", 30);
+const bob = new Person("Bob", 25);
+
+console.log(alice.greet()); // "Hi, I'm Alice and I'm 30 years old."
+console.log(bob.greet());   // "Hi, I'm Bob and I'm 25 years old."
+
+// Both instances share the same method
+console.log(alice.greet === bob.greet); // true
+
+// Understanding the relationship
+console.log(alice.__proto__ === Person.prototype);          // true
+console.log(Person.prototype.constructor === Person);       // true
+console.log(alice instanceof Person);                       // true
+console.log(alice instanceof Object);                       // true
+</pre>
+
+  <table>
+    <tr><th>Property</th><th>Lives On</th><th>Points To</th></tr>
+    <tr><td><code>__proto__</code></td><td>Every object</td><td>The object's prototype (parent)</td></tr>
+    <tr><td><code>.prototype</code></td><td>Functions only</td><td>Prototype assigned to instances created with <code>new</code></td></tr>
+    <tr><td><code>.constructor</code></td><td><code>Function.prototype</code></td><td>The function that created the prototype</td></tr>
+  </table>
+
+  <h2>3. Object.create()</h2>
+
+  <pre>
+// Object.create sets the prototype directly
+const personProto = {
+  greet() {
+    return `Hello, I'm ${this.name}`;
+  },
+  toString() {
+    return `Person(${this.name}, ${this.age})`;
+  }
+};
+
+function createPerson(name, age) {
+  const person = Object.create(personProto);
+  person.name = name;
+  person.age = age;
+  return person;
+}
+
+const p = createPerson("Alice", 30);
+console.log(p.greet());                              // "Hello, I'm Alice"
+console.log(Object.getPrototypeOf(p) === personProto); // true
+
+// Object.create(null) creates an object with NO prototype
+const dict = Object.create(null);
+dict.key = "value";
+console.log(dict.toString); // undefined (no Object.prototype methods)
+// Useful for creating pure dictionaries without inherited properties
+</pre>
+
+  <h2>4. Prototypal Inheritance (Pre-ES6)</h2>
+
+  <pre>
+function Animal(name) {
+  this.name = name;
+}
+
+Animal.prototype.speak = function() {
+  return `${this.name} makes a noise.`;
+};
+
+function Dog(name, breed) {
+  Animal.call(this, name); // Call parent constructor
+  this.breed = breed;
+}
+
+// Set up inheritance
+Dog.prototype = Object.create(Animal.prototype);
+Dog.prototype.constructor = Dog; // Fix the constructor reference
+
+Dog.prototype.bark = function() {
+  return `${this.name} barks!`;
+};
+
+// Override parent method
+Dog.prototype.speak = function() {
+  return `${this.name} barks loudly!`;
+};
+
+const rex = new Dog("Rex", "German Shepherd");
+console.log(rex.bark());           // "Rex barks!"
+console.log(rex.speak());          // "Rex barks loudly!" (overridden)
+console.log(rex instanceof Dog);   // true
+console.log(rex instanceof Animal);// true
+</pre>
+
+  <h2>5. ES6 Classes</h2>
+
+  <p>ES6 classes are syntactic sugar over the prototype-based inheritance pattern. Under the hood, they work exactly the same way.</p>
+
+  <pre>
+class Animal {
+  constructor(name) {
+    this.name = name;
+  }
+
+  speak() {
+    return `${this.name} makes a noise.`;
+  }
+
+  // Getter
+  get info() {
+    return `${this.name} (${this.constructor.name})`;
+  }
+
+  // Static method (called on the class, not instances)
+  static create(name) {
+    return new this(name);
+  }
+}
+
+class Dog extends Animal {
+  #tricks = []; // Private field (ES2022)
+
+  constructor(name, breed) {
+    super(name); // Must call super() before using 'this'
+    this.breed = breed;
+  }
+
+  speak() {
+    return `${this.name} barks!`;
+  }
+
+  learnTrick(trick) {
+    this.#tricks.push(trick);
+  }
+
+  showTricks() {
+    return `${this.name} knows: ${this.#tricks.join(", ")}`;
+  }
+
+  // Call parent method
+  parentSpeak() {
+    return super.speak();
+  }
+}
+
+const rex = new Dog("Rex", "Labrador");
+console.log(rex.speak());         // "Rex barks!"
+console.log(rex.parentSpeak());   // "Rex makes a noise."
+console.log(rex.info);            // "Rex (Dog)"
+console.log(rex instanceof Dog);  // true
+console.log(rex instanceof Animal); // true
+
+rex.learnTrick("sit");
+rex.learnTrick("shake");
+console.log(rex.showTricks());    // "Rex knows: sit, shake"
+// console.log(rex.#tricks);      // SyntaxError: Private field
+
+const cat = Animal.create("Whiskers");
+console.log(cat.speak());         // "Whiskers makes a noise."
+</pre>
+
+  <h2>6. instanceof and Type Checking</h2>
+
+  <pre>
+class Shape {}
+class Circle extends Shape {}
+class Square extends Shape {}
+
+const c = new Circle();
+
+console.log(c instanceof Circle); // true
+console.log(c instanceof Shape);  // true
+console.log(c instanceof Object); // true
+console.log(c instanceof Square); // false
+
+// How instanceof works internally:
+// It checks if Shape.prototype exists in c's prototype chain
+
+// Custom instanceof behavior with Symbol.hasInstance
+class EvenNumber {
+  static [Symbol.hasInstance](num) {
+    return typeof num === "number" && num % 2 === 0;
+  }
+}
+
+console.log(4 instanceof EvenNumber);  // true
+console.log(3 instanceof EvenNumber);  // false
+
+// Safer type checking
+function isArray(value) {
+  return Array.isArray(value); // Preferred over instanceof Array
+}
+
+function getType(value) {
+  return Object.prototype.toString.call(value).slice(8, -1);
+}
+
+console.log(getType([]));        // "Array"
+console.log(getType({}));        // "Object"
+console.log(getType(null));      // "Null"
+console.log(getType(undefined)); // "Undefined"
+console.log(getType(42));        // "Number"
+console.log(getType(/regex/));   // "RegExp"
+</pre>
+
+  <h2>7. Mixins and Composition</h2>
+
+  <pre>
+// JavaScript only supports single inheritance, but mixins provide
+// a way to compose behaviors from multiple sources
+
+const Serializable = (Base) => class extends Base {
+  serialize() {
+    return JSON.stringify(this);
+  }
+
+  static deserialize(json) {
+    return Object.assign(new this(), JSON.parse(json));
+  }
+};
+
+const Validatable = (Base) => class extends Base {
+  validate() {
+    for (const [key, value] of Object.entries(this)) {
+      if (value === null || value === undefined) {
+        throw new Error(`${key} is required`);
+      }
+    }
+    return true;
+  }
+};
+
+// Apply mixins
+class User extends Serializable(Validatable(Object)) {
+  constructor(name, email) {
+    super();
+    this.name = name;
+    this.email = email;
+  }
+}
+
+const user = new User("Alice", "alice@example.com");
+console.log(user.serialize());  // '{"name":"Alice","email":"alice@example.com"}'
+console.log(user.validate());   // true
+</pre>
+
+  <h2>8. Class Fields and Methods Summary</h2>
+
+  <table>
+    <tr><th>Feature</th><th>Syntax</th><th>Description</th></tr>
+    <tr><td>Public field</td><td><code>name = "default"</code></td><td>Instance property with default value</td></tr>
+    <tr><td>Private field</td><td><code>#name = "default"</code></td><td>Truly private, not accessible outside class</td></tr>
+    <tr><td>Static field</td><td><code>static count = 0</code></td><td>Property on the class itself</td></tr>
+    <tr><td>Static private</td><td><code>static #count = 0</code></td><td>Private property on the class</td></tr>
+    <tr><td>Getter</td><td><code>get fullName() {}</code></td><td>Computed property access</td></tr>
+    <tr><td>Setter</td><td><code>set fullName(v) {}</code></td><td>Intercept property assignment</td></tr>
+    <tr><td>Static method</td><td><code>static create() {}</code></td><td>Called on class, not instances</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Prototypes and Classes Quiz",
+    "questions": [
+      {
+        "id": "proto1",
+        "type": "multiple-choice",
+        "question": "What is the prototype chain for an array created with []?",
+        "options": [
+          "[] -> Object.prototype -> null",
+          "[] -> Array.prototype -> Object.prototype -> null",
+          "[] -> Array.prototype -> null",
+          "[] -> Function.prototype -> Object.prototype -> null"
+        ],
+        "answer": 1,
+        "explanation": "Arrays inherit from Array.prototype (which has methods like push, map, etc.), which in turn inherits from Object.prototype, which has null as its prototype."
+      },
+      {
+        "id": "proto2",
+        "type": "multiple-choice",
+        "question": "What is the difference between __proto__ and .prototype?",
+        "options": [
+          "They are the same thing",
+          "__proto__ is on every object; .prototype exists only on functions",
+          "__proto__ is only on functions; .prototype is on every object",
+          "__proto__ is deprecated and .prototype replaces it"
+        ],
+        "answer": 1,
+        "explanation": "__proto__ (or Object.getPrototypeOf) is a reference to the object's prototype, found on every object. .prototype is a property of functions, used as the prototype for instances created with 'new'."
+      },
+      {
+        "id": "proto3",
+        "type": "multiple-choice",
+        "question": "What must you call before using 'this' in a subclass constructor?",
+        "options": ["this.init()", "Object.create()", "super()", "new.target()"],
+        "answer": 2,
+        "explanation": "In a class that extends another class, you must call super() before accessing 'this' in the constructor. This calls the parent class constructor to initialize the instance."
+      },
+      {
+        "id": "proto4",
+        "type": "multiple-choice",
+        "question": "ES6 classes are:",
+        "options": [
+          "A completely new object model different from prototypes",
+          "Syntactic sugar over prototype-based inheritance",
+          "Compiled to a different runtime representation",
+          "Only available in strict mode"
+        ],
+        "answer": 1,
+        "explanation": "ES6 classes are syntactic sugar over JavaScript's existing prototype-based inheritance. Under the hood, they use the same prototype chain mechanism."
+      },
+      {
+        "id": "proto5",
+        "type": "multiple-choice",
+        "question": "What does Object.create(null) return?",
+        "options": [
+          "null",
+          "An empty object with Object.prototype as its prototype",
+          "An object with no prototype (no inherited properties)",
+          "A TypeError"
+        ],
+        "answer": 2,
+        "explanation": "Object.create(null) creates an object with no prototype at all. It has no inherited methods like toString or hasOwnProperty, making it useful as a pure dictionary."
+      },
+      {
+        "id": "proto6",
+        "type": "multiple-choice",
+        "question": "What is the output?\nclass A { x = 1; }\nclass B extends A { x = 2; }\nconst b = new B();\nconsole.log(b.x);",
+        "options": ["1", "2", "undefined", "Error"],
+        "answer": 1,
+        "explanation": "Class fields are initialized in order: parent constructor runs first (setting x to 1), then child class fields are initialized (overwriting x to 2). So b.x is 2."
+      }
+    ]
+  }
+  </script>
+</article>

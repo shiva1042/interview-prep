@@ -1,0 +1,461 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Heaps and Priority Queues</h1>
+
+  <p>A heap is a specialized tree-based data structure that satisfies the heap property: in a max-heap, each parent is greater than or equal to its children; in a min-heap, each parent is less than or equal to its children. Heaps are the backbone of priority queues and are essential for problems involving top-K elements, scheduling, and median finding.</p>
+
+  <h2>Heap Properties</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Property</th>
+        <th>Min-Heap</th>
+        <th>Max-Heap</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Root</td><td>Smallest element</td><td>Largest element</td></tr>
+      <tr><td>Parent vs Children</td><td>parent &le; children</td><td>parent &ge; children</td></tr>
+      <tr><td>Extract top</td><td>O(log n)</td><td>O(log n)</td></tr>
+      <tr><td>Peek top</td><td>O(1)</td><td>O(1)</td></tr>
+      <tr><td>Insert</td><td>O(log n)</td><td>O(log n)</td></tr>
+      <tr><td>Build heap</td><td>O(n)</td><td>O(n)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Array Representation</h3>
+  <p>Heaps are typically stored in arrays where for index <code>i</code>:</p>
+  <ul>
+    <li>Parent: <code>Math.floor((i - 1) / 2)</code></li>
+    <li>Left child: <code>2 * i + 1</code></li>
+    <li>Right child: <code>2 * i + 2</code></li>
+  </ul>
+
+  <pre>
+// Min-heap array:  [1, 3, 5, 7, 9, 8]
+//
+//       1          Index 0
+//      / \
+//     3   5        Index 1, 2
+//    / \ /
+//   7  9 8         Index 3, 4, 5</pre>
+
+  <h2>Min-Heap Implementation</h2>
+  <pre>
+// JavaScript: Full min-heap implementation
+class MinHeap {
+    constructor() {
+        this.heap = [];
+    }
+
+    size() { return this.heap.length; }
+    peek() { return this.heap[0]; }
+
+    push(val) {
+        this.heap.push(val);
+        this._bubbleUp(this.heap.length - 1);
+    }
+
+    pop() {
+        const min = this.heap[0];
+        const last = this.heap.pop();
+        if (this.heap.length &gt; 0) {
+            this.heap[0] = last;
+            this._sinkDown(0);
+        }
+        return min;
+    }
+
+    _bubbleUp(index) {
+        while (index &gt; 0) {
+            const parent = Math.floor((index - 1) / 2);
+            if (this.heap[parent] &lt;= this.heap[index]) break;
+            [this.heap[parent], this.heap[index]] = [this.heap[index], this.heap[parent]];
+            index = parent;
+        }
+    }
+
+    _sinkDown(index) {
+        const n = this.heap.length;
+        while (true) {
+            let smallest = index;
+            const left = 2 * index + 1;
+            const right = 2 * index + 2;
+
+            if (left &lt; n &amp;&amp; this.heap[left] &lt; this.heap[smallest]) smallest = left;
+            if (right &lt; n &amp;&amp; this.heap[right] &lt; this.heap[smallest]) smallest = right;
+
+            if (smallest === index) break;
+            [this.heap[smallest], this.heap[index]] = [this.heap[index], this.heap[smallest]];
+            index = smallest;
+        }
+    }
+}</pre>
+
+  <pre>
+# Python: Using the built-in heapq module (min-heap)
+import heapq
+
+# heapq provides a min-heap
+nums = [5, 3, 8, 1, 9, 2]
+heapq.heapify(nums)          # O(n) - convert list to heap
+print(nums)                   # [1, 3, 2, 5, 9, 8]
+
+heapq.heappush(nums, 0)      # O(log n) - insert
+print(heapq.heappop(nums))   # O(log n) - extract min: 0
+
+# For max-heap in Python, negate values:
+max_heap = []
+heapq.heappush(max_heap, -5)
+heapq.heappush(max_heap, -3)
+heapq.heappush(max_heap, -8)
+largest = -heapq.heappop(max_heap)  # 8</pre>
+
+  <h2>Heap Sort</h2>
+  <pre>
+// JavaScript: O(n log n) time, O(1) extra space
+function heapSort(arr) {
+    const n = arr.length;
+
+    // Build max-heap: O(n)
+    for (let i = Math.floor(n / 2) - 1; i &gt;= 0; i--) {
+        heapify(arr, n, i);
+    }
+
+    // Extract elements one by one: O(n log n)
+    for (let i = n - 1; i &gt; 0; i--) {
+        [arr[0], arr[i]] = [arr[i], arr[0]]; // Move max to end
+        heapify(arr, i, 0);                    // Restore heap
+    }
+    return arr;
+}
+
+function heapify(arr, size, root) {
+    let largest = root;
+    const left = 2 * root + 1;
+    const right = 2 * root + 2;
+
+    if (left &lt; size &amp;&amp; arr[left] &gt; arr[largest]) largest = left;
+    if (right &lt; size &amp;&amp; arr[right] &gt; arr[largest]) largest = right;
+
+    if (largest !== root) {
+        [arr[root], arr[largest]] = [arr[largest], arr[root]];
+        heapify(arr, size, largest);
+    }
+}</pre>
+
+  <div class="example">
+    <strong>Why is building a heap O(n) and not O(n log n)?</strong><br>
+    Although each sift-down is O(log n), most nodes are near the bottom where the sift-down distance is small. The sum of all sift-down operations is: n/4 * 1 + n/8 * 2 + n/16 * 3 + ... = O(n).
+  </div>
+
+  <h2>Problem 1: Kth Largest Element</h2>
+  <pre>
+# Python: O(n log k) time, O(k) space using min-heap of size k
+import heapq
+
+def find_kth_largest(nums, k):
+    # Keep a min-heap of size k
+    heap = nums[:k]
+    heapq.heapify(heap)
+
+    for num in nums[k:]:
+        if num &gt; heap[0]:
+            heapq.heapreplace(heap, num)  # Pop min and push new
+
+    return heap[0]  # kth largest
+
+# find_kth_largest([3,2,1,5,6,4], 2) => 5
+
+# Alternative: O(n) average using quickselect
+def find_kth_largest_quickselect(nums, k):
+    k = len(nums) - k  # Convert to kth smallest
+
+    def quickselect(left, right):
+        pivot = nums[right]
+        p = left
+        for i in range(left, right):
+            if nums[i] &lt;= pivot:
+                nums[p], nums[i] = nums[i], nums[p]
+                p += 1
+        nums[p], nums[right] = nums[right], nums[p]
+
+        if p == k: return nums[p]
+        elif p &lt; k: return quickselect(p + 1, right)
+        else: return quickselect(left, p - 1)
+
+    return quickselect(0, len(nums) - 1)</pre>
+
+  <h2>Problem 2: Top K Frequent Elements</h2>
+  <pre>
+// JavaScript: O(n log k) using min-heap
+function topKFrequent(nums, k) {
+    const freq = {};
+    for (const num of nums) {
+        freq[num] = (freq[num] || 0) + 1;
+    }
+
+    // Use a min-heap of size k based on frequency
+    const heap = new MinHeap(); // Stores [freq, num]
+
+    for (const [num, count] of Object.entries(freq)) {
+        heap.push([count, parseInt(num)]);
+        if (heap.size() &gt; k) {
+            heap.pop(); // Remove least frequent
+        }
+    }
+
+    return heap.heap.map(([_, num]) =&gt; num);
+}
+
+// topKFrequent([1,1,1,2,2,3], 2) => [1, 2]</pre>
+
+  <h2>Problem 3: Merge K Sorted Lists</h2>
+  <pre>
+# Python: O(N log k) time where N = total elements, k = number of lists
+import heapq
+
+def merge_k_lists(lists):
+    heap = []
+    # Initialize with first element from each list
+    for i, lst in enumerate(lists):
+        if lst:
+            heapq.heappush(heap, (lst.val, i, lst))
+
+    dummy = ListNode(0)
+    current = dummy
+
+    while heap:
+        val, idx, node = heapq.heappop(heap)
+        current.next = node
+        current = current.next
+
+        if node.next:
+            heapq.heappush(heap, (node.next.val, idx, node.next))
+
+    return dummy.next</pre>
+
+  <h2>Problem 4: Find Median from Data Stream</h2>
+  <pre>
+# Python: O(log n) add, O(1) find median
+# Use two heaps: max-heap for lower half, min-heap for upper half
+import heapq
+
+class MedianFinder:
+    def __init__(self):
+        self.small = []  # Max-heap (negated values) for lower half
+        self.large = []  # Min-heap for upper half
+
+    def add_num(self, num):
+        # Always add to small first (as negated for max-heap behavior)
+        heapq.heappush(self.small, -num)
+
+        # Ensure max of small &lt;= min of large
+        if self.small and self.large and (-self.small[0] &gt; self.large[0]):
+            val = -heapq.heappop(self.small)
+            heapq.heappush(self.large, val)
+
+        # Balance sizes: small can have at most 1 more element
+        if len(self.small) &gt; len(self.large) + 1:
+            val = -heapq.heappop(self.small)
+            heapq.heappush(self.large, val)
+        elif len(self.large) &gt; len(self.small):
+            val = heapq.heappop(self.large)
+            heapq.heappush(self.small, -val)
+
+    def find_median(self):
+        if len(self.small) &gt; len(self.large):
+            return -self.small[0]
+        return (-self.small[0] + self.large[0]) / 2.0
+
+# mf = MedianFinder()
+# mf.add_num(1)  -> median = 1
+# mf.add_num(2)  -> median = 1.5
+# mf.add_num(3)  -> median = 2</pre>
+
+  <div class="tip">
+    <strong>Two-Heap Pattern:</strong> When you need to track the median or a partition point in a stream of numbers, the two-heap approach is the standard solution. The max-heap holds the smaller half and the min-heap holds the larger half. The median is always at the top of one or both heaps.
+  </div>
+
+  <h2>Problem 5: K Closest Points to Origin</h2>
+  <pre>
+// JavaScript: O(n log k) time
+function kClosest(points, k) {
+    // Max-heap of size k (negate distance for max behavior)
+    const heap = new MaxHeap(); // Or use negation with MinHeap
+
+    for (const [x, y] of points) {
+        const dist = x * x + y * y; // No need for sqrt
+        if (heap.size() &lt; k) {
+            heap.push({ dist, point: [x, y] });
+        } else if (dist &lt; heap.peek().dist) {
+            heap.pop();
+            heap.push({ dist, point: [x, y] });
+        }
+    }
+
+    return heap.heap.map(item =&gt; item.point);
+}</pre>
+
+  <pre>
+# Python: Cleaner with heapq
+import heapq
+
+def k_closest(points, k):
+    # Use max-heap of size k (negate distance)
+    heap = []
+    for x, y in points:
+        dist = -(x * x + y * y)  # Negate for max-heap
+        if len(heap) &lt; k:
+            heapq.heappush(heap, (dist, x, y))
+        elif dist &gt; heap[0][0]:  # Closer than farthest in heap
+            heapq.heapreplace(heap, (dist, x, y))
+
+    return [[x, y] for _, x, y in heap]
+
+# k_closest([[1,3],[-2,2],[5,8],[0,1]], 2) => [[-2,2],[0,1]]</pre>
+
+  <h2>Problem 6: Reorganize String</h2>
+  <pre>
+# Python: O(n log A) where A = alphabet size
+import heapq
+from collections import Counter
+
+def reorganize_string(s):
+    count = Counter(s)
+    # Max-heap by frequency
+    heap = [(-freq, char) for char, freq in count.items()]
+    heapq.heapify(heap)
+
+    result = []
+    prev_freq, prev_char = 0, ''
+
+    while heap:
+        freq, char = heapq.heappop(heap)
+        result.append(char)
+
+        # Push previous character back (if it still has remaining count)
+        if prev_freq &lt; 0:
+            heapq.heappush(heap, (prev_freq, prev_char))
+
+        prev_freq = freq + 1  # Used one occurrence (freq is negative)
+        prev_char = char
+
+    result_str = ''.join(result)
+    return result_str if len(result_str) == len(s) else ""
+
+# reorganize_string("aab") => "aba"
+# reorganize_string("aaab") => "" (impossible)</pre>
+
+  <h2>When to Use a Heap</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Pattern</th>
+        <th>Heap Type</th>
+        <th>Problems</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Top K largest</td>
+        <td>Min-heap of size K</td>
+        <td>Kth largest, K closest points</td>
+      </tr>
+      <tr>
+        <td>Top K smallest</td>
+        <td>Max-heap of size K</td>
+        <td>Kth smallest element</td>
+      </tr>
+      <tr>
+        <td>Merge K sorted</td>
+        <td>Min-heap of K elements</td>
+        <td>Merge K sorted lists/arrays</td>
+      </tr>
+      <tr>
+        <td>Streaming median</td>
+        <td>Two heaps (max + min)</td>
+        <td>Find median from data stream</td>
+      </tr>
+      <tr>
+        <td>Scheduling</td>
+        <td>Min-heap by end time</td>
+        <td>Meeting rooms, task scheduler</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="warning">
+    <strong>Common Pitfall:</strong> Python's <code>heapq</code> only provides a min-heap. For a max-heap, negate all values before pushing and negate again when popping. Be careful with this pattern to avoid sign errors.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Heaps and Priority Queues Quiz",
+    "questions": [
+      {
+        "question": "What is the time complexity of extracting the minimum from a min-heap?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+        "answer": 1,
+        "explanation": "Extracting the minimum (root) requires replacing it with the last element and sifting down, which takes O(log n) time proportional to the tree height."
+      },
+      {
+        "question": "To find the Kth largest element in an array using a heap, which type of heap should you maintain?",
+        "options": ["Max-heap of size n", "Min-heap of size K", "Max-heap of size K", "Min-heap of size n"],
+        "answer": 1,
+        "explanation": "Maintain a min-heap of size K. The root always holds the Kth largest element. Elements smaller than the root are discarded, keeping only the K largest."
+      },
+      {
+        "question": "What is the time complexity of building a heap from an unsorted array?",
+        "options": ["O(n)", "O(n log n)", "O(n^2)", "O(log n)"],
+        "answer": 0,
+        "explanation": "Building a heap using the bottom-up heapify approach is O(n). Although each sift-down is O(log n), most nodes are near the bottom where the sift distance is small, and the total work sums to O(n)."
+      },
+      {
+        "question": "In the 'Find Median from Data Stream' problem, what do the two heaps represent?",
+        "options": [
+          "Even and odd numbers",
+          "The lower half (max-heap) and upper half (min-heap) of the sorted data",
+          "Positive and negative numbers",
+          "First half and second half of insertion order"
+        ],
+        "answer": 1,
+        "explanation": "The max-heap stores the lower half of numbers (so the maximum of the lower half is at the top), and the min-heap stores the upper half. The median is derived from the tops of these heaps."
+      },
+      {
+        "question": "How does Python's heapq module implement a max-heap?",
+        "options": [
+          "Using heapq.max_heapify()",
+          "By negating values before pushing and after popping",
+          "It has a built-in max-heap mode",
+          "By using heapq._heapify_max()"
+        ],
+        "answer": 1,
+        "explanation": "Python's heapq only supports min-heaps. To simulate a max-heap, negate values when pushing (heappush(heap, -val)) and negate when popping (-heappop(heap))."
+      },
+      {
+        "question": "What is the parent index of a node at index i in a zero-indexed heap array?",
+        "options": ["i / 2", "(i - 1) / 2", "(i + 1) / 2", "i - 1"],
+        "answer": 1,
+        "explanation": "In a zero-indexed array representation, the parent of node at index i is at floor((i - 1) / 2). The children are at 2i + 1 (left) and 2i + 2 (right)."
+      }
+    ]
+  }
+  </script>
+</article>

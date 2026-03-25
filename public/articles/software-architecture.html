@@ -1,0 +1,409 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Software Architecture Patterns</h1>
+  <p>Architecture decisions have the most significant and long-lasting impact on a software system. Interviewers ask about architecture to assess your ability to think at a high level, weigh tradeoffs, and choose the right tool for the job. This guide covers the major patterns and when to use each.</p>
+
+  <h2>1. Monolithic Architecture</h2>
+  <pre>
+  +---------------------------------------+
+  |            Monolith Application        |
+  |                                       |
+  |  +----------+ +----------+ +--------+ |
+  |  | User     | | Order    | | Payment| |
+  |  | Module   | | Module   | | Module | |
+  |  +----------+ +----------+ +--------+ |
+  |  +----------+ +----------+ +--------+ |
+  |  | Inventory| | Shipping | | Report | |
+  |  | Module   | | Module   | | Module | |
+  |  +----------+ +----------+ +--------+ |
+  |                                       |
+  |  +----------------------------------+ |
+  |  |      Shared Database             | |
+  |  +----------------------------------+ |
+  +---------------------------------------+
+
+  Single deployable unit. All modules share the same process and database.
+  </pre>
+
+  <table>
+    <tr><th>Advantages</th><th>Disadvantages</th></tr>
+    <tr><td>Simple to develop, test, and deploy initially</td><td>Becomes complex and hard to maintain as it grows</td></tr>
+    <tr><td>No network latency between modules</td><td>Entire app must be deployed for any change</td></tr>
+    <tr><td>Easy to debug (single process)</td><td>Scaling is all-or-nothing (can't scale modules independently)</td></tr>
+    <tr><td>ACID transactions across modules are simple</td><td>Technology lock-in (one language/framework for everything)</td></tr>
+    <tr><td>No distributed system complexity</td><td>One bug can crash the entire application</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Insight:</strong> Many successful companies started as monoliths and migrated to microservices only when they needed to. Starting with microservices is often premature optimization. The monolith is the right choice for most startups and small teams.
+  </div>
+
+  <h2>2. Layered (N-Tier) Architecture</h2>
+  <pre>
+  +---------------------------+
+  |   Presentation Layer      |  (UI, Controllers, API endpoints)
+  |   - handles user input    |
+  |   - formats output        |
+  +---------------------------+
+              |
+  +---------------------------+
+  |   Business Logic Layer    |  (Services, Domain logic)
+  |   - business rules        |
+  |   - validation            |
+  |   - orchestration         |
+  +---------------------------+
+              |
+  +---------------------------+
+  |   Data Access Layer       |  (Repositories, ORMs)
+  |   - database queries      |
+  |   - data mapping          |
+  +---------------------------+
+              |
+  +---------------------------+
+  |   Database                |
+  +---------------------------+
+
+  Rule: Each layer only depends on the layer directly below it.
+  </pre>
+
+  <p><strong>Pros:</strong> Separation of concerns, each layer can be developed and tested independently, easy to understand. <strong>Cons:</strong> Can lead to "layeritis" (unnecessary pass-through layers), changes often ripple through all layers, can be slow due to multiple layers of abstraction.</p>
+
+  <h2>3. Microservices Architecture</h2>
+  <pre>
+  API Gateway / Load Balancer
+       |
+  +----+----+----+----+----+
+  |    |    |    |    |    |
+  v    v    v    v    v    v
+ User Order Pay  Inv  Ship Notif
+ Svc  Svc   Svc  Svc  Svc  Svc
+  |    |    |    |    |    |
+  v    v    v    v    v    v
+ [DB] [DB] [DB] [DB] [DB] [DB]
+
+  Each service:
+  - Owns its data (database per service)
+  - Independently deployable
+  - Communicates via APIs or messaging
+  - Can use different tech stacks
+  </pre>
+
+  <h3>Microservices: Detailed Tradeoffs</h3>
+  <table>
+    <tr><th>Advantages</th><th>Disadvantages</th></tr>
+    <tr><td>Independent deployment and scaling</td><td>Distributed system complexity (network failures, latency)</td></tr>
+    <tr><td>Technology diversity (best tool per service)</td><td>Data consistency challenges (no easy cross-service transactions)</td></tr>
+    <tr><td>Team autonomy (own a service end-to-end)</td><td>Operational overhead (many services to deploy, monitor, debug)</td></tr>
+    <tr><td>Fault isolation (one service failure doesn't crash all)</td><td>Testing complexity (integration tests across services)</td></tr>
+    <tr><td>Smaller codebases (easier to understand)</td><td>Service discovery, load balancing, circuit breakers needed</td></tr>
+  </table>
+
+  <h3>Communication Patterns</h3>
+  <table>
+    <tr><th>Pattern</th><th>Type</th><th>When to Use</th></tr>
+    <tr><td><strong>REST/HTTP</strong></td><td>Synchronous</td><td>Simple request-response, CRUD operations</td></tr>
+    <tr><td><strong>gRPC</strong></td><td>Synchronous</td><td>Low-latency internal service communication, streaming</td></tr>
+    <tr><td><strong>Message Queue</strong> (RabbitMQ, SQS)</td><td>Asynchronous</td><td>Decoupled processing, task queues, load leveling</td></tr>
+    <tr><td><strong>Event Streaming</strong> (Kafka)</td><td>Asynchronous</td><td>Event sourcing, real-time data pipelines, high throughput</td></tr>
+  </table>
+
+  <h2>4. Event-Driven Architecture</h2>
+  <pre>
+  Producer               Event Bus / Broker              Consumers
+  +--------+            +-----------------+            +----------+
+  | Order  |--publish--&gt;| "OrderPlaced"   |--subscribe-&gt;| Payment  |
+  | Service|            |                 |            | Service  |
+  +--------+            |                 |--subscribe-&gt;+----------+
+                        |                 |            | Inventory|
+                        |                 |            | Service  |
+                        |                 |--subscribe-&gt;+----------+
+                        |                 |            | Email    |
+                        +-----------------+            | Service  |
+                                                       +----------+
+
+  Producers emit events. Consumers react to events they're interested in.
+  Producers don't know or care who consumes the events.
+  </pre>
+
+  <h3>Event Sourcing</h3>
+  <p>Instead of storing current state, store a sequence of events. Current state is derived by replaying events.</p>
+  <pre>
+  Traditional (state storage):
+  Account { id: 1, balance: 750 }
+
+  Event Sourcing (event storage):
+  Event 1: AccountCreated  { id: 1, balance: 0 }
+  Event 2: MoneyDeposited  { id: 1, amount: 1000 }
+  Event 3: MoneyWithdrawn  { id: 1, amount: 200 }
+  Event 4: MoneyWithdrawn  { id: 1, amount: 50 }
+
+  Current balance = replay all events = 0 + 1000 - 200 - 50 = 750
+
+  Benefits: Complete audit trail, can rebuild state at any point in time,
+            temporal queries, debugging.
+  Drawbacks: Complexity, eventual consistency, event schema evolution.
+  </pre>
+
+  <h2>5. CQRS (Command Query Responsibility Segregation)</h2>
+  <pre>
+  Traditional:
+  [Client] --read/write--&gt; [Single Model] --&gt; [Single Database]
+
+  CQRS:
+                    +--Command--&gt; [Write Model] --&gt; [Write DB]
+  [Client] ------+                                     |
+                    |                              (sync events)
+                    +--Query---&gt; [Read Model]  &lt;-- [Read DB]
+
+  Write side: Optimized for data integrity, validation, business rules
+  Read side:  Optimized for query performance, denormalized views
+  </pre>
+
+  <p><strong>When to use CQRS:</strong> Different read and write patterns (read-heavy vs write-heavy), need different data models for reading and writing, need to scale reads and writes independently. Often combined with Event Sourcing.</p>
+
+  <div class="warning">
+    <strong>Complexity Warning:</strong> CQRS adds significant complexity. The read and write models must be synchronized (often eventually consistent). Only use it when the benefits clearly outweigh the costs - typically in domains with complex business logic and high read/write asymmetry.
+  </div>
+
+  <h2>6. Hexagonal / Clean Architecture</h2>
+  <pre>
+  Clean Architecture (Onion layers):
+
+  +--------------------------------------------------+
+  | Frameworks &amp; Drivers (outermost)                 |
+  |  Web framework, Database driver, UI              |
+  |  +--------------------------------------------+  |
+  |  | Interface Adapters                          |  |
+  |  |  Controllers, Presenters, Gateways          |  |
+  |  |  +--------------------------------------+   |  |
+  |  |  | Application Business Rules           |   |  |
+  |  |  |  Use Cases / Interactors             |   |  |
+  |  |  |  +------------------------------+   |   |  |
+  |  |  |  | Enterprise Business Rules    |   |   |  |
+  |  |  |  |  Entities / Domain Models    |   |   |  |
+  |  |  |  +------------------------------+   |   |  |
+  |  |  +--------------------------------------+   |  |
+  |  +--------------------------------------------+  |
+  +--------------------------------------------------+
+
+  Dependency Rule: Dependencies point INWARD only.
+  Inner layers know nothing about outer layers.
+  </pre>
+
+  <h3>Key Principle</h3>
+  <p>The <strong>Dependency Inversion Principle</strong> is central: the core business logic does not depend on databases, frameworks, or UI. Instead, outer layers implement interfaces defined by inner layers.</p>
+
+  <pre>
+// Domain layer (innermost) - defines interface
+interface UserRepository {
+  findById(id: string): Promise&lt;User&gt;;
+  save(user: User): Promise&lt;void&gt;;
+}
+
+// Use case layer - depends on abstraction, not implementation
+class CreateUserUseCase {
+  constructor(private userRepo: UserRepository) {}
+
+  async execute(name: string, email: string): Promise&lt;User&gt; {
+    // Business logic here - no knowledge of database
+    const user = new User(name, email);
+    await this.userRepo.save(user);
+    return user;
+  }
+}
+
+// Infrastructure layer (outermost) - implements the interface
+class PostgresUserRepository implements UserRepository {
+  async findById(id: string): Promise&lt;User&gt; {
+    const row = await db.query('SELECT * FROM users WHERE id = $1', [id]);
+    return mapToUser(row);
+  }
+  async save(user: User): Promise&lt;void&gt; {
+    await db.query('INSERT INTO users ...', [user.name, user.email]);
+  }
+}
+  </pre>
+
+  <h2>7. MVC, MVP, MVVM Comparison</h2>
+  <table>
+    <tr><th>Pattern</th><th>Flow</th><th>Key Trait</th><th>Used In</th></tr>
+    <tr>
+      <td><strong>MVC</strong> (Model-View-Controller)</td>
+      <td>User -> Controller -> Model -> View</td>
+      <td>Controller mediates between Model and View. View can observe Model directly.</td>
+      <td>Ruby on Rails, Django, Spring MVC, Express</td>
+    </tr>
+    <tr>
+      <td><strong>MVP</strong> (Model-View-Presenter)</td>
+      <td>User -> View -> Presenter -> Model -> Presenter -> View</td>
+      <td>Presenter has a reference to the View interface. View is passive (dumb).</td>
+      <td>Android (traditional), WinForms</td>
+    </tr>
+    <tr>
+      <td><strong>MVVM</strong> (Model-View-ViewModel)</td>
+      <td>View <--data binding--> ViewModel -> Model</td>
+      <td>Two-way data binding between View and ViewModel. ViewModel doesn't know about View.</td>
+      <td>React (with hooks), Angular, Vue, WPF, SwiftUI</td>
+    </tr>
+  </table>
+
+  <pre>
+  MVC:
+  [View] &lt;----------- [Controller] ----------&gt; [Model]
+    ^                       |                      |
+    |                       |                      |
+    +--------(observes)-----+---------&lt;------------+
+
+  MVP:
+  [View] &lt;--------&gt; [Presenter] &lt;--------&gt; [Model]
+  (passive view,      (all logic)
+   just renders)
+
+  MVVM:
+  [View] &lt;==data binding==&gt; [ViewModel] -------&gt; [Model]
+  (declarative UI)           (state + logic)
+  </pre>
+
+  <h2>8. Serverless Architecture</h2>
+  <pre>
+  +--------+     +-------------+     +--------+     +-----------+
+  | Client | --&gt; | API Gateway | --&gt; | Lambda | --&gt; | DynamoDB  |
+  +--------+     +-------------+     +--------+     +-----------+
+                                          |
+                                     +----+----+
+                                     |         |
+                                     v         v
+                               +-------+  +--------+
+                               | S3    |  | SQS    |
+                               +-------+  +--------+
+                                               |
+                                               v
+                                          +--------+
+                                          | Lambda |  (async processing)
+                                          +--------+
+  </pre>
+
+  <table>
+    <tr><th>Advantages</th><th>Disadvantages</th></tr>
+    <tr><td>No server management</td><td>Cold starts (latency on first invocation)</td></tr>
+    <tr><td>Auto-scaling (including to zero)</td><td>Vendor lock-in</td></tr>
+    <tr><td>Pay-per-use pricing</td><td>Execution time limits (15 min for Lambda)</td></tr>
+    <tr><td>Reduced operational overhead</td><td>Debugging is harder (distributed, ephemeral)</td></tr>
+    <tr><td>Faster time to market</td><td>Limited runtime customization</td></tr>
+  </table>
+
+  <h2>9. Choosing the Right Architecture</h2>
+
+  <table>
+    <tr><th>Scenario</th><th>Recommended Architecture</th><th>Why</th></tr>
+    <tr><td>Early-stage startup, small team (2-5)</td><td>Monolith</td><td>Simple, fast to develop, easy to change direction</td></tr>
+    <tr><td>Large team (50+), complex domain</td><td>Microservices</td><td>Team autonomy, independent scaling and deployment</td></tr>
+    <tr><td>Read-heavy application with complex queries</td><td>CQRS</td><td>Separate and optimize read/write paths</td></tr>
+    <tr><td>Audit-critical system (finance, healthcare)</td><td>Event Sourcing</td><td>Complete audit trail, temporal queries</td></tr>
+    <tr><td>Real-time data processing</td><td>Event-Driven</td><td>Loose coupling, reactive processing</td></tr>
+    <tr><td>Variable, unpredictable traffic</td><td>Serverless</td><td>Auto-scale to zero, pay per use</td></tr>
+    <tr><td>Legacy modernization</td><td>Strangler Fig pattern</td><td>Gradually replace monolith pieces with services</td></tr>
+  </table>
+
+  <h2>10. Architecture Decision Records (ADRs)</h2>
+  <p>ADRs document significant architectural decisions, their context, and consequences.</p>
+  <pre>
+  # ADR-001: Use PostgreSQL for Primary Database
+
+  ## Status: Accepted
+
+  ## Context
+  We need a primary database for our e-commerce platform. Expected load
+  is 10K concurrent users with complex product queries and transactions.
+
+  ## Decision
+  We will use PostgreSQL as our primary relational database.
+
+  ## Alternatives Considered
+  - MySQL: Less feature-rich (no JSONB, weaker full-text search)
+  - MongoDB: No ACID transactions across collections (at the time)
+  - DynamoDB: Poor fit for complex relational queries
+
+  ## Consequences
+  - (+) ACID compliance for order transactions
+  - (+) Rich query capabilities (JSONB, full-text search, CTEs)
+  - (+) Strong community and tooling ecosystem
+  - (-) Vertical scaling limits; may need read replicas
+  - (-) Team needs PostgreSQL-specific knowledge
+  </pre>
+
+  <h2>11. Common Interview Questions</h2>
+
+  <div class="example">
+    <strong>Q: When would you choose microservices over a monolith?</strong><br>
+    Choose microservices when: you have a large team (50+ engineers) needing autonomy, different parts of the system have very different scaling requirements, you need technology diversity, or you need independent deployment of components. Keep a monolith when: you're a small team, the domain is not well understood yet, or you're optimizing for development speed over operational complexity. Many companies successfully start as monoliths and decompose into services as they grow.
+  </div>
+
+  <div class="example">
+    <strong>Q: How do you handle data consistency across microservices?</strong><br>
+    Use the Saga pattern: break a distributed transaction into a sequence of local transactions, each publishing an event that triggers the next step. If any step fails, execute compensating transactions to undo previous steps. Two types: choreography (services react to events) and orchestration (a central coordinator manages the sequence). Accept eventual consistency where possible.
+  </div>
+
+  <div class="example">
+    <strong>Q: What is the Strangler Fig pattern?</strong><br>
+    A migration strategy for incrementally replacing a legacy system. Named after the strangler fig tree that grows around a host tree. You build new functionality in a new service, route traffic to the new service for migrated features, and gradually migrate more features until the legacy system can be decommissioned. This avoids the risk of a "big bang" rewrite.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Software Architecture Patterns Quiz",
+    "questions": [
+      {
+        "question": "What is the main advantage of microservices over a monolith?",
+        "options": ["Simpler to develop", "Independent deployment and scaling of services", "Better performance due to less code", "Easier debugging"],
+        "answer": 1,
+        "explanation": "The primary advantage of microservices is that each service can be deployed, scaled, and updated independently. This enables team autonomy, technology diversity, and targeted scaling of specific components."
+      },
+      {
+        "question": "In Clean/Hexagonal Architecture, which direction should dependencies point?",
+        "options": ["Outward (inner layers depend on outer layers)", "Inward (outer layers depend on inner layers)", "Both directions equally", "Dependencies should be avoided entirely"],
+        "answer": 1,
+        "explanation": "The Dependency Rule states that dependencies must point inward. Outer layers (frameworks, databases) depend on inner layers (business logic, entities). Inner layers never know about outer layers, making the core business logic independent of infrastructure."
+      },
+      {
+        "question": "What problem does CQRS solve?",
+        "options": ["Network latency between services", "Different optimization needs for read and write operations", "Database replication lag", "Service discovery in microservices"],
+        "answer": 1,
+        "explanation": "CQRS separates the read model (optimized for queries, denormalized) from the write model (optimized for data integrity, normalized). This is valuable when read and write patterns are very different, such as read-heavy applications with complex query needs."
+      },
+      {
+        "question": "In Event Sourcing, how is current state determined?",
+        "options": ["By querying the database directly", "By replaying all events from the beginning", "By reading the latest snapshot only", "By asking other services for their state"],
+        "answer": 1,
+        "explanation": "In Event Sourcing, current state is derived by replaying the entire sequence of events. This provides a complete audit trail and the ability to reconstruct state at any point in time. Snapshots can be used to optimize replay performance."
+      },
+      {
+        "question": "What is the Saga pattern used for in microservices?",
+        "options": ["Service discovery", "Load balancing", "Managing distributed transactions across services", "Logging and monitoring"],
+        "answer": 2,
+        "explanation": "The Saga pattern manages distributed transactions by breaking them into a sequence of local transactions. Each service performs its local transaction and publishes an event. If any step fails, compensating transactions undo previous steps, maintaining data consistency."
+      },
+      {
+        "question": "Which architecture pattern is best for an early-stage startup with 3 developers?",
+        "options": ["Microservices", "Monolith", "CQRS with Event Sourcing", "Service-Oriented Architecture"],
+        "answer": 1,
+        "explanation": "A monolith is ideal for small teams: simpler to develop, deploy, debug, and iterate on. The overhead of microservices (distributed systems, service communication, operational complexity) far outweighs the benefits when you have a small team and are still discovering your domain."
+      }
+    ]
+  }
+  </script>
+</article>

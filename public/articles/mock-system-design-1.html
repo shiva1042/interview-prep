@@ -1,0 +1,319 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Mock System Design: Twitter</h1>
+  <p>A complete walkthrough of designing Twitter/X in a 45-minute system design interview.</p>
+
+  <h2>Step 1: Requirements Clarification (5 minutes)</h2>
+
+  <h3>Functional Requirements</h3>
+  <ul>
+    <li>Users can post tweets (280 characters, with optional media)</li>
+    <li>Users can follow/unfollow other users</li>
+    <li>Users can view a home timeline (tweets from people they follow)</li>
+    <li>Users can view a user's profile and their tweets</li>
+    <li>Users can like and retweet</li>
+    <li>Search tweets and users</li>
+  </ul>
+
+  <h3>Non-Functional Requirements</h3>
+  <ul>
+    <li><strong>Scale:</strong> 500M monthly active users, 200M daily active users</li>
+    <li><strong>Availability:</strong> 99.99% uptime (highly available, AP system)</li>
+    <li><strong>Latency:</strong> Timeline loads in &lt; 200ms</li>
+    <li><strong>Consistency:</strong> Eventual consistency is acceptable for timelines</li>
+    <li><strong>Read-heavy:</strong> Much more reading (scrolling) than writing (tweeting)</li>
+  </ul>
+
+  <h2>Step 2: Back-of-Envelope Estimation (5 minutes)</h2>
+
+  <pre>Users:
+- 200M DAU
+- Average user: 5 tweet reads per session, 5 sessions/day = 25 timeline loads
+- 10% of users tweet = 20M tweets/day
+
+Read QPS:
+- 200M * 25 = 5B timeline reads/day
+- 5B / 86,400 = ~58,000 reads/sec
+- Peak: ~120,000 reads/sec (2x average)
+
+Write QPS:
+- 20M tweets/day / 86,400 = ~230 tweets/sec
+- Peak: ~500 tweets/sec
+
+Read:Write ratio = ~250:1 (extremely read-heavy)
+
+Storage:
+- Tweet text: 280 chars * 2 bytes = 560 bytes + metadata = ~1KB per tweet
+- 20M tweets/day * 1KB = 20 GB text/day
+- Media: 20% have images (~200KB) = 4M * 200KB = 800 GB/day
+- 5% have video (~5MB) = 1M * 5MB = 5 TB/day
+- Total: ~6 TB/day, ~2 PB/year
+
+Bandwidth:
+- Read: 58K req/sec * 50KB avg response = ~3 GB/sec outbound</pre>
+
+  <h2>Step 3: High-Level Design (10 minutes)</h2>
+
+  <pre>                              [CDN]
+                                |
+  [Mobile/Web Client] --> [Load Balancer] --> [API Gateway]
+                                               |
+                    +----------+----------+----+----+
+                    |          |          |         |
+              [Tweet      [Timeline   [User      [Search
+               Service]    Service]   Service]   Service]
+                    |          |          |         |
+              [Tweet DB]  [Timeline   [User DB]  [Elasticsearch]
+                          Cache/DB]
+                    |
+              [Media Store (S3)]
+                    |
+              [Message Queue (Kafka)]
+                    |
+              [Fan-out Workers]</pre>
+
+  <h3>Core APIs</h3>
+  <pre>POST /api/v1/tweets
+  Body: { text, media_ids[] }
+  Response: { tweet_id, created_at }
+
+GET /api/v1/timeline/home?cursor=xxx&limit=20
+  Response: { tweets[], next_cursor }
+
+GET /api/v1/users/:id/tweets?cursor=xxx&limit=20
+  Response: { tweets[], next_cursor }
+
+POST /api/v1/users/:id/follow
+DELETE /api/v1/users/:id/follow
+
+POST /api/v1/tweets/:id/like
+DELETE /api/v1/tweets/:id/like</pre>
+
+  <h2>Step 4: Detailed Design (15 minutes)</h2>
+
+  <h3>Database Schema</h3>
+  <pre>-- Users table
+users (
+  user_id       BIGINT PRIMARY KEY,   -- Snowflake ID
+  username      VARCHAR(50) UNIQUE,
+  display_name  VARCHAR(100),
+  bio           VARCHAR(160),
+  follower_count  INT DEFAULT 0,
+  following_count INT DEFAULT 0,
+  created_at    TIMESTAMP
+)
+
+-- Tweets table (sharded by user_id)
+tweets (
+  tweet_id    BIGINT PRIMARY KEY,     -- Snowflake ID (contains timestamp)
+  user_id     BIGINT NOT NULL,
+  content     VARCHAR(280),
+  media_urls  TEXT[],                  -- array of S3 URLs
+  like_count  INT DEFAULT 0,
+  retweet_count INT DEFAULT 0,
+  created_at  TIMESTAMP,
+  INDEX (user_id, created_at DESC)
+)
+
+-- Follows table (sharded by follower_id)
+follows (
+  follower_id   BIGINT,
+  followee_id   BIGINT,
+  created_at    TIMESTAMP,
+  PRIMARY KEY (follower_id, followee_id),
+  INDEX (followee_id, follower_id)
+)
+
+-- Likes table
+likes (
+  user_id    BIGINT,
+  tweet_id   BIGINT,
+  created_at TIMESTAMP,
+  PRIMARY KEY (user_id, tweet_id)
+)</pre>
+
+  <h3>Timeline Generation: Fan-Out Strategies</h3>
+
+  <h3>Fan-Out on Write (Push Model)</h3>
+  <pre>When a user tweets:
+1. Save tweet to Tweets DB
+2. Fetch all followers from Follows table
+3. For each follower, push tweet_id to their timeline cache (Redis sorted set)
+
+User A has 1000 followers:
+  Tweet -> [Kafka] -> Fan-out Worker -> Write to 1000 timeline caches
+
+Timeline cache (Redis sorted set per user):
+  Key: timeline:user_123
+  Score: tweet timestamp
+  Value: tweet_id
+
+Read timeline:
+  ZREVRANGE timeline:user_123 0 19  -> get 20 most recent tweet_ids
+  Batch fetch tweet details from Tweet cache/DB</pre>
+
+  <h3>Fan-Out on Read (Pull Model)</h3>
+  <pre>When a user requests their timeline:
+1. Fetch list of people they follow
+2. For each followed user, get their recent tweets
+3. Merge and sort by timestamp
+4. Return top N
+
+Read: Get followed users -> Fetch each user's tweets -> Merge sort</pre>
+
+  <h3>Hybrid Approach (Twitter's Actual Strategy)</h3>
+  <table>
+    <tr><th>User Type</th><th>Strategy</th><th>Reason</th></tr>
+    <tr><td>Regular users (&lt;10K followers)</td><td>Fan-out on write</td><td>Manageable fan-out, fast reads</td></tr>
+    <tr><td>Celebrities (>100K followers)</td><td>Fan-out on read</td><td>Fan-out to millions is too slow/expensive</td></tr>
+    <tr><td>Timeline read</td><td>Merge pre-computed + celebrity tweets</td><td>Best of both worlds</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Key Trade-off:</strong> Fan-out on write makes reads fast but writes slow (and expensive for celebrities). Fan-out on read makes writes fast but reads slow. The hybrid approach handles both efficiently.
+  </div>
+
+  <h3>Tweet ID Generation</h3>
+  <pre>// Snowflake ID (64-bit):
+// [1 bit unused][41 bits timestamp][5 bits datacenter][5 bits machine][12 bits sequence]
+//
+// Benefits:
+// - Roughly time-ordered (timestamp in high bits)
+// - Unique across distributed systems
+// - 64-bit = fits in a BIGINT
+// - Can generate ~4096 IDs per millisecond per machine</pre>
+
+  <h3>Media Storage</h3>
+  <pre>Upload flow:
+1. Client requests pre-signed S3 URL from API
+2. Client uploads media directly to S3
+3. Client sends tweet with S3 media key
+4. Backend generates thumbnails via async worker
+5. CDN serves media (origin: S3)</pre>
+
+  <h2>Step 5: Scaling and Bottlenecks (10 minutes)</h2>
+
+  <h3>Caching Strategy</h3>
+  <table>
+    <tr><th>Cache Layer</th><th>What's Cached</th><th>TTL</th></tr>
+    <tr><td>CDN</td><td>Static assets, media</td><td>Long (days)</td></tr>
+    <tr><td>Timeline cache (Redis)</td><td>Pre-computed timeline tweet IDs</td><td>Sliding window (keep latest 800)</td></tr>
+    <tr><td>Tweet cache (Redis)</td><td>Tweet content by tweet_id</td><td>Hours</td></tr>
+    <tr><td>User cache (Redis)</td><td>User profiles</td><td>Minutes</td></tr>
+  </table>
+
+  <h3>Database Scaling</h3>
+  <pre>Tweets DB:
+- Shard by user_id (user's tweets on same shard)
+- Read replicas for timeline reads
+- ~20M tweets/day * 365 = 7.3B tweets/year
+
+User DB:
+- Shard by user_id
+- Read replicas
+
+Follows:
+- Shard by follower_id (fast "who do I follow" lookup)
+- Secondary index on followee_id (fast "who follows me")
+
+Timeline Cache:
+- Redis cluster, sharded by user_id
+- Keep only latest 800 tweet IDs per user
+- ~200M users * 800 * 8 bytes = ~1.3 TB (fits in Redis cluster)</pre>
+
+  <h3>Handling Celebrity Tweets</h3>
+  <pre>Celebrity tweets (>100K followers):
+1. Don't fan-out on write (too expensive)
+2. On timeline read, merge:
+   a. Pre-computed timeline from cache (regular users' tweets)
+   b. Latest tweets from followed celebrities (small number, cached)
+3. Merge sort and return top 20
+
+Most users follow <50 celebrities -> fetching their latest tweets is fast</pre>
+
+  <h3>Search</h3>
+  <pre>- Elasticsearch cluster for full-text search
+- Index tweets in near real-time via Kafka consumers
+- Search by keyword, hashtag, user
+- Trending: count hashtag frequency using streaming (Kafka Streams/Flink)</pre>
+
+  <h3>Monitoring and Reliability</h3>
+  <ul>
+    <li>Health checks on all services</li>
+    <li>Circuit breakers for downstream failures</li>
+    <li>Rate limiting per user (API Gateway)</li>
+    <li>Metrics: p99 latency, error rates, QPS</li>
+    <li>Multi-region deployment for disaster recovery</li>
+  </ul>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "Why does Twitter use a hybrid fan-out approach instead of purely fan-out on write?",
+        "options": [
+          "Fan-out on write doesn't work",
+          "Celebrities have millions of followers, making fan-out on write too slow and expensive",
+          "It's simpler to implement",
+          "Fan-out on read is always faster"
+        ],
+        "answer": 1,
+        "explanation": "A celebrity with 50M followers would require writing to 50M timeline caches for each tweet. This is too slow and expensive. Instead, celebrity tweets are fetched on-demand (fan-out on read) and merged with pre-computed timelines."
+      },
+      {
+        "question": "What data structure is used for the timeline cache in Redis?",
+        "options": [
+          "Hash",
+          "List",
+          "Sorted Set (with timestamp as score)",
+          "String"
+        ],
+        "answer": 2,
+        "explanation": "Redis Sorted Sets (ZSET) store tweet_ids scored by timestamp, allowing efficient retrieval of the most recent tweets (ZREVRANGE) and easy insertion/eviction."
+      },
+      {
+        "question": "What is the approximate read:write ratio for Twitter?",
+        "options": ["1:1", "10:1", "100:1", "250:1 or higher"],
+        "answer": 3,
+        "explanation": "Twitter is extremely read-heavy. Users scroll through many tweets but tweet infrequently. The estimated ratio is ~250:1, which drives the decision to optimize for read performance."
+      },
+      {
+        "question": "Why use Snowflake IDs instead of auto-incrementing database IDs?",
+        "options": [
+          "They're smaller",
+          "They're unique across distributed systems and roughly time-ordered",
+          "They're easier to generate",
+          "Auto-increment is deprecated"
+        ],
+        "answer": 1,
+        "explanation": "Snowflake IDs are 64-bit, globally unique (no coordination needed across shards), and embed a timestamp for rough time ordering. Auto-increment IDs require a single source of truth, which is a bottleneck at scale."
+      },
+      {
+        "question": "How are media files (images/videos) typically handled in the tweet upload flow?",
+        "options": [
+          "Stored directly in the database",
+          "Client uploads to API server, which stores in S3",
+          "Client uploads directly to S3 via pre-signed URL, tweet stores the S3 key",
+          "Media is embedded in the tweet text"
+        ],
+        "answer": 2,
+        "explanation": "Pre-signed S3 URLs let clients upload media directly to object storage, avoiding the API server becoming a bottleneck for large file transfers. The tweet only stores the S3 key/URL reference."
+      }
+    ]
+  }
+  </script>
+</article>

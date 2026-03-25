@@ -1,0 +1,460 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>SQL Joins and Subqueries</h1>
+
+  <h2>1. Join Types Overview</h2>
+
+  <table>
+    <tr><th>Join Type</th><th>Returns</th><th>Use Case</th></tr>
+    <tr><td>INNER JOIN</td><td>Only matching rows from both tables</td><td>When you need data that exists in both tables</td></tr>
+    <tr><td>LEFT JOIN</td><td>All rows from left + matching from right (NULL if no match)</td><td>Keep all records from primary table</td></tr>
+    <tr><td>RIGHT JOIN</td><td>All rows from right + matching from left</td><td>Less common, usually rewrite as LEFT JOIN</td></tr>
+    <tr><td>FULL OUTER JOIN</td><td>All rows from both tables</td><td>Find all records including non-matching</td></tr>
+    <tr><td>CROSS JOIN</td><td>Cartesian product (every combination)</td><td>Generate all combinations</td></tr>
+    <tr><td>SELF JOIN</td><td>Table joined with itself</td><td>Hierarchical data, comparisons within table</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>Sample Data:</strong>
+    <pre>
+-- employees: (1, 'Alice', 101), (2, 'Bob', 102), (3, 'Charlie', NULL)
+-- departments: (101, 'Engineering'), (102, 'Marketing'), (103, 'Sales')
+</pre>
+  </div>
+
+  <h2>2. INNER JOIN</h2>
+
+  <pre>
+-- Only returns rows where there is a match in BOTH tables
+SELECT
+    e.name,
+    d.name AS department
+FROM employees e
+INNER JOIN departments d ON e.department_id = d.id;
+
+-- Result:
+-- Alice    | Engineering
+-- Bob      | Marketing
+-- (Charlie is excluded - no department_id)
+-- (Sales is excluded - no employee)
+
+-- Multiple joins
+SELECT
+    e.name AS employee,
+    d.name AS department,
+    m.name AS manager
+FROM employees e
+INNER JOIN departments d ON e.department_id = d.id
+INNER JOIN employees m ON e.manager_id = m.id;
+
+-- Join with additional conditions
+SELECT
+    e.name,
+    o.product,
+    o.amount
+FROM employees e
+INNER JOIN orders o ON e.id = o.salesperson_id
+    AND o.amount > 1000
+    AND o.order_date >= '2024-01-01';
+</pre>
+
+  <h2>3. LEFT JOIN (LEFT OUTER JOIN)</h2>
+
+  <pre>
+-- Returns ALL rows from left table, matched rows from right
+-- NULL for right-side columns when no match
+SELECT
+    e.name,
+    d.name AS department
+FROM employees e
+LEFT JOIN departments d ON e.department_id = d.id;
+
+-- Result:
+-- Alice    | Engineering
+-- Bob      | Marketing
+-- Charlie  | NULL          (kept, but no matching department)
+
+-- Find employees WITHOUT a department
+SELECT e.name
+FROM employees e
+LEFT JOIN departments d ON e.department_id = d.id
+WHERE d.id IS NULL;
+
+-- Find customers who have never ordered
+SELECT
+    c.name,
+    c.email
+FROM customers c
+LEFT JOIN orders o ON c.id = o.customer_id
+WHERE o.id IS NULL;
+
+-- Left join with aggregation
+SELECT
+    d.name AS department,
+    COUNT(e.id) AS employee_count,
+    COALESCE(ROUND(AVG(e.salary), 2), 0) AS avg_salary
+FROM departments d
+LEFT JOIN employees e ON d.id = e.department_id
+GROUP BY d.name
+ORDER BY employee_count DESC;
+</pre>
+
+  <h2>4. FULL OUTER JOIN</h2>
+
+  <pre>
+-- Returns ALL rows from both tables
+SELECT
+    e.name AS employee,
+    d.name AS department
+FROM employees e
+FULL OUTER JOIN departments d ON e.department_id = d.id;
+
+-- Result:
+-- Alice    | Engineering
+-- Bob      | Marketing
+-- Charlie  | NULL          (employee without department)
+-- NULL     | Sales         (department without employees)
+
+-- Find unmatched records from either side
+SELECT
+    e.name AS employee,
+    d.name AS department,
+    CASE
+        WHEN e.id IS NULL THEN 'Empty Department'
+        WHEN d.id IS NULL THEN 'Unassigned Employee'
+        ELSE 'Matched'
+    END AS status
+FROM employees e
+FULL OUTER JOIN departments d ON e.department_id = d.id
+WHERE e.id IS NULL OR d.id IS NULL;
+</pre>
+
+  <h2>5. CROSS JOIN and Self Join</h2>
+
+  <pre>
+-- CROSS JOIN: Cartesian product
+-- Every row from table A paired with every row from table B
+SELECT
+    s.size,
+    c.color
+FROM sizes s
+CROSS JOIN colors c;
+-- If sizes has 3 rows and colors has 4 rows: 12 result rows
+-- S,Red | S,Blue | S,Green | S,Black | M,Red | M,Blue | ...
+
+-- Practical use: generate a calendar
+SELECT
+    d.date,
+    COALESCE(o.total, 0) AS daily_total
+FROM generate_series('2024-01-01', '2024-12-31', '1 day'::interval) AS d(date)
+LEFT JOIN (
+    SELECT DATE(order_date) AS date, SUM(amount) AS total
+    FROM orders
+    GROUP BY DATE(order_date)
+) o ON d.date = o.date;
+
+-- SELF JOIN: employee-manager relationships
+SELECT
+    e.name AS employee,
+    m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.id;
+
+-- Find employees who earn more than their manager
+SELECT
+    e.name AS employee,
+    e.salary AS employee_salary,
+    m.name AS manager,
+    m.salary AS manager_salary
+FROM employees e
+INNER JOIN employees m ON e.manager_id = m.id
+WHERE e.salary > m.salary;
+
+-- Find pairs of employees in the same department
+SELECT
+    e1.name AS employee1,
+    e2.name AS employee2,
+    e1.department
+FROM employees e1
+INNER JOIN employees e2 ON e1.department = e2.department
+    AND e1.id < e2.id;  -- Avoid duplicates and self-pairs
+</pre>
+
+  <h2>6. Subqueries</h2>
+
+  <pre>
+-- Scalar subquery (returns single value)
+SELECT
+    name,
+    salary,
+    salary - (SELECT AVG(salary) FROM employees) AS diff_from_avg
+FROM employees;
+
+-- Subquery in WHERE
+SELECT name, salary
+FROM employees
+WHERE salary > (SELECT AVG(salary) FROM employees);
+
+-- Subquery with IN
+SELECT name, department
+FROM employees
+WHERE department_id IN (
+    SELECT id FROM departments WHERE budget > 1000000
+);
+
+-- Subquery in FROM (derived table)
+SELECT
+    dept_stats.department,
+    dept_stats.avg_salary,
+    dept_stats.employee_count
+FROM (
+    SELECT
+        department,
+        AVG(salary) AS avg_salary,
+        COUNT(*) AS employee_count
+    FROM employees
+    GROUP BY department
+) dept_stats
+WHERE dept_stats.employee_count >= 5;
+</pre>
+
+  <h2>7. Correlated Subqueries and EXISTS</h2>
+
+  <pre>
+-- Correlated subquery: references outer query (runs once per outer row)
+-- Find employees who earn above their department average
+SELECT e.name, e.salary, e.department
+FROM employees e
+WHERE e.salary > (
+    SELECT AVG(e2.salary)
+    FROM employees e2
+    WHERE e2.department = e.department  -- References outer query
+);
+
+-- EXISTS: checks if subquery returns any rows
+-- Find departments that have at least one employee earning > $100K
+SELECT d.name
+FROM departments d
+WHERE EXISTS (
+    SELECT 1
+    FROM employees e
+    WHERE e.department_id = d.id
+      AND e.salary > 100000
+);
+
+-- NOT EXISTS: Find customers who have never placed an order
+SELECT c.name, c.email
+FROM customers c
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM orders o
+    WHERE o.customer_id = c.id
+);
+
+-- IN vs EXISTS
+-- IN: better when subquery result set is small
+-- EXISTS: better when outer table is small and subquery table is large
+-- EXISTS short-circuits (stops as soon as a match is found)
+</pre>
+
+  <table>
+    <tr><th>Feature</th><th>IN</th><th>EXISTS</th></tr>
+    <tr><td>Evaluates</td><td>Full subquery result set</td><td>Stops at first match</td></tr>
+    <tr><td>NULL handling</td><td>NOT IN fails with NULLs in subquery</td><td>Handles NULLs correctly</td></tr>
+    <tr><td>Best for</td><td>Small subquery result sets</td><td>Large tables, correlated checks</td></tr>
+    <tr><td>Can use indexes</td><td>On subquery result</td><td>On correlated columns</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>NOT IN Gotcha:</strong> If the subquery returns any NULL values, <code>NOT IN</code> returns no results! Use <code>NOT EXISTS</code> or add <code>WHERE column IS NOT NULL</code> to the subquery.
+  </div>
+
+  <h2>8. Common Table Expressions (CTEs)</h2>
+
+  <pre>
+-- Basic CTE
+WITH high_earners AS (
+    SELECT name, salary, department
+    FROM employees
+    WHERE salary > 80000
+)
+SELECT department, COUNT(*) AS count, AVG(salary) AS avg_salary
+FROM high_earners
+GROUP BY department;
+
+-- Multiple CTEs
+WITH
+dept_stats AS (
+    SELECT
+        department,
+        AVG(salary) AS avg_salary,
+        COUNT(*) AS headcount
+    FROM employees
+    GROUP BY department
+),
+company_avg AS (
+    SELECT AVG(salary) AS overall_avg
+    FROM employees
+)
+SELECT
+    ds.department,
+    ds.avg_salary,
+    ds.headcount,
+    ca.overall_avg,
+    ROUND(ds.avg_salary - ca.overall_avg, 2) AS diff
+FROM dept_stats ds
+CROSS JOIN company_avg ca
+ORDER BY diff DESC;
+
+-- Recursive CTE: organizational hierarchy
+WITH RECURSIVE org_chart AS (
+    -- Base case: top-level employees (no manager)
+    SELECT id, name, manager_id, 1 AS level, name AS path
+    FROM employees
+    WHERE manager_id IS NULL
+
+    UNION ALL
+
+    -- Recursive case: employees with managers
+    SELECT e.id, e.name, e.manager_id, oc.level + 1,
+           oc.path || ' > ' || e.name
+    FROM employees e
+    INNER JOIN org_chart oc ON e.manager_id = oc.id
+)
+SELECT name, level, path
+FROM org_chart
+ORDER BY path;
+
+-- Result:
+-- Alice   | 1 | Alice
+-- Bob     | 2 | Alice > Bob
+-- Charlie | 3 | Alice > Bob > Charlie
+-- Diana   | 2 | Alice > Diana
+
+-- Recursive CTE: running total
+WITH RECURSIVE running AS (
+    SELECT
+        id,
+        order_date,
+        amount,
+        amount AS running_total
+    FROM orders
+    WHERE id = (SELECT MIN(id) FROM orders)
+
+    UNION ALL
+
+    SELECT
+        o.id,
+        o.order_date,
+        o.amount,
+        r.running_total + o.amount
+    FROM orders o
+    INNER JOIN running r ON o.id = r.id + 1
+)
+SELECT * FROM running;
+</pre>
+
+  <div class="tip">
+    <strong>CTE vs Subquery:</strong> CTEs are generally more readable and can be referenced multiple times in the main query. They also support recursion, which subqueries cannot do. However, in some databases, CTEs may act as optimization barriers, so check your database's CTE behavior.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "SQL Joins and Subqueries Quiz",
+    "questions": [
+      {
+        "id": "join1",
+        "type": "multiple-choice",
+        "question": "What does a LEFT JOIN return when there is no matching row in the right table?",
+        "options": [
+          "The row is excluded",
+          "The row from the left table with NULLs for right table columns",
+          "An error",
+          "The row from the right table with NULLs for left table columns"
+        ],
+        "answer": 1,
+        "explanation": "LEFT JOIN keeps all rows from the left table. When there's no match in the right table, the right table columns are filled with NULL values."
+      },
+      {
+        "id": "join2",
+        "type": "multiple-choice",
+        "question": "How do you find customers who have NEVER placed an order?",
+        "options": [
+          "SELECT * FROM customers c INNER JOIN orders o ON c.id = o.customer_id WHERE o.id IS NULL",
+          "SELECT * FROM customers c LEFT JOIN orders o ON c.id = o.customer_id WHERE o.id IS NULL",
+          "SELECT * FROM customers c RIGHT JOIN orders o ON c.id = o.customer_id WHERE o.id IS NULL",
+          "SELECT * FROM customers c CROSS JOIN orders o WHERE o.customer_id != c.id"
+        ],
+        "answer": 1,
+        "explanation": "LEFT JOIN keeps all customers. Those without orders have NULL in the orders columns. Filtering WHERE o.id IS NULL gives customers with no matching orders."
+      },
+      {
+        "id": "join3",
+        "type": "multiple-choice",
+        "question": "What is a correlated subquery?",
+        "options": [
+          "A subquery that runs once for the entire query",
+          "A subquery that references columns from the outer query and runs once per outer row",
+          "A subquery that returns multiple columns",
+          "A subquery that uses JOIN syntax"
+        ],
+        "answer": 1,
+        "explanation": "A correlated subquery references the outer query's columns, so it must be re-evaluated for each row of the outer query. This makes it potentially slow but very powerful for row-by-row comparisons."
+      },
+      {
+        "id": "join4",
+        "type": "multiple-choice",
+        "question": "Why is NOT IN dangerous when the subquery may return NULLs?",
+        "options": [
+          "It causes a syntax error",
+          "It returns all rows instead of none",
+          "It returns NO rows because comparison with NULL is unknown",
+          "It throws a runtime error"
+        ],
+        "answer": 2,
+        "explanation": "With NOT IN, if any value in the subquery is NULL, the comparison 'x NOT IN (1, 2, NULL)' becomes unknown for every x. This means NOT IN returns no rows at all. Use NOT EXISTS instead."
+      },
+      {
+        "id": "join5",
+        "type": "multiple-choice",
+        "question": "What does a CROSS JOIN produce?",
+        "options": [
+          "Only matching rows",
+          "The Cartesian product of both tables",
+          "A union of both tables",
+          "An intersection of both tables"
+        ],
+        "answer": 1,
+        "explanation": "A CROSS JOIN produces the Cartesian product: every row from the first table paired with every row from the second table. If table A has M rows and table B has N rows, the result has M * N rows."
+      },
+      {
+        "id": "join6",
+        "type": "multiple-choice",
+        "question": "What is unique about recursive CTEs?",
+        "options": [
+          "They can reference temporary tables",
+          "They reference themselves, enabling hierarchical and iterative queries",
+          "They are automatically cached for performance",
+          "They can modify data"
+        ],
+        "answer": 1,
+        "explanation": "Recursive CTEs reference themselves with UNION ALL, consisting of a base case and a recursive step. This enables traversing hierarchies (org charts, bill of materials) and generating series."
+      }
+    ]
+  }
+  </script>
+</article>

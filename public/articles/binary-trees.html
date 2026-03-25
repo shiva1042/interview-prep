@@ -1,0 +1,519 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Binary Trees</h1>
+
+  <p>Binary trees are hierarchical data structures where each node has at most two children (left and right). They form the foundation for many advanced structures (BSTs, heaps, tries) and are among the most heavily tested topics in technical interviews. This guide covers traversals, key properties, and the most common interview problems with full solutions.</p>
+
+  <h2>Tree Node Structure</h2>
+  <pre>
+// JavaScript
+class TreeNode {
+    constructor(val = 0, left = null, right = null) {
+        this.val = val;
+        this.left = left;
+        this.right = right;
+    }
+}
+
+//       1
+//      / \
+//     2   3
+//    / \
+//   4   5
+const root = new TreeNode(1,
+    new TreeNode(2, new TreeNode(4), new TreeNode(5)),
+    new TreeNode(3)
+);</pre>
+
+  <pre>
+# Python
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right</pre>
+
+  <h2>Tree Terminology</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Term</th>
+        <th>Definition</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Root</td><td>The topmost node (no parent)</td></tr>
+      <tr><td>Leaf</td><td>A node with no children</td></tr>
+      <tr><td>Height</td><td>Number of edges on the longest path from root to leaf</td></tr>
+      <tr><td>Depth</td><td>Number of edges from the root to a given node</td></tr>
+      <tr><td>Complete Tree</td><td>All levels filled except possibly the last, filled left to right</td></tr>
+      <tr><td>Full Tree</td><td>Every node has 0 or 2 children</td></tr>
+      <tr><td>Perfect Tree</td><td>All internal nodes have 2 children and all leaves at same level</td></tr>
+      <tr><td>Balanced Tree</td><td>Height difference between left and right subtrees is at most 1</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Tree Traversals</h2>
+
+  <h3>Inorder Traversal (Left, Root, Right)</h3>
+  <pre>
+// JavaScript: Recursive
+function inorder(root) {
+    const result = [];
+    function traverse(node) {
+        if (!node) return;
+        traverse(node.left);
+        result.push(node.val);
+        traverse(node.right);
+    }
+    traverse(root);
+    return result;
+}
+
+// Iterative using stack
+function inorderIterative(root) {
+    const result = [];
+    const stack = [];
+    let current = root;
+
+    while (current || stack.length &gt; 0) {
+        while (current) {
+            stack.push(current);
+            current = current.left;
+        }
+        current = stack.pop();
+        result.push(current.val);
+        current = current.right;
+    }
+    return result;
+}
+
+// For tree:    1
+//             / \
+//            2   3
+//           / \
+//          4   5
+// Inorder: [4, 2, 5, 1, 3]</pre>
+
+  <h3>Preorder Traversal (Root, Left, Right)</h3>
+  <pre>
+# Python: Recursive and iterative
+def preorder(root):
+    if not root:
+        return []
+    return [root.val] + preorder(root.left) + preorder(root.right)
+
+def preorder_iterative(root):
+    if not root:
+        return []
+
+    result = []
+    stack = [root]
+
+    while stack:
+        node = stack.pop()
+        result.append(node.val)
+        if node.right:  # Right first so left is processed first
+            stack.append(node.right)
+        if node.left:
+            stack.append(node.left)
+
+    return result
+
+# Preorder: [1, 2, 4, 5, 3]</pre>
+
+  <h3>Postorder Traversal (Left, Right, Root)</h3>
+  <pre>
+// JavaScript: Recursive
+function postorder(root) {
+    if (!root) return [];
+    return [...postorder(root.left), ...postorder(root.right), root.val];
+}
+
+// Postorder: [4, 5, 2, 3, 1]</pre>
+
+  <h3>Level-Order Traversal (BFS)</h3>
+  <pre>
+// JavaScript: O(n) time, O(n) space
+function levelOrder(root) {
+    if (!root) return [];
+
+    const result = [];
+    const queue = [root];
+
+    while (queue.length &gt; 0) {
+        const levelSize = queue.length;
+        const level = [];
+
+        for (let i = 0; i &lt; levelSize; i++) {
+            const node = queue.shift();
+            level.push(node.val);
+            if (node.left) queue.push(node.left);
+            if (node.right) queue.push(node.right);
+        }
+
+        result.push(level);
+    }
+    return result;
+}
+
+// Level-order: [[1], [2, 3], [4, 5]]</pre>
+
+  <pre>
+# Python version using deque
+from collections import deque
+
+def level_order(root):
+    if not root:
+        return []
+
+    result = []
+    queue = deque([root])
+
+    while queue:
+        level = []
+        for _ in range(len(queue)):
+            node = queue.popleft()
+            level.append(node.val)
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+        result.append(level)
+
+    return result</pre>
+
+  <h3>Traversal Summary</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Traversal</th>
+        <th>Order</th>
+        <th>Common Use</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Inorder</td><td>Left, Root, Right</td><td>BST sorted output</td></tr>
+      <tr><td>Preorder</td><td>Root, Left, Right</td><td>Serialize tree, copy tree</td></tr>
+      <tr><td>Postorder</td><td>Left, Right, Root</td><td>Delete tree, evaluate expressions</td></tr>
+      <tr><td>Level-order</td><td>Level by level (BFS)</td><td>Find depth, zigzag, right side view</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Problem 1: Maximum Depth of Binary Tree</h2>
+  <pre>
+// JavaScript: O(n) time, O(h) space
+function maxDepth(root) {
+    if (!root) return 0;
+    return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
+}</pre>
+
+  <pre>
+# Python: iterative BFS approach
+def max_depth(root):
+    if not root:
+        return 0
+    depth = 0
+    queue = deque([root])
+    while queue:
+        depth += 1
+        for _ in range(len(queue)):
+            node = queue.popleft()
+            if node.left: queue.append(node.left)
+            if node.right: queue.append(node.right)
+    return depth</pre>
+
+  <h2>Problem 2: Check if Tree is Balanced</h2>
+  <pre>
+# Python: O(n) time, O(h) space
+def is_balanced(root):
+    def check(node):
+        if not node:
+            return 0
+
+        left = check(node.left)
+        if left == -1:
+            return -1
+
+        right = check(node.right)
+        if right == -1:
+            return -1
+
+        if abs(left - right) &gt; 1:
+            return -1
+
+        return 1 + max(left, right)
+
+    return check(root) != -1</pre>
+
+  <h2>Problem 3: Diameter of Binary Tree</h2>
+  <pre>
+// JavaScript: O(n) time
+function diameterOfBinaryTree(root) {
+    let diameter = 0;
+
+    function height(node) {
+        if (!node) return 0;
+
+        const left = height(node.left);
+        const right = height(node.right);
+
+        // Update diameter: longest path through this node
+        diameter = Math.max(diameter, left + right);
+
+        return 1 + Math.max(left, right);
+    }
+
+    height(root);
+    return diameter;
+}
+
+// The diameter is the longest path between any two nodes (in edges)</pre>
+
+  <h2>Problem 4: Invert Binary Tree</h2>
+  <pre>
+// JavaScript: O(n) time, O(h) space
+function invertTree(root) {
+    if (!root) return null;
+
+    [root.left, root.right] = [root.right, root.left];
+    invertTree(root.left);
+    invertTree(root.right);
+
+    return root;
+}</pre>
+
+  <pre>
+# Python version
+def invert_tree(root):
+    if not root:
+        return None
+    root.left, root.right = root.right, root.left
+    invert_tree(root.left)
+    invert_tree(root.right)
+    return root</pre>
+
+  <h2>Problem 5: Lowest Common Ancestor (LCA)</h2>
+  <pre>
+// JavaScript: O(n) time, O(h) space
+function lowestCommonAncestor(root, p, q) {
+    if (!root || root === p || root === q) return root;
+
+    const left = lowestCommonAncestor(root.left, p, q);
+    const right = lowestCommonAncestor(root.right, p, q);
+
+    if (left &amp;&amp; right) return root;  // p and q are in different subtrees
+    return left || right;             // Both in one subtree
+}</pre>
+
+  <div class="example">
+    <strong>LCA Intuition:</strong> If both p and q are found in different subtrees of a node, that node is the LCA. If both are in the same subtree, the LCA is in that subtree.
+  </div>
+
+  <h2>Problem 6: Path Sum</h2>
+  <pre>
+# Python: Does any root-to-leaf path sum to target?
+def has_path_sum(root, target_sum):
+    if not root:
+        return False
+
+    # Check if this is a leaf node with the remaining sum
+    if not root.left and not root.right:
+        return root.val == target_sum
+
+    remaining = target_sum - root.val
+    return (has_path_sum(root.left, remaining) or
+            has_path_sum(root.right, remaining))</pre>
+
+  <h3>Path Sum II: Find All Paths</h3>
+  <pre>
+# Python: O(n) time, O(n * h) space for all paths
+def path_sum_ii(root, target_sum):
+    result = []
+
+    def dfs(node, remaining, path):
+        if not node:
+            return
+
+        path.append(node.val)
+
+        if not node.left and not node.right and remaining == node.val:
+            result.append(list(path))
+        else:
+            dfs(node.left, remaining - node.val, path)
+            dfs(node.right, remaining - node.val, path)
+
+        path.pop()  # Backtrack
+
+    dfs(root, target_sum, [])
+    return result</pre>
+
+  <h2>Problem 7: Serialize and Deserialize Binary Tree</h2>
+  <pre>
+// JavaScript: Using preorder traversal
+function serialize(root) {
+    const result = [];
+
+    function preorder(node) {
+        if (!node) {
+            result.push('null');
+            return;
+        }
+        result.push(String(node.val));
+        preorder(node.left);
+        preorder(node.right);
+    }
+
+    preorder(root);
+    return result.join(',');
+}
+
+function deserialize(data) {
+    const values = data.split(',');
+    let index = 0;
+
+    function build() {
+        if (values[index] === 'null') {
+            index++;
+            return null;
+        }
+
+        const node = new TreeNode(parseInt(values[index]));
+        index++;
+        node.left = build();
+        node.right = build();
+        return node;
+    }
+
+    return build();
+}</pre>
+
+  <h2>Problem 8: Binary Tree Right Side View</h2>
+  <pre>
+# Python: BFS, take last element of each level
+def right_side_view(root):
+    if not root:
+        return []
+
+    result = []
+    queue = deque([root])
+
+    while queue:
+        level_size = len(queue)
+        for i in range(level_size):
+            node = queue.popleft()
+            if i == level_size - 1:
+                result.append(node.val)
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+
+    return result</pre>
+
+  <h2>Problem 9: Same Tree / Subtree Check</h2>
+  <pre>
+// JavaScript: Check if two trees are identical - O(n)
+function isSameTree(p, q) {
+    if (!p &amp;&amp; !q) return true;
+    if (!p || !q) return false;
+    return p.val === q.val &amp;&amp;
+           isSameTree(p.left, q.left) &amp;&amp;
+           isSameTree(p.right, q.right);
+}
+
+// Check if t is a subtree of s - O(m * n)
+function isSubtree(s, t) {
+    if (!s) return false;
+    if (isSameTree(s, t)) return true;
+    return isSubtree(s.left, t) || isSubtree(s.right, t);
+}</pre>
+
+  <h2>Choosing Between DFS and BFS</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Use DFS (Recursion/Stack)</th>
+        <th>Use BFS (Queue)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Path-related problems (path sum, LCA)</td><td>Level-order problems (right side view, zigzag)</td></tr>
+      <tr><td>Tree construction/serialization</td><td>Minimum depth of tree</td></tr>
+      <tr><td>Inorder/preorder/postorder traversals</td><td>Connect level-order siblings</td></tr>
+      <tr><td>Problems needing backtracking</td><td>Shortest path in unweighted tree</td></tr>
+    </tbody>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> For tree problems, always clarify: Is it a BST or general binary tree? Can it be null/empty? Are values unique? These affect which algorithms apply.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Binary Trees Quiz",
+    "questions": [
+      {
+        "question": "What is the inorder traversal output for a BST?",
+        "options": ["Random order", "Sorted ascending order", "Root first", "Leaves first"],
+        "answer": 1,
+        "explanation": "Inorder traversal of a BST always produces elements in sorted ascending order because it visits left subtree (smaller values), root, then right subtree (larger values)."
+      },
+      {
+        "question": "What is the time complexity of finding the maximum depth of a binary tree?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+        "answer": 2,
+        "explanation": "Finding the maximum depth requires visiting every node in the tree once, giving O(n) time complexity."
+      },
+      {
+        "question": "For the Lowest Common Ancestor problem, what does it mean when both left and right recursive calls return non-null?",
+        "options": [
+          "The current node is a leaf",
+          "Both target nodes are in the left subtree",
+          "The current node is the LCA",
+          "The tree is invalid"
+        ],
+        "answer": 2,
+        "explanation": "If both left and right recursive calls find a target node, it means p is in one subtree and q is in the other, making the current node the Lowest Common Ancestor."
+      },
+      {
+        "question": "Which traversal is used for level-order (BFS) in a binary tree?",
+        "options": ["Stack (LIFO)", "Queue (FIFO)", "Recursion", "Priority Queue"],
+        "answer": 1,
+        "explanation": "BFS/level-order traversal uses a queue (FIFO) to process nodes level by level, ensuring all nodes at depth d are visited before nodes at depth d+1."
+      },
+      {
+        "question": "What is the space complexity of a recursive DFS on a balanced binary tree with n nodes?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+        "answer": 1,
+        "explanation": "The space complexity equals the maximum call stack depth, which is the tree height. For a balanced tree, the height is O(log n). For a skewed tree, it would be O(n)."
+      },
+      {
+        "question": "What is the diameter of a binary tree?",
+        "options": [
+          "The number of nodes in the tree",
+          "The height of the tree",
+          "The longest path between any two nodes (number of edges)",
+          "The width of the widest level"
+        ],
+        "answer": 2,
+        "explanation": "The diameter is the length of the longest path between any two nodes in the tree, measured in number of edges. This path may or may not pass through the root."
+      }
+    ]
+  }
+  </script>
+</article>

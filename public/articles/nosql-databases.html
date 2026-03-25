@@ -1,0 +1,411 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>NoSQL Databases</h1>
+
+  <h2>1. Types of NoSQL Databases</h2>
+
+  <table>
+    <tr><th>Type</th><th>Data Model</th><th>Examples</th><th>Best For</th></tr>
+    <tr><td>Document</td><td>JSON-like documents</td><td>MongoDB, CouchDB, Firestore</td><td>Content management, catalogs, user profiles</td></tr>
+    <tr><td>Key-Value</td><td>Simple key-value pairs</td><td>Redis, DynamoDB, Memcached</td><td>Caching, sessions, real-time data</td></tr>
+    <tr><td>Column-Family</td><td>Columns grouped into families</td><td>Cassandra, HBase, ScyllaDB</td><td>Time-series, IoT, analytics at scale</td></tr>
+    <tr><td>Graph</td><td>Nodes and edges (relationships)</td><td>Neo4j, Amazon Neptune, ArangoDB</td><td>Social networks, recommendations, fraud detection</td></tr>
+  </table>
+
+  <h2>2. Document Databases (MongoDB)</h2>
+
+  <pre>
+// MongoDB stores data as BSON (Binary JSON) documents
+// No fixed schema - each document can have different fields
+
+// Insert documents
+db.users.insertOne({
+  name: "Alice",
+  email: "alice@example.com",
+  age: 30,
+  address: {
+    city: "Portland",
+    state: "OR"
+  },
+  interests: ["coding", "hiking", "photography"],
+  createdAt: new Date()
+});
+
+db.users.insertMany([
+  { name: "Bob", email: "bob@example.com", age: 25 },
+  { name: "Charlie", email: "charlie@example.com", age: 35 }
+]);
+
+// Query documents
+db.users.find({ age: { $gt: 25 } });               // age > 25
+db.users.find({ "address.city": "Portland" });       // Nested field
+db.users.find({ interests: "coding" });              // Array contains
+db.users.find({ age: { $gte: 25, $lte: 35 } });     // Range
+
+// Projection (select specific fields)
+db.users.find(
+  { age: { $gt: 25 } },
+  { name: 1, email: 1, _id: 0 }  // Include name, email; exclude _id
+);
+
+// Update
+db.users.updateOne(
+  { email: "alice@example.com" },
+  {
+    $set: { age: 31 },
+    $push: { interests: "cooking" },
+    $inc: { loginCount: 1 }
+  }
+);
+
+// Aggregation pipeline
+db.orders.aggregate([
+  { $match: { status: "completed" } },
+  { $group: {
+      _id: "$customerId",
+      totalSpent: { $sum: "$amount" },
+      orderCount: { $sum: 1 },
+      avgOrder: { $avg: "$amount" }
+  }},
+  { $sort: { totalSpent: -1 } },
+  { $limit: 10 }
+]);
+
+// Create index
+db.users.createIndex({ email: 1 }, { unique: true });
+db.users.createIndex({ "address.city": 1, age: -1 });
+</pre>
+
+  <h2>3. Key-Value Stores (Redis)</h2>
+
+  <pre>
+# Redis: in-memory key-value store with rich data types
+
+# String operations
+SET user:1:name "Alice"
+GET user:1:name          # "Alice"
+SETEX session:abc 3600 "user_data"  # Set with 1-hour TTL
+INCR page:views          # Atomic increment
+MSET key1 "val1" key2 "val2"       # Set multiple
+
+# Hash (like a mini-document)
+HSET user:1 name "Alice" age 30 email "alice@example.com"
+HGET user:1 name         # "Alice"
+HGETALL user:1           # All fields and values
+HINCRBY user:1 age 1     # Increment age by 1
+
+# List (ordered, allows duplicates)
+LPUSH notifications:user1 "New message"
+LPUSH notifications:user1 "Friend request"
+LRANGE notifications:user1 0 -1   # Get all
+RPOP notifications:user1          # Pop from right
+
+# Set (unordered, unique)
+SADD user:1:skills "python" "javascript" "sql"
+SADD user:2:skills "python" "java" "go"
+SINTER user:1:skills user:2:skills  # Intersection: {"python"}
+SUNION user:1:skills user:2:skills  # Union: all skills
+SISMEMBER user:1:skills "python"    # true
+
+# Sorted Set (unique, scored, ordered by score)
+ZADD leaderboard 100 "alice" 85 "bob" 92 "charlie"
+ZREVRANGE leaderboard 0 2          # Top 3: alice, charlie, bob
+ZRANK leaderboard "bob"            # Rank (0-indexed): 0
+ZINCRBY leaderboard 20 "bob"       # bob: 85 + 20 = 105
+
+# Common patterns
+# 1. Rate limiting
+#    INCR rate:user1:api  +  EXPIRE rate:user1:api 60
+# 2. Distributed locks
+#    SET lock:resource NX EX 30
+# 3. Pub/Sub messaging
+#    PUBLISH channel "message"
+#    SUBSCRIBE channel
+# 4. Caching with TTL
+#    SETEX cache:query:hash 300 "result_json"
+</pre>
+
+  <h2>4. Column-Family Stores (Cassandra)</h2>
+
+  <pre>
+-- Cassandra: distributed, highly available, tunable consistency
+-- Data model: keyspace > table > partition > row > column
+
+-- Create keyspace (like a database)
+CREATE KEYSPACE ecommerce
+WITH replication = {
+  'class': 'NetworkTopologyStrategy',
+  'datacenter1': 3
+};
+
+-- Create table with partition and clustering keys
+CREATE TABLE orders (
+    customer_id UUID,
+    order_date TIMESTAMP,
+    order_id UUID,
+    product TEXT,
+    amount DECIMAL,
+    PRIMARY KEY ((customer_id), order_date, order_id)
+) WITH CLUSTERING ORDER BY (order_date DESC);
+
+-- partition key: customer_id (determines which node stores data)
+-- clustering key: order_date, order_id (determines sort order within partition)
+
+-- Query patterns must follow the primary key structure
+-- GOOD: query by partition key
+SELECT * FROM orders WHERE customer_id = ?;
+SELECT * FROM orders WHERE customer_id = ? AND order_date > '2024-01-01';
+
+-- BAD: query without partition key (requires full cluster scan)
+-- SELECT * FROM orders WHERE product = 'Laptop';
+-- Solution: create a separate table for that query pattern
+
+-- Cassandra design principle: model tables around your queries!
+-- One query = one table (denormalization is expected)
+CREATE TABLE orders_by_product (
+    product TEXT,
+    order_date TIMESTAMP,
+    order_id UUID,
+    customer_id UUID,
+    amount DECIMAL,
+    PRIMARY KEY ((product), order_date)
+) WITH CLUSTERING ORDER BY (order_date DESC);
+</pre>
+
+  <h2>5. Graph Databases (Neo4j)</h2>
+
+  <pre>
+// Cypher query language for Neo4j
+
+// Create nodes
+CREATE (alice:Person {name: "Alice", age: 30})
+CREATE (bob:Person {name: "Bob", age: 28})
+CREATE (company:Company {name: "TechCorp"})
+
+// Create relationships
+CREATE (alice)-[:FRIENDS_WITH {since: 2020}]->(bob)
+CREATE (alice)-[:WORKS_AT {role: "Engineer", since: 2019}]->(company)
+CREATE (bob)-[:WORKS_AT {role: "Designer", since: 2021}]->(company)
+
+// Query: find Alice's friends
+MATCH (alice:Person {name: "Alice"})-[:FRIENDS_WITH]-(friend)
+RETURN friend.name
+
+// Query: friends of friends (2 hops)
+MATCH (alice:Person {name: "Alice"})-[:FRIENDS_WITH*2]-(fof)
+WHERE fof.name <> "Alice"
+RETURN DISTINCT fof.name
+
+// Query: shortest path between two people
+MATCH path = shortestPath(
+  (alice:Person {name: "Alice"})-[*]-(target:Person {name: "Dave"})
+)
+RETURN path
+
+// Query: recommendation - people who work at the same company
+MATCH (alice:Person {name: "Alice"})-[:WORKS_AT]->(company)
+      <-[:WORKS_AT]-(colleague)
+WHERE colleague.name <> "Alice"
+RETURN colleague.name, company.name
+
+// Query: pagerank-style influence
+MATCH (p:Person)-[:FRIENDS_WITH]-(friend)
+RETURN p.name, count(friend) AS connections
+ORDER BY connections DESC
+</pre>
+
+  <h2>6. MongoDB vs PostgreSQL</h2>
+
+  <table>
+    <tr><th>Feature</th><th>MongoDB</th><th>PostgreSQL</th></tr>
+    <tr><td>Data Model</td><td>Document (JSON/BSON)</td><td>Relational (tables/rows)</td></tr>
+    <tr><td>Schema</td><td>Flexible (schema-less)</td><td>Strict (schema enforced)</td></tr>
+    <tr><td>Joins</td><td>$lookup (limited)</td><td>Full JOIN support</td></tr>
+    <tr><td>Transactions</td><td>Multi-document (4.0+)</td><td>Full ACID</td></tr>
+    <tr><td>Scaling</td><td>Horizontal (sharding built-in)</td><td>Primarily vertical (extensions for horizontal)</td></tr>
+    <tr><td>Query Language</td><td>MQL (MongoDB Query Language)</td><td>SQL</td></tr>
+    <tr><td>JSON Support</td><td>Native</td><td>JSONB (excellent)</td></tr>
+    <tr><td>Best For</td><td>Rapid prototyping, varied data, horizontal scale</td><td>Complex queries, data integrity, reporting</td></tr>
+  </table>
+
+  <pre>
+-- PostgreSQL can handle many document-store use cases with JSONB
+
+-- Store flexible data in PostgreSQL
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    price DECIMAL(10,2),
+    metadata JSONB  -- Flexible attributes
+);
+
+INSERT INTO products (name, price, metadata) VALUES
+('Laptop', 999.99, '{"brand": "Dell", "ram": 16, "storage": "512GB SSD"}'),
+('Phone', 699.99, '{"brand": "Apple", "model": "iPhone 15", "color": "blue"}');
+
+-- Query JSONB
+SELECT name, metadata->>'brand' AS brand
+FROM products
+WHERE metadata->>'brand' = 'Dell';
+
+SELECT name, price
+FROM products
+WHERE metadata @> '{"brand": "Apple"}';  -- Contains
+
+-- Index JSONB for fast queries
+CREATE INDEX idx_products_metadata ON products USING gin(metadata);
+</pre>
+
+  <h2>7. CAP Theorem</h2>
+
+  <p>The CAP theorem states that a distributed system can provide at most <strong>two</strong> of three guarantees simultaneously:</p>
+
+  <table>
+    <tr><th>Property</th><th>Description</th></tr>
+    <tr><td><strong>C</strong>onsistency</td><td>Every read receives the most recent write (all nodes see the same data)</td></tr>
+    <tr><td><strong>A</strong>vailability</td><td>Every request receives a response (no timeouts or errors)</td></tr>
+    <tr><td><strong>P</strong>artition Tolerance</td><td>System continues to work despite network partitions between nodes</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>In practice, partition tolerance is mandatory for distributed systems, so the real choice is between CP and AP:</strong>
+    <ul>
+      <li><strong>CP (Consistency + Partition Tolerance):</strong> MongoDB (default), HBase, Redis Cluster - May reject requests during partitions to maintain consistency</li>
+      <li><strong>AP (Availability + Partition Tolerance):</strong> Cassandra, DynamoDB, CouchDB - Always responds but may return stale data</li>
+      <li><strong>CA (Consistency + Availability):</strong> Traditional RDBMS (single node) - Not partition-tolerant</li>
+    </ul>
+  </div>
+
+  <h2>8. Eventual Consistency</h2>
+
+  <pre>
+// Eventual consistency: after an update, given enough time without new
+// updates, all replicas will converge to the same value.
+
+// Example: Social media "like" count
+// User A likes a post -> Node 1 updates count to 101
+// User B reads from Node 2 -> sees 100 (stale, hasn't propagated yet)
+// After a few milliseconds -> Node 2 also shows 101
+
+// Consistency levels in Cassandra
+// ONE:    Write/Read from 1 replica (fastest, least consistent)
+// QUORUM: Write/Read from majority of replicas (balanced)
+// ALL:    Write/Read from all replicas (slowest, strongest consistency)
+
+// Strong consistency formula:
+// If W + R > N, reads are strongly consistent
+// W = write consistency level
+// R = read consistency level
+// N = replication factor
+
+// Example: N=3, W=QUORUM(2), R=QUORUM(2)
+// 2 + 2 > 3 = strong consistency!
+
+// Example: N=3, W=ONE(1), R=ONE(1)
+// 1 + 1 > 3 = false = eventual consistency
+</pre>
+
+  <div class="tip">
+    <strong>When to Use NoSQL vs SQL:</strong>
+    <ul>
+      <li><strong>Use SQL when:</strong> You need complex queries, JOINs, ACID transactions, strict data integrity, reporting/analytics</li>
+      <li><strong>Use NoSQL when:</strong> You need horizontal scaling, flexible schemas, high write throughput, specific access patterns (key lookups, document retrieval, graph traversal)</li>
+      <li><strong>Many systems use both:</strong> SQL for transactional data, Redis for caching, MongoDB for content, Elasticsearch for search</li>
+    </ul>
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "NoSQL Databases Quiz",
+    "questions": [
+      {
+        "id": "nosql1",
+        "type": "multiple-choice",
+        "question": "Which type of NoSQL database is best for modeling social network relationships?",
+        "options": ["Document store", "Key-value store", "Column-family store", "Graph database"],
+        "answer": 3,
+        "explanation": "Graph databases like Neo4j are designed for data with complex relationships. They excel at traversing connections (friends, followers, recommendations) which would require expensive JOINs in relational databases."
+      },
+      {
+        "id": "nosql2",
+        "type": "multiple-choice",
+        "question": "What does the CAP theorem state?",
+        "options": [
+          "A distributed system must have Caching, Authentication, and Performance",
+          "A distributed system can guarantee at most two of: Consistency, Availability, Partition Tolerance",
+          "CAP is a framework for database security",
+          "All databases can achieve Consistency, Availability, and Partition Tolerance"
+        ],
+        "answer": 1,
+        "explanation": "The CAP theorem states that in a distributed system, you can only guarantee two out of three: Consistency (all nodes see same data), Availability (every request gets a response), and Partition Tolerance (system works despite network failures)."
+      },
+      {
+        "id": "nosql3",
+        "type": "multiple-choice",
+        "question": "What is eventual consistency?",
+        "options": [
+          "Data is always consistent across all nodes",
+          "Data will never be consistent",
+          "Given enough time without updates, all replicas will converge to the same value",
+          "Consistency is guaranteed only during business hours"
+        ],
+        "answer": 2,
+        "explanation": "Eventual consistency means that if no new updates are made, all replicas will eventually return the same value. There may be a brief window where different nodes return different values after a write."
+      },
+      {
+        "id": "nosql4",
+        "type": "multiple-choice",
+        "question": "Why does Cassandra recommend designing one table per query pattern?",
+        "options": [
+          "To save storage space",
+          "Because it doesn't support JOINs and queries must follow the primary key structure",
+          "For security purposes",
+          "Because tables have a maximum size limit"
+        ],
+        "answer": 1,
+        "explanation": "Cassandra does not support JOINs and requires queries to use the partition key. To support different query patterns efficiently, you denormalize data into separate tables optimized for each specific query."
+      },
+      {
+        "id": "nosql5",
+        "type": "multiple-choice",
+        "question": "What is Redis primarily used for?",
+        "options": [
+          "Long-term data storage with complex queries",
+          "In-memory caching, sessions, real-time data, and message queuing",
+          "Document storage for content management",
+          "Graph traversal and relationship modeling"
+        ],
+        "answer": 1,
+        "explanation": "Redis is an in-memory key-value store optimized for speed. It's primarily used for caching, session management, real-time leaderboards, rate limiting, and pub/sub messaging."
+      },
+      {
+        "id": "nosql6",
+        "type": "multiple-choice",
+        "question": "PostgreSQL with JSONB columns can serve as a document store. When should you use MongoDB instead?",
+        "options": [
+          "When you need ACID transactions",
+          "When you need complex SQL JOINs",
+          "When you need native horizontal sharding and highly flexible schemas at scale",
+          "When you need strict data integrity"
+        ],
+        "answer": 2,
+        "explanation": "MongoDB excels when you need built-in horizontal sharding, highly flexible document schemas that vary significantly between records, and native document operations at scale. PostgreSQL JSONB is great for moderate document needs with the benefits of SQL."
+      }
+    ]
+  }
+  </script>
+</article>

@@ -1,0 +1,539 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Graphs: Representation and Traversal</h1>
+
+  <p>Graphs are among the most versatile data structures in computer science. They model relationships between entities -- from social networks and maps to dependencies and state machines. Graph problems are common in FAANG interviews and range from straightforward BFS/DFS to complex shortest-path and connectivity problems.</p>
+
+  <h2>Graph Terminology</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Term</th>
+        <th>Definition</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Vertex (Node)</td><td>An entity in the graph</td></tr>
+      <tr><td>Edge</td><td>A connection between two vertices</td></tr>
+      <tr><td>Directed Graph</td><td>Edges have a direction (A -> B)</td></tr>
+      <tr><td>Undirected Graph</td><td>Edges have no direction (A -- B)</td></tr>
+      <tr><td>Weighted Graph</td><td>Edges have associated costs/weights</td></tr>
+      <tr><td>Degree</td><td>Number of edges connected to a vertex</td></tr>
+      <tr><td>Path</td><td>A sequence of vertices connected by edges</td></tr>
+      <tr><td>Cycle</td><td>A path that starts and ends at the same vertex</td></tr>
+      <tr><td>Connected</td><td>Every vertex is reachable from every other vertex</td></tr>
+      <tr><td>DAG</td><td>Directed Acyclic Graph (directed, no cycles)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Graph Representations</h2>
+
+  <h3>Adjacency List</h3>
+  <pre>
+// JavaScript: Most common for interviews
+// Graph: 0 -- 1 -- 2
+//        |         |
+//        3 ------- 4
+
+const adjList = {
+    0: [1, 3],
+    1: [0, 2],
+    2: [1, 4],
+    3: [0, 4],
+    4: [2, 3]
+};
+
+// Building from edge list
+function buildAdjList(n, edges) {
+    const graph = {};
+    for (let i = 0; i &lt; n; i++) graph[i] = [];
+
+    for (const [u, v] of edges) {
+        graph[u].push(v);
+        graph[v].push(u); // Remove for directed graph
+    }
+    return graph;
+}</pre>
+
+  <pre>
+# Python: Using defaultdict
+from collections import defaultdict
+
+def build_adj_list(n, edges):
+    graph = defaultdict(list)
+    for u, v in edges:
+        graph[u].append(v)
+        graph[v].append(u)  # Remove for directed
+    return graph</pre>
+
+  <h3>Adjacency Matrix</h3>
+  <pre>
+// JavaScript: Good for dense graphs
+// matrix[i][j] = 1 means edge from i to j
+const adjMatrix = [
+    [0, 1, 0, 1, 0],  // Node 0 connects to 1, 3
+    [1, 0, 1, 0, 0],  // Node 1 connects to 0, 2
+    [0, 1, 0, 0, 1],  // Node 2 connects to 1, 4
+    [1, 0, 0, 0, 1],  // Node 3 connects to 0, 4
+    [0, 0, 1, 1, 0]   // Node 4 connects to 2, 3
+];</pre>
+
+  <h3>Comparison</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Adjacency List</th>
+        <th>Adjacency Matrix</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Space</td><td>O(V + E)</td><td>O(V^2)</td></tr>
+      <tr><td>Check edge exists</td><td>O(degree)</td><td>O(1)</td></tr>
+      <tr><td>Find all neighbors</td><td>O(degree)</td><td>O(V)</td></tr>
+      <tr><td>Add edge</td><td>O(1)</td><td>O(1)</td></tr>
+      <tr><td>Best for</td><td>Sparse graphs</td><td>Dense graphs</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Breadth-First Search (BFS)</h2>
+
+  <p>BFS explores the graph level by level using a queue. It finds the shortest path in unweighted graphs.</p>
+
+  <pre>
+// JavaScript: BFS traversal - O(V + E)
+function bfs(graph, start) {
+    const visited = new Set([start]);
+    const queue = [start];
+    const result = [];
+
+    while (queue.length &gt; 0) {
+        const node = queue.shift();
+        result.push(node);
+
+        for (const neighbor of graph[node]) {
+            if (!visited.has(neighbor)) {
+                visited.add(neighbor);
+                queue.push(neighbor);
+            }
+        }
+    }
+    return result;
+}</pre>
+
+  <pre>
+# Python: BFS with distance tracking
+from collections import deque
+
+def bfs_with_distance(graph, start):
+    visited = {start}
+    queue = deque([(start, 0)])  # (node, distance)
+    distances = {start: 0}
+
+    while queue:
+        node, dist = queue.popleft()
+
+        for neighbor in graph[node]:
+            if neighbor not in visited:
+                visited.add(neighbor)
+                distances[neighbor] = dist + 1
+                queue.append((neighbor, dist + 1))
+
+    return distances</pre>
+
+  <h2>Depth-First Search (DFS)</h2>
+
+  <pre>
+// JavaScript: DFS recursive - O(V + E)
+function dfs(graph, start, visited = new Set()) {
+    visited.add(start);
+    console.log(start);
+
+    for (const neighbor of graph[start]) {
+        if (!visited.has(neighbor)) {
+            dfs(graph, neighbor, visited);
+        }
+    }
+}
+
+// JavaScript: DFS iterative using stack
+function dfsIterative(graph, start) {
+    const visited = new Set();
+    const stack = [start];
+    const result = [];
+
+    while (stack.length &gt; 0) {
+        const node = stack.pop();
+        if (visited.has(node)) continue;
+
+        visited.add(node);
+        result.push(node);
+
+        for (const neighbor of graph[node]) {
+            if (!visited.has(neighbor)) {
+                stack.push(neighbor);
+            }
+        }
+    }
+    return result;
+}</pre>
+
+  <h3>BFS vs DFS</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>BFS</th>
+        <th>DFS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Data structure</td><td>Queue</td><td>Stack / Recursion</td></tr>
+      <tr><td>Shortest path (unweighted)</td><td>Yes</td><td>No</td></tr>
+      <tr><td>Memory for wide graph</td><td>O(width) - can be large</td><td>O(depth)</td></tr>
+      <tr><td>Topological sort</td><td>Kahn's algorithm</td><td>Post-order DFS</td></tr>
+      <tr><td>Cycle detection (directed)</td><td>Possible but less elegant</td><td>Natural with coloring</td></tr>
+      <tr><td>Connected components</td><td>Both work</td><td>Both work</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Problem 1: Number of Islands</h2>
+  <pre>
+# Python: O(m * n) time and space
+def num_islands(grid):
+    if not grid:
+        return 0
+
+    rows, cols = len(grid), len(grid[0])
+    count = 0
+
+    def dfs(r, c):
+        if r &lt; 0 or r &gt;= rows or c &lt; 0 or c &gt;= cols or grid[r][c] == '0':
+            return
+        grid[r][c] = '0'  # Mark as visited
+        dfs(r + 1, c)
+        dfs(r - 1, c)
+        dfs(r, c + 1)
+        dfs(r, c - 1)
+
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == '1':
+                count += 1
+                dfs(r, c)
+
+    return count
+
+# grid = [
+#   ["1","1","0","0","0"],
+#   ["1","1","0","0","0"],
+#   ["0","0","1","0","0"],
+#   ["0","0","0","1","1"]
+# ]
+# num_islands(grid) => 3</pre>
+
+  <h2>Problem 2: Clone Graph</h2>
+  <pre>
+// JavaScript: O(V + E) time and space
+function cloneGraph(node) {
+    if (!node) return null;
+
+    const cloned = new Map(); // original -> clone
+
+    function dfs(original) {
+        if (cloned.has(original)) return cloned.get(original);
+
+        const copy = new Node(original.val);
+        cloned.set(original, copy);
+
+        for (const neighbor of original.neighbors) {
+            copy.neighbors.push(dfs(neighbor));
+        }
+        return copy;
+    }
+
+    return dfs(node);
+}</pre>
+
+  <h2>Problem 3: Course Schedule (Cycle Detection in Directed Graph)</h2>
+  <pre>
+# Python: Topological sort using BFS (Kahn's algorithm)
+# O(V + E) time
+from collections import deque, defaultdict
+
+def can_finish(num_courses, prerequisites):
+    graph = defaultdict(list)
+    in_degree = [0] * num_courses
+
+    for course, prereq in prerequisites:
+        graph[prereq].append(course)
+        in_degree[course] += 1
+
+    # Start with courses that have no prerequisites
+    queue = deque([i for i in range(num_courses) if in_degree[i] == 0])
+    completed = 0
+
+    while queue:
+        course = queue.popleft()
+        completed += 1
+
+        for next_course in graph[course]:
+            in_degree[next_course] -= 1
+            if in_degree[next_course] == 0:
+                queue.append(next_course)
+
+    return completed == num_courses
+
+# can_finish(2, [[1,0]]) => True  (take 0 then 1)
+# can_finish(2, [[1,0],[0,1]]) => False  (cycle!)</pre>
+
+  <h2>Problem 4: Course Schedule II (Topological Sort)</h2>
+  <pre>
+// JavaScript: DFS-based topological sort
+function findOrder(numCourses, prerequisites) {
+    const graph = {};
+    for (let i = 0; i &lt; numCourses; i++) graph[i] = [];
+    for (const [course, prereq] of prerequisites) {
+        graph[prereq].push(course);
+    }
+
+    const WHITE = 0, GRAY = 1, BLACK = 2;
+    const color = new Array(numCourses).fill(WHITE);
+    const order = [];
+    let hasCycle = false;
+
+    function dfs(node) {
+        if (hasCycle) return;
+        color[node] = GRAY; // Processing
+
+        for (const neighbor of graph[node]) {
+            if (color[neighbor] === GRAY) {
+                hasCycle = true; // Back edge = cycle
+                return;
+            }
+            if (color[neighbor] === WHITE) {
+                dfs(neighbor);
+            }
+        }
+
+        color[node] = BLACK; // Done
+        order.push(node);
+    }
+
+    for (let i = 0; i &lt; numCourses; i++) {
+        if (color[i] === WHITE) dfs(i);
+    }
+
+    return hasCycle ? [] : order.reverse();
+}</pre>
+
+  <h2>Problem 5: Connected Components</h2>
+  <pre>
+# Python: Count connected components in undirected graph
+def count_components(n, edges):
+    graph = defaultdict(list)
+    for u, v in edges:
+        graph[u].append(v)
+        graph[v].append(u)
+
+    visited = set()
+    count = 0
+
+    def dfs(node):
+        visited.add(node)
+        for neighbor in graph[node]:
+            if neighbor not in visited:
+                dfs(neighbor)
+
+    for i in range(n):
+        if i not in visited:
+            dfs(i)
+            count += 1
+
+    return count</pre>
+
+  <h2>Problem 6: Pacific Atlantic Water Flow</h2>
+  <pre>
+// JavaScript: O(m * n) - BFS from both oceans
+function pacificAtlantic(heights) {
+    const rows = heights.length, cols = heights[0].length;
+    const pacific = Array.from({ length: rows }, () =&gt; new Array(cols).fill(false));
+    const atlantic = Array.from({ length: rows }, () =&gt; new Array(cols).fill(false));
+
+    function bfs(queue, reachable) {
+        const dirs = [[0,1],[0,-1],[1,0],[-1,0]];
+        while (queue.length &gt; 0) {
+            const [r, c] = queue.shift();
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr, nc = c + dc;
+                if (nr &gt;= 0 &amp;&amp; nr &lt; rows &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; cols &amp;&amp;
+                    !reachable[nr][nc] &amp;&amp; heights[nr][nc] &gt;= heights[r][c]) {
+                    reachable[nr][nc] = true;
+                    queue.push([nr, nc]);
+                }
+            }
+        }
+    }
+
+    // Pacific: top row and left column
+    const pacQueue = [];
+    const atlQueue = [];
+
+    for (let r = 0; r &lt; rows; r++) {
+        pacific[r][0] = true; pacQueue.push([r, 0]);
+        atlantic[r][cols-1] = true; atlQueue.push([r, cols-1]);
+    }
+    for (let c = 0; c &lt; cols; c++) {
+        pacific[0][c] = true; pacQueue.push([0, c]);
+        atlantic[rows-1][c] = true; atlQueue.push([rows-1, c]);
+    }
+
+    bfs(pacQueue, pacific);
+    bfs(atlQueue, atlantic);
+
+    const result = [];
+    for (let r = 0; r &lt; rows; r++) {
+        for (let c = 0; c &lt; cols; c++) {
+            if (pacific[r][c] &amp;&amp; atlantic[r][c]) {
+                result.push([r, c]);
+            }
+        }
+    }
+    return result;
+}</pre>
+
+  <h2>Problem 7: Graph Valid Tree</h2>
+  <pre>
+# Python: A graph is a valid tree if it's connected and has no cycles
+# For n nodes, it must have exactly n-1 edges
+def valid_tree(n, edges):
+    if len(edges) != n - 1:
+        return False
+
+    graph = defaultdict(list)
+    for u, v in edges:
+        graph[u].append(v)
+        graph[v].append(u)
+
+    visited = set()
+
+    def dfs(node):
+        visited.add(node)
+        for neighbor in graph[node]:
+            if neighbor not in visited:
+                dfs(neighbor)
+
+    dfs(0)
+    return len(visited) == n</pre>
+
+  <h2>Cycle Detection Summary</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Graph Type</th>
+        <th>Method</th>
+        <th>Key Idea</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Undirected</td>
+        <td>DFS with parent tracking</td>
+        <td>If we visit a node already visited that is not the parent, there is a cycle</td>
+      </tr>
+      <tr>
+        <td>Undirected</td>
+        <td>Union-Find</td>
+        <td>If two nodes in the same edge have the same root, there is a cycle</td>
+      </tr>
+      <tr>
+        <td>Directed</td>
+        <td>DFS with 3-color marking</td>
+        <td>WHITE (unvisited), GRAY (in progress), BLACK (done). GRAY to GRAY = cycle</td>
+      </tr>
+      <tr>
+        <td>Directed</td>
+        <td>Topological sort (BFS)</td>
+        <td>If not all nodes are processed, there is a cycle</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> When given a graph problem, always ask: (1) Is it directed or undirected? (2) Can it have cycles? (3) Is it connected? (4) Is it weighted? These answers determine which algorithm to use.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Graphs Quiz",
+    "questions": [
+      {
+        "question": "Which traversal algorithm finds the shortest path in an unweighted graph?",
+        "options": ["DFS", "BFS", "Dijkstra's", "Topological sort"],
+        "answer": 1,
+        "explanation": "BFS explores nodes level by level, guaranteeing that the first time a node is reached, it's via the shortest path (in terms of number of edges)."
+      },
+      {
+        "question": "What is the time complexity of BFS on a graph with V vertices and E edges?",
+        "options": ["O(V)", "O(E)", "O(V + E)", "O(V * E)"],
+        "answer": 2,
+        "explanation": "BFS visits each vertex once (O(V)) and examines each edge once (O(E)), giving a total time complexity of O(V + E)."
+      },
+      {
+        "question": "In topological sort, what condition indicates a cycle in a directed graph?",
+        "options": [
+          "All nodes have in-degree 0",
+          "The total processed nodes is less than the number of vertices",
+          "The queue is empty at the start",
+          "All nodes have the same in-degree"
+        ],
+        "answer": 1,
+        "explanation": "If topological sort (BFS/Kahn's) processes fewer nodes than the total vertex count, it means some nodes are involved in a cycle and can never have their in-degree reduced to 0."
+      },
+      {
+        "question": "Which graph representation uses O(V + E) space?",
+        "options": ["Adjacency matrix", "Adjacency list", "Both", "Neither"],
+        "answer": 1,
+        "explanation": "An adjacency list stores each vertex (V) and each edge (E) exactly once (or twice for undirected), using O(V + E) space. An adjacency matrix uses O(V^2)."
+      },
+      {
+        "question": "In the 'Number of Islands' problem, what is the key technique?",
+        "options": [
+          "Binary search on the grid",
+          "Dynamic programming",
+          "DFS/BFS to flood-fill each island and count connected components",
+          "Sorting the grid values"
+        ],
+        "answer": 2,
+        "explanation": "Each time we find a '1', we start DFS/BFS to mark all connected '1's as visited (flood-fill). Each new unvisited '1' represents a new island."
+      },
+      {
+        "question": "How does the 3-color DFS detect cycles in a directed graph?",
+        "options": [
+          "If any node is visited twice",
+          "If a GRAY node is encountered during processing of another GRAY node (back edge)",
+          "If a BLACK node is encountered",
+          "If a WHITE node has no neighbors"
+        ],
+        "answer": 1,
+        "explanation": "GRAY nodes are currently being processed (on the recursive stack). Encountering a GRAY node from another GRAY node means we've found a back edge, indicating a cycle."
+      }
+    ]
+  }
+  </script>
+</article>

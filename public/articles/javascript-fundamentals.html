@@ -1,0 +1,319 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>JavaScript Fundamentals for Interviews</h1>
+
+  <h2>1. Variable Declarations: var, let, and const</h2>
+
+  <p>Understanding the differences between <code>var</code>, <code>let</code>, and <code>const</code> is one of the most frequently tested JavaScript concepts.</p>
+
+  <table>
+    <tr><th>Feature</th><th>var</th><th>let</th><th>const</th></tr>
+    <tr><td>Scope</td><td>Function-scoped</td><td>Block-scoped</td><td>Block-scoped</td></tr>
+    <tr><td>Hoisting</td><td>Hoisted (initialized to <code>undefined</code>)</td><td>Hoisted (Temporal Dead Zone)</td><td>Hoisted (Temporal Dead Zone)</td></tr>
+    <tr><td>Re-declaration</td><td>Allowed</td><td>Not allowed</td><td>Not allowed</td></tr>
+    <tr><td>Re-assignment</td><td>Allowed</td><td>Allowed</td><td>Not allowed</td></tr>
+    <tr><td>Global object property</td><td>Yes (in global scope)</td><td>No</td><td>No</td></tr>
+  </table>
+
+  <pre>
+// var is function-scoped
+function varExample() {
+  if (true) {
+    var x = 10;
+  }
+  console.log(x); // 10 - accessible outside the if block
+}
+
+// let and const are block-scoped
+function letExample() {
+  if (true) {
+    let y = 20;
+    const z = 30;
+  }
+  // console.log(y); // ReferenceError: y is not defined
+  // console.log(z); // ReferenceError: z is not defined
+}
+
+// const does NOT mean immutable - objects/arrays can be mutated
+const person = { name: "Alice" };
+person.name = "Bob";      // This works fine
+person.age = 25;           // This works fine
+// person = {};            // TypeError: Assignment to constant variable
+</pre>
+
+  <h2>2. Hoisting</h2>
+
+  <p>JavaScript moves declarations to the top of their scope before execution. However, the behavior differs between <code>var</code>, <code>let</code>/<code>const</code>, and function declarations.</p>
+
+  <pre>
+// Function declarations are fully hoisted
+greet(); // "Hello!" - works before declaration
+function greet() {
+  console.log("Hello!");
+}
+
+// Function expressions are NOT fully hoisted
+// sayHi(); // TypeError: sayHi is not a function
+var sayHi = function() {
+  console.log("Hi!");
+};
+
+// var is hoisted but initialized to undefined
+console.log(a); // undefined
+var a = 5;
+
+// let/const have a "Temporal Dead Zone" (TDZ)
+// console.log(b); // ReferenceError: Cannot access 'b' before initialization
+let b = 10;
+</pre>
+
+  <div class="warning">
+    <strong>Interview Trap:</strong> The Temporal Dead Zone (TDZ) for <code>let</code> and <code>const</code> means the variable exists in the scope but cannot be accessed until the declaration is evaluated. This is different from <code>var</code>, which is initialized to <code>undefined</code>.
+  </div>
+
+  <h2>3. Type Coercion</h2>
+
+  <p>JavaScript automatically converts types in certain operations. This is the source of many interview trick questions.</p>
+
+  <pre>
+// String coercion with +
+console.log("5" + 3);       // "53" (number coerced to string)
+console.log("5" + true);    // "5true"
+console.log("5" + null);    // "5null"
+
+// Numeric coercion with other operators
+console.log("5" - 3);       // 2 (string coerced to number)
+console.log("5" * "3");     // 15
+console.log("5" / "2");     // 2.5
+console.log("abc" - 1);     // NaN
+
+// Boolean coercion
+console.log(true + 1);      // 2 (true coerced to 1)
+console.log(false + 1);     // 1 (false coerced to 0)
+
+// Tricky cases
+console.log([] + []);        // "" (empty string)
+console.log([] + {});        // "[object Object]"
+console.log({} + []);        // 0 (in some engines, {} is parsed as a block)
+console.log(null + 1);       // 1 (null coerced to 0)
+console.log(undefined + 1);  // NaN (undefined coerced to NaN)
+</pre>
+
+  <h2>4. == vs === (Loose vs Strict Equality)</h2>
+
+  <pre>
+// == performs type coercion before comparing
+console.log(5 == "5");       // true
+console.log(0 == false);     // true
+console.log(null == undefined); // true
+console.log("" == false);    // true
+console.log([] == false);    // true ([] -> "" -> 0 -> false)
+
+// === compares without type coercion
+console.log(5 === "5");      // false
+console.log(0 === false);    // false
+console.log(null === undefined); // false
+
+// Special cases
+console.log(NaN == NaN);     // false (NaN is not equal to anything)
+console.log(NaN === NaN);    // false
+console.log(Number.isNaN(NaN)); // true - use this to check for NaN
+</pre>
+
+  <div class="tip">
+    <strong>Best Practice:</strong> Always use <code>===</code> (strict equality) unless you have a specific reason to use <code>==</code>. The only common exception is checking for <code>null</code> or <code>undefined</code>: <code>value == null</code> catches both.
+  </div>
+
+  <h2>5. typeof Operator</h2>
+
+  <table>
+    <tr><th>Expression</th><th>Result</th><th>Note</th></tr>
+    <tr><td><code>typeof undefined</code></td><td><code>"undefined"</code></td><td></td></tr>
+    <tr><td><code>typeof true</code></td><td><code>"boolean"</code></td><td></td></tr>
+    <tr><td><code>typeof 42</code></td><td><code>"number"</code></td><td></td></tr>
+    <tr><td><code>typeof "hello"</code></td><td><code>"string"</code></td><td></td></tr>
+    <tr><td><code>typeof Symbol()</code></td><td><code>"symbol"</code></td><td>ES6</td></tr>
+    <tr><td><code>typeof 10n</code></td><td><code>"bigint"</code></td><td>ES2020</td></tr>
+    <tr><td><code>typeof function(){}</code></td><td><code>"function"</code></td><td></td></tr>
+    <tr><td><code>typeof {}</code></td><td><code>"object"</code></td><td></td></tr>
+    <tr><td><code>typeof []</code></td><td><code>"object"</code></td><td>Use <code>Array.isArray()</code> instead</td></tr>
+    <tr><td><code>typeof null</code></td><td><code>"object"</code></td><td>Historic bug in JS</td></tr>
+  </table>
+
+  <h2>6. null vs undefined</h2>
+
+  <pre>
+// undefined: variable declared but not assigned, or missing property
+let x;
+console.log(x);                // undefined
+
+const obj = { a: 1 };
+console.log(obj.b);            // undefined
+
+function noReturn() {}
+console.log(noReturn());       // undefined
+
+// null: intentional absence of value
+let user = null; // explicitly set to "no value"
+
+// Key differences
+console.log(typeof null);       // "object" (historic bug)
+console.log(typeof undefined);  // "undefined"
+console.log(null == undefined); // true  (loose equality)
+console.log(null === undefined);// false (strict equality)
+console.log(Number(null));      // 0
+console.log(Number(undefined)); // NaN
+</pre>
+
+  <h2>7. Truthy and Falsy Values</h2>
+
+  <p>JavaScript has exactly 8 falsy values. Everything else is truthy.</p>
+
+  <table>
+    <tr><th>Falsy Value</th><th>Type</th></tr>
+    <tr><td><code>false</code></td><td>Boolean</td></tr>
+    <tr><td><code>0</code></td><td>Number</td></tr>
+    <tr><td><code>-0</code></td><td>Number</td></tr>
+    <tr><td><code>0n</code></td><td>BigInt</td></tr>
+    <tr><td><code>""</code> (empty string)</td><td>String</td></tr>
+    <tr><td><code>null</code></td><td>Object</td></tr>
+    <tr><td><code>undefined</code></td><td>Undefined</td></tr>
+    <tr><td><code>NaN</code></td><td>Number</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Gotcha:</strong> These are truthy even though they look like they should be falsy:
+    <code>"0"</code>, <code>"false"</code>, <code>[]</code> (empty array), <code>{}</code> (empty object), <code>new Boolean(false)</code>
+  </div>
+
+  <pre>
+// Practical truthy/falsy usage
+const name = "";
+if (name) {
+  console.log("Has name");
+} else {
+  console.log("No name"); // This runs
+}
+
+// Short-circuit evaluation
+const greeting = name || "Anonymous"; // "Anonymous"
+const greeting2 = name ?? "Anonymous"; // "" (nullish coalescing only checks null/undefined)
+
+// Double NOT for boolean conversion
+console.log(!!0);       // false
+console.log(!!"hello"); // true
+console.log(!!null);    // false
+console.log(!!{});      // true
+</pre>
+
+  <h2>8. Template Literals</h2>
+
+  <pre>
+// Basic interpolation
+const name = "Alice";
+const age = 30;
+console.log(`My name is ${name} and I am ${age} years old.`);
+
+// Multi-line strings
+const html = `
+  &lt;div class="card"&gt;
+    &lt;h2&gt;${name}&lt;/h2&gt;
+    &lt;p&gt;Age: ${age}&lt;/p&gt;
+  &lt;/div&gt;
+`;
+
+// Expressions inside template literals
+console.log(`${age >= 18 ? "Adult" : "Minor"}`); // "Adult"
+console.log(`Sum: ${2 + 3}`); // "Sum: 5"
+
+// Tagged template literals
+function highlight(strings, ...values) {
+  return strings.reduce((result, str, i) => {
+    return result + str + (values[i] ? `&lt;mark&gt;${values[i]}&lt;/mark&gt;` : "");
+  }, "");
+}
+
+const item = "JavaScript";
+const price = 0;
+const output = highlight`Learn ${item} for $${price}!`;
+// "Learn &lt;mark&gt;JavaScript&lt;/mark&gt; for $&lt;mark&gt;0&lt;/mark&gt;!"
+</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "JavaScript Fundamentals Quiz",
+    "questions": [
+      {
+        "id": "jsfund1",
+        "type": "multiple-choice",
+        "question": "What is the output of: console.log(typeof null)?",
+        "options": ["\"null\"", "\"undefined\"", "\"object\"", "\"boolean\""],
+        "answer": 2,
+        "explanation": "typeof null returns 'object'. This is a well-known historic bug in JavaScript that has never been fixed because too much existing code relies on it."
+      },
+      {
+        "id": "jsfund2",
+        "type": "multiple-choice",
+        "question": "What is the output of: console.log(\"5\" + 3)?",
+        "options": ["8", "\"53\"", "NaN", "TypeError"],
+        "answer": 1,
+        "explanation": "When the + operator is used with a string, JavaScript coerces the other operand to a string and performs concatenation. So '5' + 3 becomes '5' + '3' = '53'."
+      },
+      {
+        "id": "jsfund3",
+        "type": "multiple-choice",
+        "question": "What is the output of: let x = 1; { let x = 2; } console.log(x);",
+        "options": ["1", "2", "undefined", "ReferenceError"],
+        "answer": 0,
+        "explanation": "let is block-scoped, so the x = 2 inside the block is a different variable. The console.log accesses the outer x, which is 1."
+      },
+      {
+        "id": "jsfund4",
+        "type": "multiple-choice",
+        "question": "Which of these values is truthy?",
+        "options": ["0", "\"\"", "null", "[]"],
+        "answer": 3,
+        "explanation": "An empty array [] is truthy in JavaScript. Even though it might seem 'empty', it's still an object reference. Only the 8 falsy values (false, 0, -0, 0n, '', null, undefined, NaN) are falsy."
+      },
+      {
+        "id": "jsfund5",
+        "type": "multiple-choice",
+        "question": "What does console.log(null == undefined) output?",
+        "options": ["true", "false", "TypeError", "NaN"],
+        "answer": 0,
+        "explanation": "With loose equality (==), null and undefined are considered equal to each other and to nothing else. This is actually one of the few useful cases for ==."
+      },
+      {
+        "id": "jsfund6",
+        "type": "multiple-choice",
+        "question": "What is the output of: console.log(1 + '2' + 3)?",
+        "options": ["6", "123", "\"123\"", "\"33\""],
+        "answer": 2,
+        "explanation": "JavaScript evaluates left to right. 1 + '2' = '12' (number coerced to string). Then '12' + 3 = '123' (again, number coerced to string). The result is the string '123'."
+      },
+      {
+        "id": "jsfund7",
+        "type": "multiple-choice",
+        "question": "What happens when you access a variable declared with let before its declaration?",
+        "options": ["Returns undefined", "Returns null", "ReferenceError (Temporal Dead Zone)", "SyntaxError"],
+        "answer": 2,
+        "explanation": "Variables declared with let (and const) are hoisted but not initialized. Accessing them before the declaration results in a ReferenceError due to the Temporal Dead Zone (TDZ)."
+      }
+    ]
+  }
+  </script>
+</article>

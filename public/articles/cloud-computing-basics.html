@@ -1,0 +1,324 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Cloud Computing Basics</h1>
+  <p>Cloud computing is a fundamental part of modern software architecture. Whether you're interviewing for a backend, full-stack, or DevOps role, you're expected to understand cloud concepts. This guide covers the essential knowledge for interview success.</p>
+
+  <h2>1. Cloud Service Models: IaaS, PaaS, SaaS</h2>
+
+  <pre>
+  What YOU manage vs. what the PROVIDER manages:
+
+  On-Premises   |   IaaS        |   PaaS        |   SaaS
+  --------------|---------------|---------------|-------------
+  Applications  |  Applications |  Applications |  [Provider]
+  Data          |  Data         |  Data         |  [Provider]
+  Runtime       |  Runtime      |  [Provider]   |  [Provider]
+  Middleware    |  Middleware   |  [Provider]   |  [Provider]
+  OS            |  OS           |  [Provider]   |  [Provider]
+  Virtualization|  [Provider]   |  [Provider]   |  [Provider]
+  Servers       |  [Provider]   |  [Provider]   |  [Provider]
+  Storage       |  [Provider]   |  [Provider]   |  [Provider]
+  Networking    |  [Provider]   |  [Provider]   |  [Provider]
+  </pre>
+
+  <table>
+    <tr><th>Model</th><th>What It Provides</th><th>You Manage</th><th>Examples</th></tr>
+    <tr><td><strong>IaaS</strong> (Infrastructure as a Service)</td><td>Virtual machines, storage, networking</td><td>OS, runtime, applications, data</td><td>AWS EC2, Google Compute Engine, Azure VMs</td></tr>
+    <tr><td><strong>PaaS</strong> (Platform as a Service)</td><td>Runtime environment, managed infrastructure</td><td>Application code and data</td><td>Heroku, AWS Elastic Beanstalk, Google App Engine, Azure App Service</td></tr>
+    <tr><td><strong>SaaS</strong> (Software as a Service)</td><td>Complete application</td><td>Just use it (configuration only)</td><td>Gmail, Slack, Salesforce, Dropbox</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>The Pizza Analogy:</strong><br>
+    <strong>On-premises:</strong> You make pizza from scratch at home (buy ingredients, make dough, bake it).<br>
+    <strong>IaaS:</strong> You buy a take-and-bake pizza (oven and kitchen provided, you assemble and cook).<br>
+    <strong>PaaS:</strong> You order delivery (kitchen and cooking handled, you choose toppings).<br>
+    <strong>SaaS:</strong> You eat at a restaurant (everything is done for you).
+  </div>
+
+  <h2>2. Major Cloud Providers: Service Comparison</h2>
+
+  <table>
+    <tr><th>Category</th><th>AWS</th><th>Google Cloud (GCP)</th><th>Azure</th></tr>
+    <tr><td>Compute (VMs)</td><td>EC2</td><td>Compute Engine</td><td>Virtual Machines</td></tr>
+    <tr><td>Serverless Functions</td><td>Lambda</td><td>Cloud Functions</td><td>Azure Functions</td></tr>
+    <tr><td>Container Orchestration</td><td>ECS / EKS</td><td>GKE</td><td>AKS</td></tr>
+    <tr><td>Object Storage</td><td>S3</td><td>Cloud Storage</td><td>Blob Storage</td></tr>
+    <tr><td>Relational Database</td><td>RDS / Aurora</td><td>Cloud SQL / Spanner</td><td>SQL Database</td></tr>
+    <tr><td>NoSQL Database</td><td>DynamoDB</td><td>Firestore / Bigtable</td><td>Cosmos DB</td></tr>
+    <tr><td>Caching</td><td>ElastiCache</td><td>Memorystore</td><td>Azure Cache for Redis</td></tr>
+    <tr><td>Message Queue</td><td>SQS / SNS</td><td>Pub/Sub</td><td>Service Bus</td></tr>
+    <tr><td>CDN</td><td>CloudFront</td><td>Cloud CDN</td><td>Azure CDN</td></tr>
+    <tr><td>DNS</td><td>Route 53</td><td>Cloud DNS</td><td>Azure DNS</td></tr>
+    <tr><td>Load Balancer</td><td>ELB / ALB / NLB</td><td>Cloud Load Balancing</td><td>Azure Load Balancer</td></tr>
+    <tr><td>Identity &amp; Access</td><td>IAM</td><td>Cloud IAM</td><td>Azure AD / RBAC</td></tr>
+    <tr><td>Monitoring</td><td>CloudWatch</td><td>Cloud Monitoring</td><td>Azure Monitor</td></tr>
+    <tr><td>IaC</td><td>CloudFormation</td><td>Deployment Manager</td><td>ARM / Bicep</td></tr>
+    <tr><td>AI/ML</td><td>SageMaker</td><td>Vertex AI</td><td>Azure ML</td></tr>
+  </table>
+
+  <h2>3. Key AWS Services Deep Dive</h2>
+
+  <h3>EC2 (Elastic Compute Cloud)</h3>
+  <p>Virtual servers in the cloud. You choose instance type (CPU, memory, storage), AMI (OS image), and configure networking.</p>
+  <table>
+    <tr><th>Instance Family</th><th>Optimized For</th><th>Use Case</th></tr>
+    <tr><td>t3, t3a (Burstable)</td><td>General purpose, burstable CPU</td><td>Web servers, dev environments</td></tr>
+    <tr><td>m5, m6i (General)</td><td>Balanced compute, memory, networking</td><td>Application servers, databases</td></tr>
+    <tr><td>c5, c6i (Compute)</td><td>High CPU performance</td><td>Batch processing, ML inference, gaming</td></tr>
+    <tr><td>r5, r6i (Memory)</td><td>High memory</td><td>In-memory databases, real-time analytics</td></tr>
+    <tr><td>g4, p4 (Accelerated)</td><td>GPU compute</td><td>ML training, video encoding, 3D rendering</td></tr>
+  </table>
+
+  <h3>Lambda (Serverless Functions)</h3>
+  <pre>
+// AWS Lambda function example (Node.js)
+exports.handler = async (event) => {
+    const name = event.queryStringParameters?.name || 'World';
+
+    return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: `Hello, ${name}!` })
+    };
+};
+
+// Key characteristics:
+// - Pay per invocation (first 1M requests/month free)
+// - Auto-scales from 0 to thousands of concurrent executions
+// - Max execution time: 15 minutes
+// - Max memory: 10,240 MB
+// - Stateless (use DynamoDB/S3 for state)
+// - Cold starts: first invocation may take longer (~100ms-1s)
+  </pre>
+
+  <h3>S3 (Simple Storage Service)</h3>
+  <p>Object storage with virtually unlimited capacity. Used for static files, backups, data lakes, static website hosting.</p>
+  <table>
+    <tr><th>Storage Class</th><th>Use Case</th><th>Availability</th><th>Cost</th></tr>
+    <tr><td>S3 Standard</td><td>Frequently accessed data</td><td>99.99%</td><td>$$$$</td></tr>
+    <tr><td>S3 Intelligent-Tiering</td><td>Unknown or changing access patterns</td><td>99.9%</td><td>$$$</td></tr>
+    <tr><td>S3 Standard-IA</td><td>Infrequent access, rapid retrieval</td><td>99.9%</td><td>$$</td></tr>
+    <tr><td>S3 Glacier Instant</td><td>Archive with millisecond retrieval</td><td>99.9%</td><td>$</td></tr>
+    <tr><td>S3 Glacier Deep Archive</td><td>Long-term archive (12-48 hour retrieval)</td><td>99.99%</td><td>$ (cheapest)</td></tr>
+  </table>
+
+  <h3>RDS vs DynamoDB</h3>
+  <table>
+    <tr><th>Aspect</th><th>RDS (Relational)</th><th>DynamoDB (NoSQL)</th></tr>
+    <tr><td>Data Model</td><td>Tables with rows and columns, SQL</td><td>Key-value and document store</td></tr>
+    <tr><td>Schema</td><td>Fixed schema (defined upfront)</td><td>Flexible schema</td></tr>
+    <tr><td>Scaling</td><td>Vertical (bigger instance) + read replicas</td><td>Horizontal (auto-scales)</td></tr>
+    <tr><td>Queries</td><td>Complex joins, aggregations</td><td>Simple key-based lookups, limited queries</td></tr>
+    <tr><td>Consistency</td><td>Strong consistency (ACID)</td><td>Eventually consistent (or strongly consistent reads at 2x cost)</td></tr>
+    <tr><td>Best For</td><td>Complex relationships, transactions, reporting</td><td>High throughput, low latency, simple access patterns</td></tr>
+    <tr><td>Engines</td><td>MySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Aurora</td><td>Proprietary (DynamoDB)</td></tr>
+  </table>
+
+  <h2>4. Serverless Architecture</h2>
+  <pre>
+  Traditional Architecture:
+  Client --> Load Balancer --> [Server 1, Server 2, Server 3] --> Database
+  (You manage: servers, scaling, patching, availability)
+
+  Serverless Architecture:
+  Client --> API Gateway --> Lambda Functions --> DynamoDB
+  (Provider manages: servers, scaling, patching, availability)
+  (You manage: code, business logic)
+  </pre>
+
+  <h3>When to Use Serverless</h3>
+  <table>
+    <tr><th>Good Fit</th><th>Poor Fit</th></tr>
+    <tr><td>Event-driven workloads (API calls, file uploads, queue processing)</td><td>Long-running processes (&gt;15 min)</td></tr>
+    <tr><td>Variable/unpredictable traffic (auto-scales to zero)</td><td>Steady, high-throughput workloads (cheaper on EC2)</td></tr>
+    <tr><td>Microservices and APIs</td><td>Applications requiring persistent connections (WebSocket servers)</td></tr>
+    <tr><td>Prototype and MVP development</td><td>Complex applications with many dependencies</td></tr>
+    <tr><td>Scheduled tasks (cron-like)</td><td>Applications sensitive to cold start latency</td></tr>
+  </table>
+
+  <h2>5. Regions &amp; Availability Zones</h2>
+  <pre>
+  AWS Global Infrastructure:
+
+  Region: us-east-1 (N. Virginia)
+  +-----------------------------------------+
+  |  AZ: us-east-1a    AZ: us-east-1b      |
+  |  +-------------+  +-------------+      |
+  |  | Data Center |  | Data Center |      |
+  |  | Data Center |  | Data Center |      |
+  |  +-------------+  +-------------+      |
+  |                                         |
+  |  AZ: us-east-1c    AZ: us-east-1d      |
+  |  +-------------+  +-------------+      |
+  |  | Data Center |  | Data Center |      |
+  |  | Data Center |  | Data Center |      |
+  |  +-------------+  +-------------+      |
+  +-----------------------------------------+
+
+  - A Region is a geographic area (e.g., us-east-1, eu-west-1)
+  - Each Region has 2-6 Availability Zones
+  - Each AZ is one or more physically separate data centers
+  - AZs are connected via low-latency private fiber
+  - Deploying across AZs provides high availability
+  </pre>
+
+  <div class="tip">
+    <strong>Why Multiple AZs?</strong> If one AZ goes down (power failure, natural disaster), your application continues running in other AZs. For true disaster recovery, deploy across multiple Regions. Choose regions close to your users for lower latency and consider data sovereignty laws.
+  </div>
+
+  <h2>6. Cloud Networking (VPC)</h2>
+  <p>A Virtual Private Cloud (VPC) is your isolated network in the cloud.</p>
+
+  <pre>
+  VPC: 10.0.0.0/16 (65,536 IP addresses)
+  +-----------------------------------------------+
+  |                                               |
+  |  Public Subnet: 10.0.1.0/24                   |
+  |  +-------------------------------------------+|
+  |  | NAT Gateway   Load Balancer   Bastion Host ||
+  |  +-------------------------------------------+|
+  |         |                                     |
+  |  Private Subnet: 10.0.2.0/24                  |
+  |  +-------------------------------------------+|
+  |  | App Server 1    App Server 2               ||
+  |  +-------------------------------------------+|
+  |         |                                     |
+  |  Private Subnet: 10.0.3.0/24                  |
+  |  +-------------------------------------------+|
+  |  | Database Primary    Database Replica        ||
+  |  +-------------------------------------------+|
+  |                                               |
+  +-----------------------------------------------+
+        |
+    Internet Gateway (connects VPC to internet)
+  </pre>
+
+  <h3>Key Networking Concepts</h3>
+  <table>
+    <tr><th>Concept</th><th>Description</th></tr>
+    <tr><td><strong>VPC</strong></td><td>Your isolated virtual network with its own IP range (CIDR block)</td></tr>
+    <tr><td><strong>Subnet</strong></td><td>A range of IPs within a VPC; can be public (internet-accessible) or private</td></tr>
+    <tr><td><strong>Internet Gateway</strong></td><td>Allows resources in public subnets to communicate with the internet</td></tr>
+    <tr><td><strong>NAT Gateway</strong></td><td>Allows private subnet resources to access the internet (outbound only)</td></tr>
+    <tr><td><strong>Security Group</strong></td><td>Virtual firewall for instances (stateful, allow rules only)</td></tr>
+    <tr><td><strong>Network ACL</strong></td><td>Firewall at the subnet level (stateless, allow and deny rules)</td></tr>
+    <tr><td><strong>Route Table</strong></td><td>Rules determining where network traffic is directed</td></tr>
+    <tr><td><strong>VPC Peering</strong></td><td>Private connection between two VPCs</td></tr>
+  </table>
+
+  <h2>7. Auto-Scaling</h2>
+  <p>Automatically adjust the number of compute resources based on demand.</p>
+
+  <h3>Scaling Policies</h3>
+  <table>
+    <tr><th>Policy Type</th><th>How It Works</th><th>Example</th></tr>
+    <tr><td><strong>Target Tracking</strong></td><td>Maintain a specific metric target</td><td>Keep average CPU at 50%</td></tr>
+    <tr><td><strong>Step Scaling</strong></td><td>Add/remove based on threshold ranges</td><td>CPU &gt; 70%: add 2; CPU &gt; 90%: add 4</td></tr>
+    <tr><td><strong>Scheduled Scaling</strong></td><td>Scale at specific times</td><td>Scale up at 8 AM, down at 8 PM</td></tr>
+    <tr><td><strong>Predictive Scaling</strong></td><td>ML-based forecasting</td><td>Predict traffic spikes based on history</td></tr>
+  </table>
+
+  <pre>
+  Auto Scaling Group:
+
+  Minimum: 2 instances (always running)
+  Desired: 4 instances (normal traffic)
+  Maximum: 10 instances (peak traffic)
+
+  Low traffic:    [inst1] [inst2]
+  Normal traffic: [inst1] [inst2] [inst3] [inst4]
+  Peak traffic:   [inst1] [inst2] [inst3] [inst4] [inst5] ... [inst10]
+  </pre>
+
+  <h2>8. Cost Optimization</h2>
+  <ul>
+    <li><strong>Right-sizing:</strong> Use the smallest instance type that meets your needs. Monitor and adjust.</li>
+    <li><strong>Reserved Instances / Savings Plans:</strong> Commit to 1-3 year usage for 40-75% savings</li>
+    <li><strong>Spot Instances:</strong> Up to 90% savings for fault-tolerant, interruptible workloads</li>
+    <li><strong>Auto-scaling:</strong> Scale down during low traffic periods</li>
+    <li><strong>Storage lifecycle policies:</strong> Move old data to cheaper storage tiers (S3 IA, Glacier)</li>
+    <li><strong>Delete unused resources:</strong> Unattached EBS volumes, unused Elastic IPs, idle load balancers</li>
+    <li><strong>Use serverless:</strong> Pay per invocation instead of paying for idle servers</li>
+    <li><strong>Monitor costs:</strong> AWS Cost Explorer, budgets, and alerts</li>
+  </ul>
+
+  <div class="warning">
+    <strong>Common Cost Pitfall:</strong> Forgetting to shut down development/test resources. A single large EC2 instance running 24/7 in a forgotten dev account can cost hundreds per month. Set up billing alerts and regularly audit running resources.
+  </div>
+
+  <h2>9. Common Interview Questions</h2>
+
+  <div class="example">
+    <strong>Q: How would you design a highly available web application on AWS?</strong><br>
+    Use an Application Load Balancer distributing traffic across EC2 instances (or ECS/EKS containers) in multiple Availability Zones. Use an Auto Scaling Group to handle variable traffic. Store data in RDS with Multi-AZ deployment for database failover. Use S3 for static assets with CloudFront as CDN. Use Route 53 for DNS with health checks and failover routing. Store sessions in ElastiCache (Redis) instead of on the server.
+  </div>
+
+  <div class="example">
+    <strong>Q: When would you choose serverless over containers?</strong><br>
+    Choose serverless (Lambda) for: event-driven workloads, variable traffic (including zero traffic), simple microservices, quick prototyping, and when you want zero operational overhead. Choose containers (ECS/EKS) for: long-running processes, predictable steady traffic, complex applications with many dependencies, when you need more control over the runtime environment, or when cold starts are unacceptable.
+  </div>
+
+  <div class="example">
+    <strong>Q: Explain the Shared Responsibility Model.</strong><br>
+    Cloud security is shared between the provider and the customer. The provider is responsible for security "of" the cloud (physical data centers, host OS, network infrastructure, hypervisor). The customer is responsible for security "in" the cloud (data encryption, IAM policies, security groups, OS patching on EC2, application-level security). The dividing line shifts depending on IaaS vs PaaS vs SaaS.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Cloud Computing Basics Quiz",
+    "questions": [
+      {
+        "question": "In the cloud service model hierarchy, which model gives you the MOST control over infrastructure?",
+        "options": ["SaaS", "PaaS", "IaaS", "FaaS"],
+        "answer": 2,
+        "explanation": "IaaS (Infrastructure as a Service) gives you the most control - you manage the OS, runtime, middleware, and applications. PaaS abstracts the OS and runtime, SaaS abstracts everything, and FaaS (Function as a Service) is a subset of PaaS focused on individual functions."
+      },
+      {
+        "question": "What is an Availability Zone (AZ)?",
+        "options": ["A geographic region like us-east-1", "One or more physically separate data centers within a region", "A DNS zone for routing traffic", "A security boundary for network isolation"],
+        "answer": 1,
+        "explanation": "An Availability Zone is one or more discrete data centers with redundant power, networking, and connectivity within a Region. AZs are designed to be isolated from failures in other AZs while connected via low-latency links."
+      },
+      {
+        "question": "Which AWS service would you use for a serverless REST API?",
+        "options": ["EC2 + Nginx", "API Gateway + Lambda", "ECS + Fargate", "Elastic Beanstalk"],
+        "answer": 1,
+        "explanation": "API Gateway handles HTTP routing, authentication, rate limiting, and throttling, while Lambda runs your backend code on-demand. This combination is fully serverless - no servers to manage, auto-scales, and you pay only for actual usage."
+      },
+      {
+        "question": "What is the purpose of a NAT Gateway in a VPC?",
+        "options": ["To allow internet traffic to reach private subnets", "To allow private subnet resources to access the internet (outbound only)", "To connect two VPCs together", "To encrypt traffic between subnets"],
+        "answer": 1,
+        "explanation": "A NAT Gateway allows instances in private subnets to make outbound connections to the internet (e.g., to download software updates) while preventing unsolicited inbound connections from the internet. It performs network address translation."
+      },
+      {
+        "question": "What is the primary benefit of Reserved Instances / Savings Plans?",
+        "options": ["Better performance", "Higher availability", "Significant cost savings (40-75%) for committed usage", "Automatic scaling"],
+        "answer": 2,
+        "explanation": "Reserved Instances and Savings Plans offer substantial discounts (40-75%) in exchange for committing to a 1-year or 3-year term. They're ideal for predictable baseline workloads that will run consistently."
+      },
+      {
+        "question": "In the Shared Responsibility Model, who is responsible for patching the OS on an EC2 instance?",
+        "options": ["AWS", "The customer", "Shared equally", "The EC2 service automatically handles it"],
+        "answer": 1,
+        "explanation": "With IaaS services like EC2, the customer is responsible for managing the guest operating system, including patches and security updates. AWS is responsible for the underlying infrastructure (hypervisor, physical hardware, network). With managed services like RDS or Lambda, AWS handles more of the patching."
+      }
+    ]
+  }
+  </script>
+</article>

@@ -1,0 +1,421 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>SOLID Principles</h1>
+
+  <p>SOLID is an acronym for five design principles that make software designs more understandable, flexible, and maintainable. These principles are frequently discussed in interviews and form the foundation for clean object-oriented design.</p>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  S["S<br/>Single<br/>Responsibility"] --> O["O<br/>Open/<br/>Closed"]
+  O --> L["L<br/>Liskov<br/>Substitution"]
+  L --> I["I<br/>Interface<br/>Segregation"]
+  I --> D["D<br/>Dependency<br/>Inversion"]
+    </pre>
+  </div>
+
+  <h2>S - Single Responsibility Principle (SRP)</h2>
+
+  <p><strong>"A class should have only one reason to change."</strong></p>
+
+  <p>Each class should have one job. If a class handles multiple responsibilities, changes to one responsibility can break the others.</p>
+
+  <h3>Bad: Multiple Responsibilities</h3>
+  <pre>
+# BAD: This class does THREE things
+class Employee:
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary
+
+    def calculate_pay(self):          # Responsibility 1: Payroll logic
+        return self.salary * 1.1
+
+    def save_to_database(self):       # Responsibility 2: Persistence
+        db.execute("INSERT INTO employees ...")
+
+    def generate_report(self):        # Responsibility 3: Reporting
+        return f"Report for {self.name}: ${self.salary}"
+  </pre>
+
+  <h3>Good: Single Responsibility Each</h3>
+  <pre>
+# GOOD: Each class has ONE responsibility
+class Employee:
+    def __init__(self, name: str, salary: float):
+        self.name = name
+        self.salary = salary
+
+class PayrollCalculator:
+    def calculate_pay(self, employee: Employee) -> float:
+        return employee.salary * 1.1
+
+class EmployeeRepository:
+    def save(self, employee: Employee) -> None:
+        db.execute("INSERT INTO employees ...")
+
+    def find_by_name(self, name: str) -> Employee:
+        return db.query("SELECT * FROM employees WHERE name = ?", name)
+
+class EmployeeReportGenerator:
+    def generate(self, employee: Employee) -> str:
+        return f"Report for {employee.name}: ${employee.salary}"
+  </pre>
+
+  <div class="tip">
+    <strong>How to check:</strong> If you describe what a class does and use the word "and" (e.g., "this class manages users <em>and</em> sends emails <em>and</em> logs activity"), it probably violates SRP.
+  </div>
+
+  <h2>O - Open/Closed Principle (OCP)</h2>
+
+  <p><strong>"Software entities should be open for extension but closed for modification."</strong></p>
+
+  <p>You should be able to add new behavior without changing existing code. This is typically achieved through interfaces and polymorphism.</p>
+
+  <h3>Bad: Modification Required for New Types</h3>
+  <pre>
+// BAD: Must modify this class every time a new shape is added
+public class AreaCalculator {
+    public double calculate(Object shape) {
+        if (shape instanceof Circle) {
+            Circle c = (Circle) shape;
+            return Math.PI * c.radius * c.radius;
+        } else if (shape instanceof Rectangle) {
+            Rectangle r = (Rectangle) shape;
+            return r.width * r.height;
+        }
+        // Must add new else-if for every new shape!
+        throw new UnsupportedOperationException("Unknown shape");
+    }
+}
+  </pre>
+
+  <h3>Good: Extension Without Modification</h3>
+  <pre>
+// GOOD: Add new shapes without touching existing code
+public interface Shape {
+    double area();
+}
+
+public class Circle implements Shape {
+    private double radius;
+    public Circle(double radius) { this.radius = radius; }
+
+    @Override
+    public double area() { return Math.PI * radius * radius; }
+}
+
+public class Rectangle implements Shape {
+    private double width, height;
+    public Rectangle(double w, double h) { this.width = w; this.height = h; }
+
+    @Override
+    public double area() { return width * height; }
+}
+
+// Adding a Triangle requires NO changes to existing classes
+public class Triangle implements Shape {
+    private double base, height;
+    public Triangle(double b, double h) { this.base = b; this.height = h; }
+
+    @Override
+    public double area() { return 0.5 * base * height; }
+}
+
+// AreaCalculator never needs to change
+public class AreaCalculator {
+    public double totalArea(List&lt;Shape&gt; shapes) {
+        return shapes.stream().mapToDouble(Shape::area).sum();
+    }
+}
+  </pre>
+
+  <h2>L - Liskov Substitution Principle (LSP)</h2>
+
+  <p><strong>"Subtypes must be substitutable for their base types without altering the correctness of the program."</strong></p>
+
+  <p>If class B extends class A, you should be able to use B anywhere A is expected without breaking anything.</p>
+
+  <h3>Classic Violation: Rectangle and Square</h3>
+  <pre>
+# BAD: Square violates LSP when substituted for Rectangle
+class Rectangle:
+    def __init__(self, width, height):
+        self._width = width
+        self._height = height
+
+    @property
+    def width(self):
+        return self._width
+
+    @width.setter
+    def width(self, value):
+        self._width = value
+
+    @property
+    def height(self):
+        return self._height
+
+    @height.setter
+    def height(self, value):
+        self._height = value
+
+    def area(self):
+        return self._width * self._height
+
+class Square(Rectangle):
+    def __init__(self, side):
+        super().__init__(side, side)
+
+    @Rectangle.width.setter
+    def width(self, value):
+        self._width = value
+        self._height = value  # Surprising! Setting width also changes height
+
+    @Rectangle.height.setter
+    def height(self, value):
+        self._width = value
+        self._height = value
+
+# This function works correctly with Rectangle but BREAKS with Square
+def test_rectangle(rect: Rectangle):
+    rect.width = 5
+    rect.height = 10
+    assert rect.area() == 50  # FAILS for Square! Area is 100, not 50.
+  </pre>
+
+  <h3>Good: Proper Abstraction</h3>
+  <pre>
+# GOOD: Use a common interface without forcing Square into Rectangle's contract
+from abc import ABC, abstractmethod
+
+class Shape(ABC):
+    @abstractmethod
+    def area(self) -> float:
+        pass
+
+class Rectangle(Shape):
+    def __init__(self, width: float, height: float):
+        self.width = width
+        self.height = height
+
+    def area(self) -> float:
+        return self.width * self.height
+
+class Square(Shape):
+    def __init__(self, side: float):
+        self.side = side
+
+    def area(self) -> float:
+        return self.side * self.side
+
+# Both work correctly when used as Shape
+  </pre>
+
+  <h2>I - Interface Segregation Principle (ISP)</h2>
+
+  <p><strong>"Clients should not be forced to depend on interfaces they do not use."</strong></p>
+
+  <p>Prefer many small, specific interfaces over one large, general-purpose interface.</p>
+
+  <h3>Bad: Fat Interface</h3>
+  <pre>
+// BAD: All workers must implement all methods, even if irrelevant
+public interface Worker {
+    void work();
+    void eat();
+    void sleep();
+    void attendMeeting();
+    void writeReport();
+}
+
+// A Robot worker doesn't eat or sleep!
+public class RobotWorker implements Worker {
+    public void work() { /* OK */ }
+    public void eat() { /* Not applicable! Forced to implement. */ }
+    public void sleep() { /* Not applicable! */ }
+    public void attendMeeting() { /* Not applicable! */ }
+    public void writeReport() { /* OK */ }
+}
+  </pre>
+
+  <h3>Good: Segregated Interfaces</h3>
+  <pre>
+// GOOD: Small, focused interfaces
+public interface Workable {
+    void work();
+}
+
+public interface Feedable {
+    void eat();
+}
+
+public interface Sleepable {
+    void sleep();
+}
+
+public interface Reportable {
+    void writeReport();
+}
+
+// Human implements all relevant interfaces
+public class HumanWorker implements Workable, Feedable, Sleepable, Reportable {
+    public void work() { /* ... */ }
+    public void eat() { /* ... */ }
+    public void sleep() { /* ... */ }
+    public void writeReport() { /* ... */ }
+}
+
+// Robot only implements what it can actually do
+public class RobotWorker implements Workable, Reportable {
+    public void work() { /* ... */ }
+    public void writeReport() { /* ... */ }
+}
+  </pre>
+
+  <h2>D - Dependency Inversion Principle (DIP)</h2>
+
+  <p><strong>"High-level modules should not depend on low-level modules. Both should depend on abstractions."</strong></p>
+
+  <p>Instead of high-level business logic depending directly on low-level implementations (databases, APIs), both should depend on interfaces.</p>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  subgraph "BAD: Direct Dependency"
+    HM1["OrderService<br/>(high-level)"] -->|"depends on"| LM1["MySQLDatabase<br/>(low-level)"]
+  end
+  subgraph "GOOD: Dependency Inversion"
+    HM2["OrderService<br/>(high-level)"] -->|"depends on"| IF["DatabaseInterface<br/>(abstraction)"]
+    LM2["MySQLDatabase<br/>(low-level)"] -->|"implements"| IF
+    LM3["PostgresDatabase<br/>(low-level)"] -->|"implements"| IF
+    LM4["InMemoryDatabase<br/>(for testing)"] -->|"implements"| IF
+  end
+    </pre>
+  </div>
+
+  <h3>Bad: Direct Dependency</h3>
+  <pre>
+# BAD: OrderService is tightly coupled to MySQLDatabase
+class MySQLDatabase:
+    def save_order(self, order):
+        # MySQL-specific implementation
+        pass
+
+class OrderService:
+    def __init__(self):
+        self.db = MySQLDatabase()  # Directly depends on MySQL!
+
+    def place_order(self, order):
+        # Business logic...
+        self.db.save_order(order)  # Can't easily switch to Postgres or mock for testing
+  </pre>
+
+  <h3>Good: Depend on Abstraction</h3>
+  <pre>
+# GOOD: Both depend on abstraction
+from abc import ABC, abstractmethod
+
+class OrderRepository(ABC):  # Abstraction
+    @abstractmethod
+    def save(self, order) -> None:
+        pass
+
+    @abstractmethod
+    def find_by_id(self, order_id: str):
+        pass
+
+class MySQLOrderRepository(OrderRepository):
+    def save(self, order) -> None:
+        # MySQL-specific implementation
+        pass
+
+    def find_by_id(self, order_id: str):
+        pass
+
+class InMemoryOrderRepository(OrderRepository):
+    def __init__(self):
+        self.orders = {}
+
+    def save(self, order) -> None:
+        self.orders[order.id] = order
+
+    def find_by_id(self, order_id: str):
+        return self.orders.get(order_id)
+
+class OrderService:
+    def __init__(self, repository: OrderRepository):  # Depends on abstraction!
+        self.repository = repository
+
+    def place_order(self, order):
+        # Business logic...
+        self.repository.save(order)
+
+# Production
+service = OrderService(MySQLOrderRepository())
+
+# Testing (easy to mock!)
+service = OrderService(InMemoryOrderRepository())
+  </pre>
+
+  <h2>SOLID Principles Summary</h2>
+
+  <table>
+    <tr><th>Principle</th><th>One-Liner</th><th>Violation Smell</th></tr>
+    <tr><td><strong>SRP</strong></td><td>One class, one job</td><td>God class that does everything; you describe it with "and"</td></tr>
+    <tr><td><strong>OCP</strong></td><td>Extend, don't modify</td><td>Giant if/else or switch statements for type checking</td></tr>
+    <tr><td><strong>LSP</strong></td><td>Subtypes are substitutable</td><td>Subclass throws exceptions for inherited methods; <code>instanceof</code> checks</td></tr>
+    <tr><td><strong>ISP</strong></td><td>Small, focused interfaces</td><td>Classes implement interfaces with methods they don't use (empty/throw)</td></tr>
+    <tr><td><strong>DIP</strong></td><td>Depend on abstractions</td><td>High-level class directly instantiates low-level class (<code>new MySQLDB()</code>)</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "A class handles user authentication, sends welcome emails, and logs activity. Which SOLID principle does it violate?",
+      "options": ["Open/Closed Principle", "Liskov Substitution Principle", "Single Responsibility Principle", "Interface Segregation Principle"],
+      "answer": 2,
+      "explanation": "The class has three responsibilities (authentication, email, logging), giving it three reasons to change. SRP says a class should have only one reason to change. Each responsibility should be in its own class."
+    },
+    {
+      "question": "You need to add a new payment method (cryptocurrency) to your system. Existing code uses if/else blocks to check payment types. Which principle should guide the refactoring?",
+      "options": ["Single Responsibility Principle", "Open/Closed Principle", "Interface Segregation Principle", "Dependency Inversion Principle"],
+      "answer": 1,
+      "explanation": "The Open/Closed Principle says code should be open for extension but closed for modification. Instead of adding another else-if branch, create a PaymentProcessor interface that each payment type implements. New types are added by creating new classes, not modifying existing code."
+    },
+    {
+      "question": "What is the classic example of a Liskov Substitution Principle violation?",
+      "options": ["A Dog class extending Animal", "A Square class extending Rectangle where setting width also changes height", "A Car class implementing Driveable interface", "A Logger class with multiple log methods"],
+      "answer": 1,
+      "explanation": "Square extending Rectangle violates LSP because Square changes the behavior of width/height setters (setting width also sets height). Code that works correctly with Rectangle breaks when given a Square -- the subtype is not substitutable for the base type."
+    },
+    {
+      "question": "A Robot class is forced to implement an eat() method from a Worker interface by throwing UnsupportedOperationException. Which principle is violated?",
+      "options": ["Single Responsibility Principle", "Open/Closed Principle", "Liskov Substitution Principle", "Interface Segregation Principle"],
+      "answer": 3,
+      "explanation": "The Interface Segregation Principle says clients shouldn't be forced to implement interfaces they don't use. The Worker interface should be split into smaller interfaces (Workable, Feedable, etc.) so Robot only implements what's relevant."
+    },
+    {
+      "question": "In the Dependency Inversion Principle, what does 'inversion' refer to?",
+      "options": ["Reversing the order of method calls", "High-level modules no longer depend on low-level modules; instead both depend on abstractions, inverting the traditional dependency direction", "Converting public methods to private", "Swapping input and output parameters"],
+      "answer": 1,
+      "explanation": "Traditionally, high-level modules depend on low-level modules (OrderService depends on MySQLDatabase). DIP 'inverts' this: both depend on an abstraction (Repository interface). The low-level module implements the abstraction, and the high-level module depends on it. This inversion of the dependency direction is the key insight."
+    }
+  ]
+  </script>
+</article>

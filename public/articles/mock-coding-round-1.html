@@ -1,0 +1,354 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Mock Coding Interview 1</h1>
+  <p>Three progressive problems simulating a real coding interview. Time yourself: 15 minutes Easy, 25 minutes Medium, 35 minutes Hard.</p>
+
+  <h2>Problem 1: Two Sum (Easy) -- 15 minutes</h2>
+
+  <h3>Problem Statement</h3>
+  <p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return the indices of the two numbers that add up to <code>target</code>. You may assume each input has exactly one solution, and you cannot use the same element twice.</p>
+
+  <div class="example">
+    <strong>Examples:</strong>
+    <pre>Input: nums = [2, 7, 11, 15], target = 9
+Output: [0, 1]  (because nums[0] + nums[1] = 2 + 7 = 9)
+
+Input: nums = [3, 2, 4], target = 6
+Output: [1, 2]
+
+Input: nums = [3, 3], target = 6
+Output: [0, 1]</pre>
+  </div>
+
+  <h3>Hints (reveal progressively)</h3>
+  <div class="tip">
+    <strong>Hint 1:</strong> The brute force approach checks every pair. What is its complexity?
+  </div>
+  <div class="tip">
+    <strong>Hint 2:</strong> For each number, you need to find its complement (target - num). What data structure gives O(1) lookup?
+  </div>
+  <div class="tip">
+    <strong>Hint 3:</strong> Use a hash map. Store each number's index as you iterate. Before storing, check if the complement already exists.
+  </div>
+
+  <h3>Solution</h3>
+  <pre>// Brute Force: O(n^2) time, O(1) space
+function twoSumBrute(nums, target) {
+  for (let i = 0; i &lt; nums.length; i++) {
+    for (let j = i + 1; j &lt; nums.length; j++) {
+      if (nums[i] + nums[j] === target) return [i, j];
+    }
+  }
+  return [];
+}
+
+// Optimal: O(n) time, O(n) space
+function twoSum(nums, target) {
+  const map = new Map(); // value -> index
+
+  for (let i = 0; i &lt; nums.length; i++) {
+    const complement = target - nums[i];
+
+    if (map.has(complement)) {
+      return [map.get(complement), i];
+    }
+
+    map.set(nums[i], i);
+  }
+
+  return []; // no solution found
+}
+
+// Walk-through with nums=[2,7,11,15], target=9:
+// i=0: complement=7, map={} -> not found, store {2:0}
+// i=1: complement=2, map={2:0} -> found! return [0, 1]</pre>
+
+  <h3>Complexity Analysis</h3>
+  <table>
+    <tr><th>Approach</th><th>Time</th><th>Space</th></tr>
+    <tr><td>Brute Force</td><td>O(n^2)</td><td>O(1)</td></tr>
+    <tr><td>Hash Map</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Sort + Two Pointers*</td><td>O(n log n)</td><td>O(n) for index tracking</td></tr>
+  </table>
+  <p>*Sort + Two Pointers returns values, not indices. Returning indices requires extra bookkeeping.</p>
+
+  <h2>Problem 2: LRU Cache (Medium) -- 25 minutes</h2>
+
+  <h3>Problem Statement</h3>
+  <p>Design a data structure that follows the constraints of a Least Recently Used (LRU) cache. Implement the <code>LRUCache</code> class:</p>
+  <ul>
+    <li><code>LRUCache(capacity)</code> -- Initialize with positive size capacity</li>
+    <li><code>get(key)</code> -- Return the value if key exists, otherwise return -1</li>
+    <li><code>put(key, value)</code> -- Update or insert. If capacity exceeded, evict the least recently used key</li>
+  </ul>
+  <p><strong>Both operations must run in O(1) time.</strong></p>
+
+  <div class="example">
+    <pre>LRUCache cache = new LRUCache(2);
+cache.put(1, 1);    // cache: {1=1}
+cache.put(2, 2);    // cache: {1=1, 2=2}
+cache.get(1);       // returns 1, cache: {2=2, 1=1} (1 is now most recent)
+cache.put(3, 3);    // evicts key 2, cache: {1=1, 3=3}
+cache.get(2);       // returns -1 (not found)
+cache.put(4, 4);    // evicts key 1, cache: {3=3, 4=4}
+cache.get(1);       // returns -1
+cache.get(3);       // returns 3
+cache.get(4);       // returns 4</pre>
+  </div>
+
+  <h3>Hints</h3>
+  <div class="tip">
+    <strong>Hint 1:</strong> You need O(1) lookup AND O(1) insertion/deletion. What two data structures can you combine?
+  </div>
+  <div class="tip">
+    <strong>Hint 2:</strong> Hash Map for O(1) lookup + Doubly Linked List for O(1) ordering. The hash map stores key -> node reference.
+  </div>
+  <div class="tip">
+    <strong>Hint 3:</strong> Use dummy head and tail nodes to simplify edge cases when adding/removing from the list.
+  </div>
+
+  <h3>Solution</h3>
+  <pre>class Node {
+  constructor(key, val) {
+    this.key = key;
+    this.val = val;
+    this.prev = null;
+    this.next = null;
+  }
+}
+
+class LRUCache {
+  constructor(capacity) {
+    this.capacity = capacity;
+    this.map = new Map(); // key -> Node
+
+    // Dummy head and tail for easy operations
+    this.head = new Node(0, 0); // most recently used
+    this.tail = new Node(0, 0); // least recently used
+    this.head.next = this.tail;
+    this.tail.prev = this.head;
+  }
+
+  // Remove a node from the doubly linked list
+  _remove(node) {
+    node.prev.next = node.next;
+    node.next.prev = node.prev;
+  }
+
+  // Add a node right after head (most recently used position)
+  _addToFront(node) {
+    node.next = this.head.next;
+    node.prev = this.head;
+    this.head.next.prev = node;
+    this.head.next = node;
+  }
+
+  get(key) {
+    if (!this.map.has(key)) return -1;
+
+    const node = this.map.get(key);
+    // Move to front (most recently used)
+    this._remove(node);
+    this._addToFront(node);
+    return node.val;
+  }
+
+  put(key, value) {
+    if (this.map.has(key)) {
+      // Update existing: remove old position
+      this._remove(this.map.get(key));
+    }
+
+    const newNode = new Node(key, value);
+    this._addToFront(newNode);
+    this.map.set(key, newNode);
+
+    if (this.map.size > this.capacity) {
+      // Evict LRU (node before tail)
+      const lru = this.tail.prev;
+      this._remove(lru);
+      this.map.delete(lru.key);
+    }
+  }
+}
+
+// Time: O(1) for both get and put
+// Space: O(capacity)</pre>
+
+  <h3>Key Insight</h3>
+  <div class="tip">
+    The combination of <strong>Hash Map + Doubly Linked List</strong> is a classic pattern. The hash map provides O(1) lookup, and the doubly linked list provides O(1) insertion/removal. The dummy head and tail nodes eliminate null-checking edge cases.
+  </div>
+
+  <h2>Problem 3: Median of Two Sorted Arrays (Hard) -- 35 minutes</h2>
+
+  <h3>Problem Statement</h3>
+  <p>Given two sorted arrays <code>nums1</code> and <code>nums2</code> of sizes m and n, return the median of the two sorted arrays. The overall run time complexity should be <strong>O(log(m+n))</strong>.</p>
+
+  <div class="example">
+    <pre>Input: nums1 = [1, 3], nums2 = [2]
+Output: 2.0
+Merged: [1, 2, 3], median = 2
+
+Input: nums1 = [1, 2], nums2 = [3, 4]
+Output: 2.5
+Merged: [1, 2, 3, 4], median = (2+3)/2 = 2.5
+
+Input: nums1 = [0, 0], nums2 = [0, 0]
+Output: 0.0</pre>
+  </div>
+
+  <h3>Hints</h3>
+  <div class="tip">
+    <strong>Hint 1:</strong> The naive approach (merge and find middle) is O(m+n). How can binary search help?
+  </div>
+  <div class="tip">
+    <strong>Hint 2:</strong> Think about the median as a partition: half the total elements are on the left, half on the right. Binary search for the correct partition point in the smaller array.
+  </div>
+  <div class="tip">
+    <strong>Hint 3:</strong> If you partition at index i in nums1, the partition in nums2 is at j = (m+n+1)/2 - i. Check if maxLeft1 &lt;= minRight2 AND maxLeft2 &lt;= minRight1.
+  </div>
+
+  <h3>Solution</h3>
+  <pre>function findMedianSortedArrays(nums1, nums2) {
+  // Ensure nums1 is the smaller array for binary search efficiency
+  if (nums1.length > nums2.length) {
+    return findMedianSortedArrays(nums2, nums1);
+  }
+
+  const m = nums1.length;
+  const n = nums2.length;
+  let lo = 0, hi = m;
+
+  while (lo &lt;= hi) {
+    // Partition index in nums1
+    const i = Math.floor((lo + hi) / 2);
+    // Partition index in nums2 (ensures left half has (m+n+1)/2 elements)
+    const j = Math.floor((m + n + 1) / 2) - i;
+
+    // Edge cases: if partition is at boundary, use -Infinity/Infinity
+    const maxLeft1  = i === 0 ? -Infinity : nums1[i - 1];
+    const minRight1 = i === m ? Infinity  : nums1[i];
+    const maxLeft2  = j === 0 ? -Infinity : nums2[j - 1];
+    const minRight2 = j === n ? Infinity  : nums2[j];
+
+    if (maxLeft1 &lt;= minRight2 &amp;&amp; maxLeft2 &lt;= minRight1) {
+      // Found correct partition!
+      if ((m + n) % 2 === 1) {
+        // Odd total: median is max of left halves
+        return Math.max(maxLeft1, maxLeft2);
+      } else {
+        // Even total: median is average of max(left) and min(right)
+        return (Math.max(maxLeft1, maxLeft2) +
+                Math.min(minRight1, minRight2)) / 2;
+      }
+    } else if (maxLeft1 > minRight2) {
+      // Too many elements from nums1 on left, move partition left
+      hi = i - 1;
+    } else {
+      // Too few elements from nums1 on left, move partition right
+      lo = i + 1;
+    }
+  }
+
+  throw new Error("Input arrays are not sorted");
+}
+
+// Walk-through: nums1=[1,3], nums2=[2]
+// m=2, n=1, total=3, halfLen=2
+// lo=0, hi=2
+// i=1, j=2-1=1
+// maxLeft1=1, minRight1=3, maxLeft2=2, minRight2=Inf
+// 1<=Inf and 2<=3 -> correct partition!
+// Odd total -> max(1,2) = 2.0</pre>
+
+  <h3>Complexity</h3>
+  <table>
+    <tr><th>Approach</th><th>Time</th><th>Space</th></tr>
+    <tr><td>Merge and find middle</td><td>O(m + n)</td><td>O(m + n)</td></tr>
+    <tr><td>Binary search partition</td><td>O(log(min(m, n)))</td><td>O(1)</td></tr>
+  </table>
+
+  <h2>Interview Tips</h2>
+  <div class="tip">
+    <strong>Communication checklist:</strong>
+    <ol>
+      <li>Clarify the problem: ask about edge cases, constraints, input ranges</li>
+      <li>Discuss approach before coding: explain brute force, then optimize</li>
+      <li>State time/space complexity before and after coding</li>
+      <li>Walk through your solution with an example</li>
+      <li>Test edge cases: empty arrays, single elements, duplicates</li>
+    </ol>
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "What is the optimal time complexity for Two Sum?",
+        "options": ["O(n^2)", "O(n log n)", "O(n)", "O(1)"],
+        "answer": 2,
+        "explanation": "Using a hash map, we can solve Two Sum in O(n) time with a single pass through the array, checking for the complement at each step."
+      },
+      {
+        "question": "What two data structures are combined to implement an O(1) LRU Cache?",
+        "options": [
+          "Array + Stack",
+          "Hash Map + Doubly Linked List",
+          "BST + Queue",
+          "Heap + Array"
+        ],
+        "answer": 1,
+        "explanation": "Hash Map provides O(1) lookup by key, and Doubly Linked List provides O(1) insertion/removal to maintain access order. Together they make both get() and put() O(1)."
+      },
+      {
+        "question": "In the LRU Cache, why use dummy head and tail nodes?",
+        "options": [
+          "To store the capacity",
+          "To simplify edge cases (no null checks when adding/removing)",
+          "To improve time complexity",
+          "They are required by the linked list specification"
+        ],
+        "answer": 1,
+        "explanation": "Dummy (sentinel) nodes ensure the list always has a head and tail, so you never need to check for null when performing insertions or deletions. This simplifies the code significantly."
+      },
+      {
+        "question": "What is the key insight for solving Median of Two Sorted Arrays in O(log n)?",
+        "options": [
+          "Merge the arrays first",
+          "Use a heap to find the median",
+          "Binary search for the correct partition point that splits total elements in half",
+          "Sort both arrays together"
+        ],
+        "answer": 2,
+        "explanation": "The optimal solution uses binary search on the smaller array to find a partition where all left elements are less than all right elements. This achieves O(log(min(m,n))) time."
+      },
+      {
+        "question": "In the Two Sum hash map approach, what do you store in the hash map?",
+        "options": [
+          "The sum of pairs",
+          "Each number's value as key, its index as value",
+          "Sorted numbers",
+          "Boolean flags for visited numbers"
+        ],
+        "answer": 1,
+        "explanation": "Store number -> index in the hash map. For each new number, check if (target - current number) exists in the map. If yes, return both indices."
+      }
+    ]
+  }
+  </script>
+</article>

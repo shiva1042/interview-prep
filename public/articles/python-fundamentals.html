@@ -1,0 +1,501 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Python Fundamentals for Interviews</h1>
+
+  <h2>1. Data Types and Mutability</h2>
+
+  <table>
+    <tr><th>Type</th><th>Mutable?</th><th>Ordered?</th><th>Example</th></tr>
+    <tr><td><code>int</code></td><td>Immutable</td><td>N/A</td><td><code>42</code></td></tr>
+    <tr><td><code>float</code></td><td>Immutable</td><td>N/A</td><td><code>3.14</code></td></tr>
+    <tr><td><code>str</code></td><td>Immutable</td><td>Ordered</td><td><code>"hello"</code></td></tr>
+    <tr><td><code>bool</code></td><td>Immutable</td><td>N/A</td><td><code>True</code></td></tr>
+    <tr><td><code>tuple</code></td><td>Immutable</td><td>Ordered</td><td><code>(1, 2, 3)</code></td></tr>
+    <tr><td><code>frozenset</code></td><td>Immutable</td><td>Unordered</td><td><code>frozenset({1, 2})</code></td></tr>
+    <tr><td><code>list</code></td><td>Mutable</td><td>Ordered</td><td><code>[1, 2, 3]</code></td></tr>
+    <tr><td><code>dict</code></td><td>Mutable</td><td>Insertion-ordered (3.7+)</td><td><code>{"a": 1}</code></td></tr>
+    <tr><td><code>set</code></td><td>Mutable</td><td>Unordered</td><td><code>{1, 2, 3}</code></td></tr>
+  </table>
+
+  <pre>
+# Mutability matters for default arguments!
+# BAD: Mutable default argument
+def append_to(element, target=[]):
+    target.append(element)
+    return target
+
+print(append_to(1))  # [1]
+print(append_to(2))  # [1, 2] - NOT [2]! Same list object is reused
+
+# GOOD: Use None as default
+def append_to_fixed(element, target=None):
+    if target is None:
+        target = []
+    target.append(element)
+    return target
+
+print(append_to_fixed(1))  # [1]
+print(append_to_fixed(2))  # [2] - Correct!
+
+# Identity vs Equality
+a = [1, 2, 3]
+b = [1, 2, 3]
+c = a
+
+print(a == b)   # True  (same value)
+print(a is b)   # False (different objects)
+print(a is c)   # True  (same object)
+
+# Small integer caching (-5 to 256)
+x = 256
+y = 256
+print(x is y)   # True (cached)
+
+x = 257
+y = 257
+print(x is y)   # False (may not be cached, implementation dependent)
+</pre>
+
+  <div class="warning">
+    <strong>Common Gotcha:</strong> Use <code>is</code> to check for <code>None</code>, not <code>==</code>. Write <code>if x is None</code> and <code>if x is not None</code>.
+  </div>
+
+  <h2>2. Lists, Dicts, Sets, and Tuples</h2>
+
+  <pre>
+# LIST: ordered, mutable, allows duplicates
+fruits = ["apple", "banana", "cherry"]
+fruits.append("date")          # Add to end
+fruits.insert(1, "avocado")    # Insert at index
+fruits.extend(["fig", "grape"])# Add multiple
+fruits.pop()                   # Remove and return last
+fruits.remove("banana")        # Remove first occurrence
+fruits.sort()                  # Sort in-place
+sorted_fruits = sorted(fruits) # Return new sorted list
+
+# Slicing
+nums = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+print(nums[2:5])     # [2, 3, 4]
+print(nums[:3])      # [0, 1, 2]
+print(nums[7:])      # [7, 8, 9]
+print(nums[::2])     # [0, 2, 4, 6, 8] (every 2nd)
+print(nums[::-1])    # [9, 8, 7, 6, 5, 4, 3, 2, 1, 0] (reverse)
+print(nums[1:8:3])   # [1, 4, 7] (start:stop:step)
+
+# DICT: key-value pairs, insertion-ordered (3.7+)
+user = {"name": "Alice", "age": 30, "city": "Portland"}
+user["email"] = "alice@example.com"   # Add/update
+age = user.get("age", 0)              # Get with default
+user.pop("city")                       # Remove and return
+user.setdefault("role", "user")        # Set if missing
+
+# Useful dict methods
+for key, value in user.items():
+    print(f"{key}: {value}")
+
+keys = list(user.keys())
+values = list(user.values())
+
+# Merge dicts (Python 3.9+)
+defaults = {"theme": "dark", "lang": "en"}
+overrides = {"theme": "light"}
+merged = defaults | overrides   # {"theme": "light", "lang": "en"}
+
+# SET: unordered, unique elements
+s = {1, 2, 3, 4, 5}
+s.add(6)
+s.discard(3)       # Remove if present (no error if missing)
+s.remove(4)        # Remove (KeyError if missing)
+
+# Set operations
+a = {1, 2, 3, 4}
+b = {3, 4, 5, 6}
+print(a | b)       # Union: {1, 2, 3, 4, 5, 6}
+print(a & b)       # Intersection: {3, 4}
+print(a - b)       # Difference: {1, 2}
+print(a ^ b)       # Symmetric difference: {1, 2, 5, 6}
+
+# TUPLE: ordered, immutable
+point = (3, 4)
+x, y = point        # Unpacking
+print(x, y)          # 3 4
+
+# Named tuples for readable code
+from collections import namedtuple
+Point = namedtuple("Point", ["x", "y"])
+p = Point(3, 4)
+print(p.x, p.y)     # 3 4
+</pre>
+
+  <h2>3. Comprehensions</h2>
+
+  <pre>
+# List comprehension
+squares = [x**2 for x in range(10)]
+# [0, 1, 4, 9, 16, 25, 36, 49, 64, 81]
+
+# With condition
+evens = [x for x in range(20) if x % 2 == 0]
+# [0, 2, 4, 6, 8, 10, 12, 14, 16, 18]
+
+# Nested comprehension (flatten)
+matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+flat = [num for row in matrix for num in row]
+# [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+# Dict comprehension
+word_lengths = {word: len(word) for word in ["hello", "world", "python"]}
+# {"hello": 5, "world": 5, "python": 6}
+
+# Invert a dict
+original = {"a": 1, "b": 2, "c": 3}
+inverted = {v: k for k, v in original.items()}
+# {1: "a", 2: "b", 3: "c"}
+
+# Set comprehension
+unique_lengths = {len(word) for word in ["hi", "hello", "hey", "world"]}
+# {2, 3, 5}
+
+# Generator expression (lazy, memory efficient)
+sum_squares = sum(x**2 for x in range(1000000))
+# Doesn't create a list in memory - processes one at a time
+
+# Conditional expression in comprehension
+labels = ["even" if x % 2 == 0 else "odd" for x in range(5)]
+# ["even", "odd", "even", "odd", "even"]
+</pre>
+
+  <h2>4. Generators</h2>
+
+  <pre>
+# Generator function (uses yield)
+def fibonacci():
+    a, b = 0, 1
+    while True:
+        yield a
+        a, b = b, a + b
+
+# Take first 10 fibonacci numbers
+fib = fibonacci()
+first_10 = [next(fib) for _ in range(10)]
+print(first_10)  # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+
+# Generator for processing large files
+def read_large_file(file_path):
+    with open(file_path, "r") as f:
+        for line in f:
+            yield line.strip()
+
+# Process without loading entire file into memory
+# for line in read_large_file("huge_file.txt"):
+#     process(line)
+
+# Generator pipeline
+def numbers():
+    for i in range(100):
+        yield i
+
+def evens(gen):
+    for n in gen:
+        if n % 2 == 0:
+            yield n
+
+def squares(gen):
+    for n in gen:
+        yield n ** 2
+
+# Chain generators
+pipeline = squares(evens(numbers()))
+result = list(pipeline)  # [0, 4, 16, 36, 64, ...]
+
+# yield from (delegate to sub-generator)
+def flatten(nested):
+    for item in nested:
+        if isinstance(item, list):
+            yield from flatten(item)
+        else:
+            yield item
+
+print(list(flatten([1, [2, [3, 4], 5], 6])))  # [1, 2, 3, 4, 5, 6]
+</pre>
+
+  <h2>5. Decorators</h2>
+
+  <pre>
+import functools
+import time
+
+# Basic decorator
+def timer(func):
+    @functools.wraps(func)  # Preserve original function metadata
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        print(f"{func.__name__} took {elapsed:.4f}s")
+        return result
+    return wrapper
+
+@timer
+def slow_function():
+    time.sleep(1)
+    return "done"
+
+slow_function()  # "slow_function took 1.0012s"
+
+# Decorator with arguments
+def retry(max_attempts=3, delay=1):
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    if attempt == max_attempts:
+                        raise
+                    print(f"Attempt {attempt} failed: {e}. Retrying...")
+                    time.sleep(delay)
+        return wrapper
+    return decorator
+
+@retry(max_attempts=3, delay=0.5)
+def unreliable_api_call():
+    import random
+    if random.random() < 0.7:
+        raise ConnectionError("API unreachable")
+    return {"status": "success"}
+
+# Memoization decorator
+def memoize(func):
+    cache = {}
+    @functools.wraps(func)
+    def wrapper(*args):
+        if args not in cache:
+            cache[args] = func(*args)
+        return cache[args]
+    return wrapper
+
+@memoize
+def fibonacci_memo(n):
+    if n < 2:
+        return n
+    return fibonacci_memo(n - 1) + fibonacci_memo(n - 2)
+
+print(fibonacci_memo(100))  # Instant! (without memo would be impossibly slow)
+# Note: Python has @functools.lru_cache for built-in memoization
+</pre>
+
+  <h2>6. *args and **kwargs</h2>
+
+  <pre>
+# *args: variable positional arguments (tuple)
+def add(*args):
+    return sum(args)
+
+print(add(1, 2, 3))      # 6
+print(add(1, 2, 3, 4, 5)) # 15
+
+# **kwargs: variable keyword arguments (dict)
+def create_user(**kwargs):
+    return {
+        "name": kwargs.get("name", "Anonymous"),
+        "age": kwargs.get("age", 0),
+        "role": kwargs.get("role", "user")
+    }
+
+print(create_user(name="Alice", age=30))
+# {"name": "Alice", "age": 30, "role": "user"}
+
+# Combined
+def flexible(required, *args, keyword_only=True, **kwargs):
+    print(f"required: {required}")
+    print(f"args: {args}")
+    print(f"keyword_only: {keyword_only}")
+    print(f"kwargs: {kwargs}")
+
+flexible("a", "b", "c", keyword_only=False, extra="value")
+# required: a
+# args: ("b", "c")
+# keyword_only: False
+# kwargs: {"extra": "value"}
+
+# Unpacking
+def greet(name, greeting="Hello"):
+    return f"{greeting}, {name}!"
+
+args = ["Alice"]
+kwargs = {"greeting": "Hi"}
+print(greet(*args, **kwargs))  # "Hi, Alice!"
+
+# Forwarding arguments (wrapper pattern)
+def logged_call(func, *args, **kwargs):
+    print(f"Calling {func.__name__}")
+    result = func(*args, **kwargs)
+    print(f"Result: {result}")
+    return result
+</pre>
+
+  <h2>7. String Formatting</h2>
+
+  <pre>
+name = "Alice"
+age = 30
+pi = 3.14159
+
+# f-strings (Python 3.6+) - preferred
+print(f"Name: {name}, Age: {age}")
+print(f"Pi to 2 decimals: {pi:.2f}")
+print(f"{'centered':^20}")          # "      centered      "
+print(f"{1000000:,}")                # "1,000,000"
+print(f"{0.75:.0%}")                 # "75%"
+print(f"{'hello':>10}")              # "     hello"
+print(f"{42:08b}")                   # "00101010" (binary)
+
+# Debug with f-strings (Python 3.8+)
+x = 42
+print(f"{x = }")        # "x = 42"
+print(f"{x * 2 = }")    # "x * 2 = 84"
+
+# Multiline f-string
+message = (
+    f"User: {name}\n"
+    f"Age: {age}\n"
+    f"Status: {'adult' if age >= 18 else 'minor'}"
+)
+</pre>
+
+  <h2>8. Exception Handling</h2>
+
+  <pre>
+# Basic try/except
+try:
+    result = 10 / 0
+except ZeroDivisionError as e:
+    print(f"Error: {e}")
+
+# Multiple exceptions
+try:
+    data = {"key": "value"}
+    value = int(data["key"])
+except KeyError:
+    print("Key not found")
+except ValueError:
+    print("Cannot convert to int")  # This runs
+except (TypeError, AttributeError) as e:
+    print(f"Type or attribute error: {e}")
+
+# Full try/except/else/finally
+try:
+    file = open("data.txt", "r")
+    content = file.read()
+except FileNotFoundError:
+    print("File not found")
+    content = ""
+else:
+    # Runs only if no exception occurred
+    print(f"Read {len(content)} characters")
+finally:
+    # Always runs
+    print("Cleanup complete")
+
+# Custom exceptions
+class ValidationError(Exception):
+    def __init__(self, field, message):
+        self.field = field
+        self.message = message
+        super().__init__(f"{field}: {message}")
+
+def validate_age(age):
+    if not isinstance(age, int):
+        raise ValidationError("age", "must be an integer")
+    if age < 0 or age > 150:
+        raise ValidationError("age", "must be between 0 and 150")
+    return True
+
+try:
+    validate_age(-5)
+except ValidationError as e:
+    print(f"Validation failed - {e.field}: {e.message}")
+</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Python Fundamentals Quiz",
+    "questions": [
+      {
+        "id": "pyfund1",
+        "type": "multiple-choice",
+        "question": "What is the output?\ndef f(x, lst=[]):\n    lst.append(x)\n    return lst\nprint(f(1))\nprint(f(2))",
+        "options": ["[1]\\n[2]", "[1]\\n[1, 2]", "[1]\\n[2, 1]", "Error"],
+        "answer": 1,
+        "explanation": "Mutable default arguments are created once when the function is defined, not each time it's called. The same list object is reused across calls, so the second call sees [1] and appends 2."
+      },
+      {
+        "id": "pyfund2",
+        "type": "multiple-choice",
+        "question": "Which of these is immutable in Python?",
+        "options": ["list", "dict", "set", "tuple"],
+        "answer": 3,
+        "explanation": "Tuples are immutable - once created, their elements cannot be changed. Lists, dicts, and sets are all mutable."
+      },
+      {
+        "id": "pyfund3",
+        "type": "multiple-choice",
+        "question": "What does the 'is' operator check?",
+        "options": ["Value equality", "Type equality", "Object identity (same memory location)", "Structural equality"],
+        "answer": 2,
+        "explanation": "'is' checks if two variables refer to the exact same object in memory (identity). '==' checks if the values are equal. Always use 'is' for None checks."
+      },
+      {
+        "id": "pyfund4",
+        "type": "multiple-choice",
+        "question": "What is the output of: [x**2 for x in range(5) if x % 2 == 0]",
+        "options": ["[0, 4, 16]", "[1, 9]", "[0, 2, 4]", "[0, 1, 4, 9, 16]"],
+        "answer": 0,
+        "explanation": "range(5) gives 0,1,2,3,4. Filtering for even numbers (x%2==0) gives 0,2,4. Squaring gives [0, 4, 16]."
+      },
+      {
+        "id": "pyfund5",
+        "type": "multiple-choice",
+        "question": "What does @functools.wraps(func) do in a decorator?",
+        "options": [
+          "Makes the decorator run faster",
+          "Preserves the original function's name, docstring, and other metadata",
+          "Prevents the decorator from being applied twice",
+          "Enables the decorator to accept arguments"
+        ],
+        "answer": 1,
+        "explanation": "@functools.wraps(func) copies the __name__, __doc__, __module__, and other attributes from the wrapped function to the wrapper, preserving the original function's identity."
+      },
+      {
+        "id": "pyfund6",
+        "type": "multiple-choice",
+        "question": "What is the difference between a generator expression and a list comprehension?",
+        "options": [
+          "Generators use [] and list comprehensions use ()",
+          "Generators are lazy (produce values on demand) and use less memory",
+          "There is no difference, they are interchangeable",
+          "Generators are faster for small datasets"
+        ],
+        "answer": 1,
+        "explanation": "Generator expressions use () and produce values lazily - one at a time as needed. List comprehensions use [] and create the entire list in memory upfront. Generators are more memory-efficient for large datasets."
+      }
+    ]
+  }
+  </script>
+</article>

@@ -1,0 +1,529 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Python Coding Tricks for Interviews</h1>
+
+  <h2>1. Pythonic One-Liners</h2>
+
+  <pre>
+# Swap variables
+a, b = b, a
+
+# Flatten a list
+flat = [x for sub in nested for x in sub]
+# Or: from itertools import chain; list(chain.from_iterable(nested))
+
+# Transpose a matrix
+matrix = [[1,2,3], [4,5,6], [7,8,9]]
+transposed = list(zip(*matrix))
+# [(1,4,7), (2,5,8), (3,6,9)]
+
+# Reverse a string
+s = "hello"[::-1]  # "olleh"
+
+# Check palindrome
+is_palindrome = lambda s: s == s[::-1]
+
+# Find most common element
+from collections import Counter
+most_common = Counter([1,2,2,3,3,3]).most_common(1)[0][0]  # 3
+
+# Merge two dicts
+merged = {**dict1, **dict2}  # or dict1 | dict2 (3.9+)
+
+# Remove duplicates preserving order
+unique = list(dict.fromkeys([3, 1, 4, 1, 5, 9, 2, 6, 5, 3]))
+# [3, 1, 4, 5, 9, 2, 6]
+
+# Chained comparison
+x = 5
+print(1 < x < 10)  # True (equivalent to 1 < x and x < 10)
+
+# Multiple assignment
+x = y = z = 0
+
+# Unpack with star
+first, *middle, last = [1, 2, 3, 4, 5]
+# first=1, middle=[2,3,4], last=5
+
+# Conditional expression (ternary)
+result = "even" if x % 2 == 0 else "odd"
+</pre>
+
+  <h2>2. Useful Standard Library Functions</h2>
+
+  <pre>
+# itertools - efficient iterators
+from itertools import (
+    chain, combinations, permutations, product,
+    groupby, accumulate, count, cycle, repeat,
+    takewhile, dropwhile, starmap, zip_longest
+)
+
+# combinations and permutations
+print(list(combinations([1,2,3], 2)))  # [(1,2), (1,3), (2,3)]
+print(list(permutations([1,2,3], 2)))  # [(1,2),(1,3),(2,1),(2,3),(3,1),(3,2)]
+
+# product (Cartesian product)
+print(list(product("AB", "12")))  # [('A','1'),('A','2'),('B','1'),('B','2')]
+
+# groupby (requires sorted input)
+from itertools import groupby
+data = sorted(["apple", "avocado", "banana", "blueberry", "cherry"])
+for key, group in groupby(data, key=lambda x: x[0]):
+    print(f"{key}: {list(group)}")
+# a: ['apple', 'avocado']
+# b: ['banana', 'blueberry']
+# c: ['cherry']
+
+# accumulate (running totals)
+from itertools import accumulate
+import operator
+nums = [1, 2, 3, 4, 5]
+print(list(accumulate(nums)))                     # [1, 3, 6, 10, 15]
+print(list(accumulate(nums, operator.mul)))        # [1, 2, 6, 24, 120]
+
+# functools
+from functools import reduce, lru_cache, partial
+
+# reduce
+product_val = reduce(operator.mul, [1, 2, 3, 4, 5])  # 120
+
+# lru_cache (built-in memoization)
+@lru_cache(maxsize=128)
+def fibonacci(n):
+    if n < 2: return n
+    return fibonacci(n-1) + fibonacci(n-2)
+
+print(fibonacci(100))  # 354224848179261915075 (instant!)
+
+# partial (pre-fill function arguments)
+def power(base, exponent):
+    return base ** exponent
+
+square = partial(power, exponent=2)
+cube = partial(power, exponent=3)
+print(square(5))  # 25
+print(cube(3))    # 27
+</pre>
+
+  <h2>3. Common Coding Patterns</h2>
+
+  <pre>
+# Two pointers
+def two_sum_sorted(nums, target):
+    left, right = 0, len(nums) - 1
+    while left < right:
+        current = nums[left] + nums[right]
+        if current == target:
+            return [left, right]
+        elif current < target:
+            left += 1
+        else:
+            right -= 1
+    return []
+
+# Sliding window
+def max_subarray_sum(nums, k):
+    window_sum = sum(nums[:k])
+    max_sum = window_sum
+    for i in range(k, len(nums)):
+        window_sum += nums[i] - nums[i - k]
+        max_sum = max(max_sum, window_sum)
+    return max_sum
+
+print(max_subarray_sum([1, 4, 2, 10, 2, 3, 1, 0, 20], 4))  # 24
+
+# Hash map for O(1) lookup
+def two_sum(nums, target):
+    seen = {}
+    for i, num in enumerate(nums):
+        complement = target - num
+        if complement in seen:
+            return [seen[complement], i]
+        seen[num] = i
+    return []
+
+print(two_sum([2, 7, 11, 15], 9))  # [0, 1]
+
+# Frequency counter pattern
+def is_anagram(s, t):
+    from collections import Counter
+    return Counter(s) == Counter(t)
+
+# Stack pattern
+def is_valid_parentheses(s):
+    stack = []
+    pairs = {")": "(", "]": "[", "}": "{"}
+    for char in s:
+        if char in "([{":
+            stack.append(char)
+        elif char in ")]}":
+            if not stack or stack[-1] != pairs[char]:
+                return False
+            stack.pop()
+    return len(stack) == 0
+
+print(is_valid_parentheses("({[]})"))  # True
+print(is_valid_parentheses("({[)"))    # False
+</pre>
+
+  <h2>4. Common Gotchas</h2>
+
+  <pre>
+# Gotcha 1: Mutable default arguments (classic!)
+def bad(lst=[]):     # BAD
+    lst.append(1)
+    return lst
+
+def good(lst=None):  # GOOD
+    if lst is None:
+        lst = []
+    lst.append(1)
+    return lst
+
+# Gotcha 2: Late binding closures
+funcs = [lambda x: x * i for i in range(4)]
+print([f(2) for f in funcs])  # [6, 6, 6, 6] NOT [0, 2, 4, 6]!
+
+# Fix: capture value at creation time
+funcs = [lambda x, i=i: x * i for i in range(4)]
+print([f(2) for f in funcs])  # [0, 2, 4, 6]
+
+# Gotcha 3: Modifying list while iterating
+numbers = [1, 2, 3, 4, 5, 6]
+# BAD: skips elements
+# for n in numbers:
+#     if n % 2 == 0:
+#         numbers.remove(n)
+
+# GOOD: create new list
+numbers = [n for n in numbers if n % 2 != 0]
+
+# Gotcha 4: Integer division
+print(7 / 2)   # 3.5  (true division)
+print(7 // 2)  # 3    (floor division)
+print(-7 // 2) # -4   (floors toward negative infinity!)
+
+# Gotcha 5: Chained assignment with mutables
+a = b = []     # SAME list!
+a.append(1)
+print(b)       # [1]
+
+a = []         # Different lists
+b = []
+a.append(1)
+print(b)       # []
+
+# Gotcha 6: String immutability
+s = "hello"
+# s[0] = "H"  # TypeError!
+s = "H" + s[1:]  # Create new string
+
+# Gotcha 7: Tuple with single element
+not_tuple = (42)    # This is just an int!
+is_tuple = (42,)    # Need trailing comma
+also_tuple = 42,    # Comma makes it a tuple
+</pre>
+
+  <h2>5. Performance Tips</h2>
+
+  <pre>
+import time
+
+# Use set for membership testing
+big_list = list(range(100000))
+big_set = set(big_list)
+
+# List lookup: O(n) - SLOW
+start = time.perf_counter()
+for _ in range(1000):
+    99999 in big_list
+list_time = time.perf_counter() - start
+
+# Set lookup: O(1) - FAST
+start = time.perf_counter()
+for _ in range(1000):
+    99999 in big_set
+set_time = time.perf_counter() - start
+
+print(f"List: {list_time:.4f}s, Set: {set_time:.6f}s")
+
+# Use join for string concatenation
+# BAD: O(n^2) due to string immutability
+result = ""
+for word in ["hello", "world", "python"]:
+    result += word + " "
+
+# GOOD: O(n)
+result = " ".join(["hello", "world", "python"])
+
+# Use list comprehension over map/filter
+# Generally faster and more readable
+squares = [x**2 for x in range(1000)]  # vs list(map(lambda x: x**2, range(1000)))
+
+# Use local variables in tight loops
+import math
+# SLOW: global lookup each iteration
+def slow():
+    return [math.sqrt(i) for i in range(100000)]
+
+# FASTER: local reference
+def fast():
+    sqrt = math.sqrt
+    return [sqrt(i) for i in range(100000)]
+
+# Use collections.deque for queue operations
+from collections import deque
+# list.pop(0) is O(n), deque.popleft() is O(1)
+
+# Use slots for memory-efficient classes
+class PointSlots:
+    __slots__ = ['x', 'y']
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+# Uses ~40% less memory than a regular class
+</pre>
+
+  <h2>6. Useful Built-in Functions</h2>
+
+  <table>
+    <tr><th>Function</th><th>Purpose</th><th>Example</th></tr>
+    <tr><td><code>any()</code></td><td>True if any element is truthy</td><td><code>any([0, False, 5])</code> -> True</td></tr>
+    <tr><td><code>all()</code></td><td>True if all elements are truthy</td><td><code>all([1, True, "hi"])</code> -> True</td></tr>
+    <tr><td><code>zip()</code></td><td>Pair up elements from iterables</td><td><code>list(zip([1,2], ["a","b"]))</code></td></tr>
+    <tr><td><code>enumerate()</code></td><td>Index + value iteration</td><td><code>list(enumerate(["a","b"]))</code></td></tr>
+    <tr><td><code>map()</code></td><td>Apply function to each element</td><td><code>list(map(str, [1,2,3]))</code></td></tr>
+    <tr><td><code>filter()</code></td><td>Keep elements where function is True</td><td><code>list(filter(None, [0,1,"",2]))</code></td></tr>
+    <tr><td><code>sorted()</code></td><td>Return new sorted list</td><td><code>sorted([3,1,2], reverse=True)</code></td></tr>
+    <tr><td><code>reversed()</code></td><td>Reverse iterator</td><td><code>list(reversed([1,2,3]))</code></td></tr>
+    <tr><td><code>isinstance()</code></td><td>Type checking</td><td><code>isinstance(42, (int, float))</code></td></tr>
+  </table>
+
+  <pre>
+# any() and all() are short-circuiting
+# Check if any number is negative
+numbers = [1, 5, -3, 8, 2]
+has_negative = any(n < 0 for n in numbers)  # True
+
+# Check if all are positive
+all_positive = all(n > 0 for n in numbers)  # False
+
+# Practical: validate form fields
+fields = {"name": "Alice", "email": "alice@example.com", "age": "30"}
+all_filled = all(fields.values())  # True (all non-empty)
+
+# zip tricks
+keys = ["name", "age", "city"]
+values = ["Alice", 30, "Portland"]
+user_dict = dict(zip(keys, values))
+# {"name": "Alice", "age": 30, "city": "Portland"}
+
+# Unzip
+pairs = [(1, "a"), (2, "b"), (3, "c")]
+numbers, letters = zip(*pairs)
+# numbers = (1, 2, 3), letters = ("a", "b", "c")
+
+# enumerate with custom start
+for rank, player in enumerate(["Alice", "Bob", "Charlie"], start=1):
+    print(f"#{rank}: {player}")
+</pre>
+
+  <h2>7. String Tricks</h2>
+
+  <pre>
+# Check if string contains only specific types
+"12345".isdigit()     # True
+"hello".isalpha()     # True
+"hello123".isalnum()  # True
+"  \t\n".isspace()    # True
+
+# Split and join
+csv_line = "Alice,30,Portland,Engineer"
+parts = csv_line.split(",")       # ["Alice", "30", "Portland", "Engineer"]
+rejoin = " | ".join(parts)        # "Alice | 30 | Portland | Engineer"
+
+# Strip whitespace
+"  hello  ".strip()    # "hello"
+"###hello###".strip("#")  # "hello"
+
+# Replace and translate
+s = "Hello World"
+s.replace("World", "Python")  # "Hello Python"
+
+# Remove multiple characters efficiently
+import string
+remove_punctuation = str.maketrans("", "", string.punctuation)
+"Hello, World!".translate(remove_punctuation)  # "Hello World"
+
+# Partition (split into 3 parts)
+"user@example.com".partition("@")  # ("user", "@", "example.com")
+
+# Count substrings
+"banana".count("an")  # 2
+
+# String alignment
+"hello".center(20, "-")  # "-------hello--------"
+"hello".ljust(20, ".")   # "hello..............."
+"hello".rjust(20, ".")   # "...............hello"
+
+# Multi-line string processing
+text = """
+First line
+Second line
+Third line
+""".strip()
+lines = text.splitlines()
+</pre>
+
+  <h2>8. Interview Problem Patterns</h2>
+
+  <pre>
+# Pattern: Use defaultdict for grouping
+from collections import defaultdict
+
+def group_anagrams(words):
+    groups = defaultdict(list)
+    for word in words:
+        key = tuple(sorted(word))
+        groups[key].append(word)
+    return list(groups.values())
+
+print(group_anagrams(["eat","tea","tan","ate","nat","bat"]))
+# [["eat","tea","ate"], ["tan","nat"], ["bat"]]
+
+# Pattern: Binary search
+def binary_search(arr, target):
+    lo, hi = 0, len(arr) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+
+# Pattern: DFS/BFS on grid
+def num_islands(grid):
+    if not grid:
+        return 0
+
+    rows, cols = len(grid), len(grid[0])
+    count = 0
+
+    def dfs(r, c):
+        if r < 0 or r >= rows or c < 0 or c >= cols or grid[r][c] != "1":
+            return
+        grid[r][c] = "0"  # Mark visited
+        dfs(r+1, c)
+        dfs(r-1, c)
+        dfs(r, c+1)
+        dfs(r, c-1)
+
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "1":
+                count += 1
+                dfs(r, c)
+
+    return count
+
+# Pattern: Dynamic programming
+def longest_common_subsequence(s1, s2):
+    m, n = len(s1), len(s2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if s1[i-1] == s2[j-1]:
+                dp[i][j] = dp[i-1][j-1] + 1
+            else:
+                dp[i][j] = max(dp[i-1][j], dp[i][j-1])
+
+    return dp[m][n]
+
+print(longest_common_subsequence("abcde", "ace"))  # 3
+</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Python Coding Tricks Quiz",
+    "questions": [
+      {
+        "id": "pytrick1",
+        "type": "multiple-choice",
+        "question": "What is the output?\nfuncs = [lambda: i for i in range(3)]\nprint([f() for f in funcs])",
+        "options": ["[0, 1, 2]", "[2, 2, 2]", "[0, 0, 0]", "Error"],
+        "answer": 1,
+        "explanation": "Due to late binding in closures, all lambdas reference the same variable 'i', which has value 2 after the loop completes. Fix with default argument: lambda i=i: i"
+      },
+      {
+        "id": "pytrick2",
+        "type": "multiple-choice",
+        "question": "Which is the fastest way to check if an element exists in a collection of 1 million items?",
+        "options": ["Check in a list", "Check in a tuple", "Check in a set", "Check in a sorted list with binary search"],
+        "answer": 2,
+        "explanation": "Set membership testing is O(1) average case using hash tables. List/tuple checking is O(n). Binary search on sorted list is O(log n). For pure membership testing, set is the best choice."
+      },
+      {
+        "id": "pytrick3",
+        "type": "multiple-choice",
+        "question": "What does list(zip(*[(1,'a'), (2,'b'), (3,'c')])) return?",
+        "options": ["[(1,2,3), ('a','b','c')]", "[(1,'a'), (2,'b'), (3,'c')]", "[1, 2, 3, 'a', 'b', 'c']", "Error"],
+        "answer": 0,
+        "explanation": "The * unpacks the list of tuples into separate arguments to zip. zip(1,'a'), (2,'b'), (3,'c')) effectively transposes the rows and columns, giving [(1,2,3), ('a','b','c')]."
+      },
+      {
+        "id": "pytrick4",
+        "type": "multiple-choice",
+        "question": "What is the output of: print(-7 // 2)",
+        "options": ["-3", "-4", "-3.5", "3"],
+        "answer": 1,
+        "explanation": "Python's floor division (//) rounds toward negative infinity, not toward zero. So -7 // 2 = -4 (floor of -3.5 is -4). This catches many people off guard."
+      },
+      {
+        "id": "pytrick5",
+        "type": "multiple-choice",
+        "question": "What does @functools.lru_cache do?",
+        "options": [
+          "Makes a function run in a separate thread",
+          "Caches function results based on arguments (memoization)",
+          "Limits how often a function can be called",
+          "Makes a function's local variables persist between calls"
+        ],
+        "answer": 1,
+        "explanation": "@lru_cache is a built-in memoization decorator. It caches function return values based on the arguments passed. LRU stands for Least Recently Used - it evicts the least recently accessed entries when the cache is full."
+      },
+      {
+        "id": "pytrick6",
+        "type": "multiple-choice",
+        "question": "How do you remove duplicates from a list while preserving order?",
+        "options": [
+          "list(set(original))",
+          "sorted(set(original))",
+          "list(dict.fromkeys(original))",
+          "[x for x in original if original.count(x) == 1]"
+        ],
+        "answer": 2,
+        "explanation": "dict.fromkeys(original) creates a dict with keys from the list (preserving insertion order in Python 3.7+) and removes duplicates since dict keys are unique. Converting back to list gives deduplicated, order-preserved result."
+      }
+    ]
+  }
+  </script>
+</article>

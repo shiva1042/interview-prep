@@ -1,0 +1,499 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Interview Preparation Roadmap</h1>
+
+  <p>Preparing for technical interviews at top tech companies (FAANG and beyond) requires a structured, disciplined approach. This guide provides a comprehensive 3-month roadmap that covers everything from data structures and algorithms to system design and behavioral interviews. Whether you are a new graduate or an experienced engineer, this plan will help you maximize your chances of landing your dream role.</p>
+
+  <h2>Overview: The Four Pillars of Interview Prep</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Pillar</th>
+        <th>Weight in Interviews</th>
+        <th>Key Focus Areas</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Data Structures &amp; Algorithms</td>
+        <td>40-50%</td>
+        <td>Arrays, trees, graphs, dynamic programming, sorting</td>
+      </tr>
+      <tr>
+        <td>System Design</td>
+        <td>20-30% (senior+)</td>
+        <td>Scalability, databases, caching, load balancing</td>
+      </tr>
+      <tr>
+        <td>Behavioral / Leadership</td>
+        <td>15-20%</td>
+        <td>STAR method, conflict resolution, project ownership</td>
+      </tr>
+      <tr>
+        <td>Coding Fluency &amp; Communication</td>
+        <td>10-15%</td>
+        <td>Clean code, explaining thought process, edge cases</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>The 3-Month Preparation Plan</h2>
+
+  <h3>Month 1: Building Foundations (Weeks 1-4)</h3>
+
+  <p>The first month focuses on strengthening your fundamentals. Even if you have years of experience, revisiting core data structures ensures you can implement them under pressure.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Week</th>
+        <th>Topics</th>
+        <th>Daily Target</th>
+        <th>Problems</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Week 1</td>
+        <td>Arrays, Strings, Hash Maps</td>
+        <td>3-4 easy problems</td>
+        <td>Two Sum, Valid Anagram, Best Time to Buy/Sell Stock</td>
+      </tr>
+      <tr>
+        <td>Week 2</td>
+        <td>Linked Lists, Stacks, Queues</td>
+        <td>3-4 easy/medium problems</td>
+        <td>Reverse Linked List, Valid Parentheses, Min Stack</td>
+      </tr>
+      <tr>
+        <td>Week 3</td>
+        <td>Binary Trees, BSTs</td>
+        <td>2-3 medium problems</td>
+        <td>Max Depth, Validate BST, Level Order Traversal</td>
+      </tr>
+      <tr>
+        <td>Week 4</td>
+        <td>Sorting, Binary Search, Two Pointers</td>
+        <td>2-3 medium problems</td>
+        <td>Merge Sort, Search Rotated Array, 3Sum</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tip">
+    <strong>Tip:</strong> Don't just solve problems -- understand <em>why</em> a solution works. After solving, study 2-3 alternative approaches and analyze their trade-offs.
+  </div>
+
+  <h3>Month 2: Intermediate Patterns (Weeks 5-8)</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Week</th>
+        <th>Topics</th>
+        <th>Daily Target</th>
+        <th>Problems</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Week 5</td>
+        <td>Graphs: BFS, DFS, Topological Sort</td>
+        <td>2-3 medium problems</td>
+        <td>Number of Islands, Course Schedule, Clone Graph</td>
+      </tr>
+      <tr>
+        <td>Week 6</td>
+        <td>Dynamic Programming (1D)</td>
+        <td>2 medium problems</td>
+        <td>Climbing Stairs, House Robber, Coin Change</td>
+      </tr>
+      <tr>
+        <td>Week 7</td>
+        <td>Dynamic Programming (2D), Backtracking</td>
+        <td>2 medium problems</td>
+        <td>Unique Paths, Word Search, Combination Sum</td>
+      </tr>
+      <tr>
+        <td>Week 8</td>
+        <td>Heaps, Tries, Greedy Algorithms</td>
+        <td>2-3 medium problems</td>
+        <td>Top K Frequent, Implement Trie, Jump Game</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Month 3: Advanced Topics &amp; Mock Interviews (Weeks 9-12)</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Week</th>
+        <th>Topics</th>
+        <th>Daily Target</th>
+        <th>Additional Focus</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Week 9</td>
+        <td>Advanced Graphs, Union Find</td>
+        <td>1-2 hard problems</td>
+        <td>Start system design study</td>
+      </tr>
+      <tr>
+        <td>Week 10</td>
+        <td>Advanced DP, Sliding Window, Monotonic Stack</td>
+        <td>1-2 hard problems</td>
+        <td>Practice system design (1 problem/day)</td>
+      </tr>
+      <tr>
+        <td>Week 11</td>
+        <td>Mock interviews, Review weak areas</td>
+        <td>2 full mock sessions</td>
+        <td>Behavioral interview prep (STAR stories)</td>
+      </tr>
+      <tr>
+        <td>Week 12</td>
+        <td>Final review, Company-specific prep</td>
+        <td>1-2 problems + review</td>
+        <td>Review all notes, rest before interviews</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Daily Study Schedule</h2>
+
+  <p>For candidates with a full-time job, here is a realistic daily schedule:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Time Block</th>
+        <th>Activity</th>
+        <th>Duration</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Morning (before work)</td>
+        <td>Solve 1 new problem (timed, 30 min max)</td>
+        <td>45 min</td>
+      </tr>
+      <tr>
+        <td>Lunch break</td>
+        <td>Review solution, study editorial/patterns</td>
+        <td>30 min</td>
+      </tr>
+      <tr>
+        <td>Evening</td>
+        <td>Solve 1-2 problems, study concepts</td>
+        <td>1.5 hours</td>
+      </tr>
+      <tr>
+        <td>Weekend</td>
+        <td>System design, mock interviews, review</td>
+        <td>4-6 hours total</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="warning">
+    <strong>Warning:</strong> Avoid burnout. Take at least one full rest day per week. Quality of practice matters more than quantity. If you find yourself spending more than 45 minutes on a single problem without progress, study the solution and move on.
+  </div>
+
+  <h2>Essential Problem Patterns</h2>
+
+  <p>Most interview problems fall into a set of recognizable patterns. Learning to identify the pattern is half the battle.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Pattern</th>
+        <th>When to Use</th>
+        <th>Example Problems</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Two Pointers</td>
+        <td>Sorted arrays, pair finding, palindromes</td>
+        <td>Two Sum II, Container With Most Water</td>
+      </tr>
+      <tr>
+        <td>Sliding Window</td>
+        <td>Subarray/substring with condition</td>
+        <td>Max Subarray Sum of Size K, Longest Substring Without Repeating Chars</td>
+      </tr>
+      <tr>
+        <td>BFS/DFS</td>
+        <td>Trees, graphs, grid traversal</td>
+        <td>Number of Islands, Word Ladder</td>
+      </tr>
+      <tr>
+        <td>Binary Search</td>
+        <td>Sorted data, minimizing/maximizing</td>
+        <td>Search in Rotated Array, Koko Eating Bananas</td>
+      </tr>
+      <tr>
+        <td>Dynamic Programming</td>
+        <td>Optimal substructure, overlapping subproblems</td>
+        <td>Longest Increasing Subsequence, Edit Distance</td>
+      </tr>
+      <tr>
+        <td>Backtracking</td>
+        <td>Combinations, permutations, constraint satisfaction</td>
+        <td>N-Queens, Sudoku Solver</td>
+      </tr>
+      <tr>
+        <td>Greedy</td>
+        <td>Local optimal leads to global optimal</td>
+        <td>Activity Selection, Jump Game</td>
+      </tr>
+      <tr>
+        <td>Union Find</td>
+        <td>Connected components, cycle detection in undirected graphs</td>
+        <td>Number of Connected Components, Redundant Connection</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Tracking Your Progress</h2>
+
+  <p>Use a spreadsheet or app to track every problem you solve. Include these columns:</p>
+
+  <pre>
+| Date       | Problem Name        | Difficulty | Pattern         | Solved? | Time  | Notes              |
+|------------|---------------------|------------|-----------------|---------|-------|--------------------|
+| 2025-01-15 | Two Sum             | Easy       | Hash Map        | Yes     | 8 min | Optimal O(n)       |
+| 2025-01-15 | 3Sum                | Medium     | Two Pointers    | Hint    | 35min | Sort first, dedup  |
+| 2025-01-16 | Merge Intervals     | Medium     | Sorting/Greedy  | Yes     | 20min | Watch edge cases   |</pre>
+
+  <h2>Resources Ranked by Effectiveness</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Resource</th>
+        <th>Type</th>
+        <th>Best For</th>
+        <th>Cost</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>LeetCode</td>
+        <td>Practice platform</td>
+        <td>Problem practice, contests</td>
+        <td>Free / $35/mo premium</td>
+      </tr>
+      <tr>
+        <td>NeetCode 150</td>
+        <td>Curated list + videos</td>
+        <td>Structured problem set</td>
+        <td>Free</td>
+      </tr>
+      <tr>
+        <td>Cracking the Coding Interview</td>
+        <td>Book</td>
+        <td>Foundations, practice problems</td>
+        <td>~$35</td>
+      </tr>
+      <tr>
+        <td>System Design Interview (Alex Xu)</td>
+        <td>Book</td>
+        <td>System design prep</td>
+        <td>~$40</td>
+      </tr>
+      <tr>
+        <td>Pramp / Interviewing.io</td>
+        <td>Mock interviews</td>
+        <td>Live practice with peers</td>
+        <td>Free / Paid</td>
+      </tr>
+      <tr>
+        <td>Blind 75 List</td>
+        <td>Curated list</td>
+        <td>Minimum essential problems</td>
+        <td>Free</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>System Design Preparation (For Senior+ Roles)</h2>
+
+  <p>System design interviews test your ability to design large-scale systems. The key framework:</p>
+
+  <h3>The DESIGN Framework</h3>
+  <ol>
+    <li><strong>D</strong>efine requirements (functional and non-functional)</li>
+    <li><strong>E</strong>stimate scale (users, QPS, storage)</li>
+    <li><strong>S</strong>ketch high-level design (boxes and arrows)</li>
+    <li><strong>I</strong>dentify core components (database, cache, queue)</li>
+    <li><strong>G</strong>o deep on 1-2 components</li>
+    <li><strong>N</strong>avigate trade-offs (consistency vs availability, SQL vs NoSQL)</li>
+  </ol>
+
+  <h3>Must-Know System Design Topics</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Topic</th>
+        <th>Key Concepts</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Load Balancing</td><td>Round robin, consistent hashing, L4 vs L7</td></tr>
+      <tr><td>Caching</td><td>Write-through, write-back, cache eviction (LRU, LFU)</td></tr>
+      <tr><td>Databases</td><td>SQL vs NoSQL, sharding, replication, indexing</td></tr>
+      <tr><td>Message Queues</td><td>Kafka, RabbitMQ, pub/sub patterns</td></tr>
+      <tr><td>CDN</td><td>Edge caching, pull vs push CDN</td></tr>
+      <tr><td>API Design</td><td>REST vs GraphQL, rate limiting, pagination</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Behavioral Interview Preparation</h2>
+
+  <p>Prepare 6-8 stories from your experience using the STAR method:</p>
+
+  <div class="example">
+    <strong>STAR Method:</strong><br>
+    <strong>S</strong>ituation - Set the context<br>
+    <strong>T</strong>ask - What was your responsibility?<br>
+    <strong>A</strong>ction - What specific steps did you take?<br>
+    <strong>R</strong>esult - What was the measurable outcome?
+  </div>
+
+  <h3>Common Behavioral Questions by Category</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Sample Questions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Leadership</td>
+        <td>Tell me about a time you led a project. How did you handle disagreements?</td>
+      </tr>
+      <tr>
+        <td>Conflict</td>
+        <td>Describe a conflict with a coworker. How did you resolve a technical disagreement?</td>
+      </tr>
+      <tr>
+        <td>Failure</td>
+        <td>Tell me about a time you failed. What did you learn from a mistake?</td>
+      </tr>
+      <tr>
+        <td>Impact</td>
+        <td>What is your most impactful project? How did you drive results?</td>
+      </tr>
+      <tr>
+        <td>Growth</td>
+        <td>How do you keep your skills current? What feedback have you received?</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Week Before the Interview Checklist</h2>
+
+  <ul>
+    <li>Review your top 20 solved problems (re-solve without looking at solutions)</li>
+    <li>Do 2-3 timed mock interviews with a friend or on Pramp</li>
+    <li>Review your STAR stories and practice saying them out loud</li>
+    <li>Research the company: products, engineering blog, recent news</li>
+    <li>Prepare 3-5 thoughtful questions to ask your interviewers</li>
+    <li>Test your interview setup (camera, mic, IDE, whiteboard tool)</li>
+    <li>Get a full night of sleep -- never cram the night before</li>
+    <li>Lay out comfortable clothes and have water ready</li>
+  </ul>
+
+  <div class="tip">
+    <strong>Pro Tip:</strong> The night before your interview, review only your notes and summaries. Do not attempt new problems. Confidence and rest are more valuable than one more solved problem.
+  </div>
+
+  <h2>Common Mistakes in Interview Prep</h2>
+
+  <ul>
+    <li><strong>Grinding without learning patterns:</strong> Solving 500 problems without understanding underlying patterns is far less effective than solving 150 with deep understanding.</li>
+    <li><strong>Ignoring behavioral prep:</strong> Many strong coders get rejected due to poor behavioral answers. Companies hire people, not just problem solvers.</li>
+    <li><strong>Not practicing under time pressure:</strong> Use a timer for every problem. In a real interview, you have 20-30 minutes per coding question.</li>
+    <li><strong>Skipping system design:</strong> For senior roles, system design can be the deciding factor. Start early.</li>
+    <li><strong>Never doing mock interviews:</strong> Solving problems alone is different from explaining your thought process live. Practice both.</li>
+  </ul>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Interview Preparation Roadmap Quiz",
+    "questions": [
+      {
+        "question": "In a typical 3-month prep plan, when should you start practicing system design?",
+        "options": ["Week 1", "Week 5", "Week 9", "Only if interviewing for senior roles"],
+        "answer": 2,
+        "explanation": "System design study typically begins in Month 3 (Week 9+) after you have a solid foundation in data structures and algorithms. However, for senior roles, you might start even earlier."
+      },
+      {
+        "question": "What does the STAR method stand for?",
+        "options": [
+          "Strategy, Timeline, Action, Review",
+          "Situation, Task, Action, Result",
+          "Summary, Task, Approach, Resolution",
+          "Situation, Technique, Analysis, Result"
+        ],
+        "answer": 1,
+        "explanation": "STAR stands for Situation, Task, Action, Result. It is the standard framework for answering behavioral interview questions."
+      },
+      {
+        "question": "Which problem-solving pattern is best for finding subarrays that satisfy a given condition?",
+        "options": ["Two Pointers", "Sliding Window", "Binary Search", "Backtracking"],
+        "answer": 1,
+        "explanation": "The Sliding Window pattern is ideal for finding subarrays or substrings that satisfy a condition, such as maximum sum subarray of size k or longest substring without repeating characters."
+      },
+      {
+        "question": "How many problems per day should you target in Week 1 of preparation?",
+        "options": ["1 hard problem", "3-4 easy problems", "5-6 easy problems", "2 medium problems"],
+        "answer": 1,
+        "explanation": "In Week 1, the target is 3-4 easy problems per day. This builds confidence and reinforces fundamentals before moving to harder problems."
+      },
+      {
+        "question": "What should you do the night before your interview?",
+        "options": [
+          "Solve as many hard problems as possible",
+          "Review notes and summaries, then rest well",
+          "Start learning a new data structure",
+          "Do a 4-hour mock interview session"
+        ],
+        "answer": 1,
+        "explanation": "The night before an interview, you should only review notes and summaries, then get a full night of sleep. Cramming new material increases anxiety and decreases performance."
+      },
+      {
+        "question": "What is the most effective way to track your interview prep progress?",
+        "options": [
+          "Just count total problems solved",
+          "Use a spreadsheet tracking problem, pattern, time, and notes",
+          "Memorize every solution",
+          "Only track hard problems"
+        ],
+        "answer": 1,
+        "explanation": "A detailed spreadsheet helps you identify weak patterns, track improvement over time, and efficiently review before interviews."
+      }
+    ]
+  }
+  </script>
+</article>

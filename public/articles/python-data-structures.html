@@ -1,0 +1,483 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Python Built-in Data Structures</h1>
+
+  <h2>1. Time Complexity Overview</h2>
+
+  <table>
+    <tr><th>Operation</th><th>List</th><th>Dict</th><th>Set</th><th>Deque</th></tr>
+    <tr><td>Access by index</td><td>O(1)</td><td>N/A</td><td>N/A</td><td>O(n)</td></tr>
+    <tr><td>Search</td><td>O(n)</td><td>O(1) avg</td><td>O(1) avg</td><td>O(n)</td></tr>
+    <tr><td>Insert at end</td><td>O(1) amortized</td><td>O(1) avg</td><td>O(1) avg</td><td>O(1)</td></tr>
+    <tr><td>Insert at beginning</td><td>O(n)</td><td>N/A</td><td>N/A</td><td>O(1)</td></tr>
+    <tr><td>Delete</td><td>O(n)</td><td>O(1) avg</td><td>O(1) avg</td><td>O(n) / O(1) ends</td></tr>
+    <tr><td>Sort</td><td>O(n log n)</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+  </table>
+
+  <h2>2. Lists - Deep Dive</h2>
+
+  <pre>
+# Lists are dynamic arrays
+nums = [3, 1, 4, 1, 5, 9, 2, 6]
+
+# Sorting
+nums.sort()                          # In-place: [1, 1, 2, 3, 4, 5, 6, 9]
+sorted_desc = sorted(nums, reverse=True)  # New list, descending
+
+# Custom sort
+students = [("Alice", 85), ("Bob", 92), ("Charlie", 78)]
+students.sort(key=lambda s: s[1])    # Sort by grade
+# [("Charlie", 78), ("Alice", 85), ("Bob", 92)]
+
+# Multiple sort criteria
+data = [("Alice", 85), ("Bob", 85), ("Charlie", 92)]
+data.sort(key=lambda x: (-x[1], x[0]))  # Grade desc, then name asc
+
+# List as a stack (LIFO)
+stack = []
+stack.append(1)   # push
+stack.append(2)
+stack.append(3)
+top = stack.pop()  # 3 - O(1)
+
+# Useful list operations
+nums = [1, 2, 3, 4, 5]
+print(nums.index(3))       # 2 (first index of value)
+print(nums.count(1))       # 1 (count occurrences)
+nums.reverse()              # In-place reverse
+
+# Shallow vs Deep copy
+import copy
+original = [[1, 2], [3, 4]]
+shallow = original.copy()         # or original[:]
+deep = copy.deepcopy(original)
+
+original[0][0] = 99
+print(shallow[0][0])  # 99 (shallow copy shares inner lists)
+print(deep[0][0])     # 1  (deep copy is independent)
+
+# zip for parallel iteration
+names = ["Alice", "Bob", "Charlie"]
+scores = [85, 92, 78]
+for name, score in zip(names, scores):
+    print(f"{name}: {score}")
+
+# enumerate for index + value
+for i, name in enumerate(names, start=1):
+    print(f"{i}. {name}")
+</pre>
+
+  <h2>3. Dictionaries - Deep Dive</h2>
+
+  <pre>
+# Dict construction methods
+d1 = {"a": 1, "b": 2}
+d2 = dict(a=1, b=2)
+d3 = dict([("a", 1), ("b", 2)])
+d4 = dict.fromkeys(["a", "b", "c"], 0)  # {"a": 0, "b": 0, "c": 0}
+
+# Safe access patterns
+user = {"name": "Alice", "scores": [90, 85, 92]}
+
+# get() with default
+role = user.get("role", "guest")  # "guest"
+
+# setdefault: get or set if missing
+user.setdefault("role", "member")  # Sets and returns "member"
+user.setdefault("role", "admin")   # Returns "member" (already set)
+
+# Counting pattern
+text = "hello world"
+char_count = {}
+for char in text:
+    char_count[char] = char_count.get(char, 0) + 1
+# {"h": 1, "e": 1, "l": 3, "o": 2, " ": 1, "w": 1, "r": 1, "d": 1}
+
+# Grouping pattern
+from collections import defaultdict
+words = ["apple", "banana", "avocado", "blueberry", "cherry", "apricot"]
+by_letter = defaultdict(list)
+for word in words:
+    by_letter[word[0]].append(word)
+# {"a": ["apple", "avocado", "apricot"], "b": ["banana", "blueberry"], "c": ["cherry"]}
+
+# Dict comprehension for transformation
+prices = {"apple": 1.0, "banana": 0.5, "cherry": 2.0}
+discounted = {k: round(v * 0.9, 2) for k, v in prices.items()}
+
+# Merging dictionaries
+base = {"a": 1, "b": 2}
+update = {"b": 3, "c": 4}
+merged = {**base, **update}       # {"a": 1, "b": 3, "c": 4}
+merged2 = base | update           # Same (Python 3.9+)
+</pre>
+
+  <h2>4. collections.Counter</h2>
+
+  <pre>
+from collections import Counter
+
+# Count elements
+words = ["apple", "banana", "apple", "cherry", "banana", "apple"]
+count = Counter(words)
+print(count)  # Counter({"apple": 3, "banana": 2, "cherry": 1})
+
+# Most common
+print(count.most_common(2))  # [("apple", 3), ("banana", 2)]
+
+# Counter arithmetic
+c1 = Counter("aabbc")    # Counter({"a": 2, "b": 2, "c": 1})
+c2 = Counter("abbcc")    # Counter({"b": 2, "c": 2, "a": 1})
+
+print(c1 + c2)  # Counter({"a": 3, "b": 4, "c": 3})
+print(c1 - c2)  # Counter({"a": 1}) (only positive counts)
+print(c1 & c2)  # Counter({"a": 1, "b": 2, "c": 1}) (min of each)
+print(c1 | c2)  # Counter({"a": 2, "b": 2, "c": 2}) (max of each)
+
+# Practical: check if one string is an anagram of another
+def is_anagram(s1, s2):
+    return Counter(s1.lower()) == Counter(s2.lower())
+
+print(is_anagram("listen", "silent"))  # True
+print(is_anagram("hello", "world"))    # False
+
+# Total count
+print(count.total())  # 6 (Python 3.10+)
+print(sum(count.values()))  # 6 (works in all versions)
+</pre>
+
+  <h2>5. collections.defaultdict and OrderedDict</h2>
+
+  <pre>
+from collections import defaultdict, OrderedDict
+
+# defaultdict: auto-creates missing keys with a factory function
+# Default list
+graph = defaultdict(list)
+edges = [(1, 2), (1, 3), (2, 3), (3, 4)]
+for src, dst in edges:
+    graph[src].append(dst)
+    graph[dst].append(src)
+print(dict(graph))  # {1: [2, 3], 2: [1, 3], 3: [1, 2, 4], 4: [3]}
+
+# Default int (counting)
+word_count = defaultdict(int)
+for word in "the cat sat on the mat".split():
+    word_count[word] += 1
+# {"the": 2, "cat": 1, "sat": 1, "on": 1, "mat": 1}
+
+# Default set
+index = defaultdict(set)
+documents = {
+    0: "the cat sat",
+    1: "the dog ran",
+    2: "the cat ran"
+}
+for doc_id, text in documents.items():
+    for word in text.split():
+        index[word].add(doc_id)
+# {"the": {0, 1, 2}, "cat": {0, 2}, "sat": {0}, "dog": {1}, "ran": {1, 2}}
+
+# Nested defaultdict
+tree = lambda: defaultdict(tree)
+t = tree()
+t["users"]["alice"]["age"] = 30
+t["users"]["bob"]["age"] = 25
+
+# OrderedDict (maintains insertion order - mainly useful pre-3.7)
+# Still useful for: move_to_end, popitem(last=False), equality considers order
+od = OrderedDict()
+od["a"] = 1
+od["b"] = 2
+od["c"] = 3
+od.move_to_end("a")          # Move to end: b, c, a
+od.move_to_end("c", last=False)  # Move to front: c, b, a
+od.popitem(last=False)        # Pop first item: ("c", 3)
+
+# LRU Cache using OrderedDict
+class LRUCache:
+    def __init__(self, capacity):
+        self.cache = OrderedDict()
+        self.capacity = capacity
+
+    def get(self, key):
+        if key not in self.cache:
+            return -1
+        self.cache.move_to_end(key)
+        return self.cache[key]
+
+    def put(self, key, value):
+        if key in self.cache:
+            self.cache.move_to_end(key)
+        self.cache[key] = value
+        if len(self.cache) > self.capacity:
+            self.cache.popitem(last=False)
+
+cache = LRUCache(3)
+cache.put("a", 1)
+cache.put("b", 2)
+cache.put("c", 3)
+cache.get("a")       # Returns 1, moves "a" to end
+cache.put("d", 4)    # Evicts "b" (least recently used)
+print(cache.get("b")) # -1 (evicted)
+</pre>
+
+  <h2>6. collections.deque</h2>
+
+  <pre>
+from collections import deque
+
+# Double-ended queue: O(1) append/pop from both ends
+d = deque([1, 2, 3])
+d.append(4)          # Right: [1, 2, 3, 4]
+d.appendleft(0)      # Left:  [0, 1, 2, 3, 4]
+d.pop()              # Right: 4, deque is [0, 1, 2, 3]
+d.popleft()          # Left:  0, deque is [1, 2, 3]
+
+# Rotate
+d = deque([1, 2, 3, 4, 5])
+d.rotate(2)          # [4, 5, 1, 2, 3] (rotate right)
+d.rotate(-2)         # [1, 2, 3, 4, 5] (rotate left)
+
+# Max length (auto-discards from opposite end)
+recent = deque(maxlen=3)
+recent.append("a")  # ["a"]
+recent.append("b")  # ["a", "b"]
+recent.append("c")  # ["a", "b", "c"]
+recent.append("d")  # ["b", "c", "d"] - "a" was discarded
+
+# BFS with deque
+def bfs(graph, start):
+    visited = set()
+    queue = deque([start])
+    visited.add(start)
+    order = []
+
+    while queue:
+        node = queue.popleft()  # O(1) vs list.pop(0) which is O(n)
+        order.append(node)
+
+        for neighbor in graph.get(node, []):
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append(neighbor)
+
+    return order
+
+graph = {0: [1, 2], 1: [3], 2: [3, 4], 3: [], 4: []}
+print(bfs(graph, 0))  # [0, 1, 2, 3, 4]
+
+# Sliding window with deque
+def max_sliding_window(nums, k):
+    result = []
+    window = deque()  # Store indices
+
+    for i, num in enumerate(nums):
+        # Remove indices outside the window
+        while window and window[0] < i - k + 1:
+            window.popleft()
+        # Remove smaller elements
+        while window and nums[window[-1]] < num:
+            window.pop()
+        window.append(i)
+
+        if i >= k - 1:
+            result.append(nums[window[0]])
+
+    return result
+
+print(max_sliding_window([1, 3, -1, -3, 5, 3, 6, 7], 3))
+# [3, 3, 5, 5, 6, 7]
+</pre>
+
+  <h2>7. heapq (Priority Queue)</h2>
+
+  <pre>
+import heapq
+
+# Python's heapq implements a min-heap
+nums = [5, 3, 8, 1, 2, 7]
+heapq.heapify(nums)       # Transform list into heap in-place: O(n)
+print(nums)                 # [1, 2, 7, 3, 5, 8]
+
+heapq.heappush(nums, 0)    # Add element
+smallest = heapq.heappop(nums)  # Remove and return smallest: 0
+
+# Get n largest/smallest
+data = [10, 4, 6, 8, 2, 9, 1, 7, 3, 5]
+print(heapq.nlargest(3, data))   # [10, 9, 8]
+print(heapq.nsmallest(3, data))  # [1, 2, 3]
+
+# Max-heap trick: negate values
+max_heap = []
+for val in [3, 1, 4, 1, 5]:
+    heapq.heappush(max_heap, -val)
+largest = -heapq.heappop(max_heap)  # 5
+
+# Priority queue with tuples (priority, item)
+tasks = []
+heapq.heappush(tasks, (2, "Medium priority"))
+heapq.heappush(tasks, (1, "High priority"))
+heapq.heappush(tasks, (3, "Low priority"))
+
+while tasks:
+    priority, task = heapq.heappop(tasks)
+    print(f"[{priority}] {task}")
+# [1] High priority
+# [2] Medium priority
+# [3] Low priority
+
+# Merge sorted iterables
+list1 = [1, 3, 5, 7]
+list2 = [2, 4, 6, 8]
+list3 = [0, 9, 10]
+merged = list(heapq.merge(list1, list2, list3))
+print(merged)  # [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+# Top K frequent elements
+def top_k_frequent(nums, k):
+    count = Counter(nums)
+    return heapq.nlargest(k, count.keys(), key=count.get)
+
+from collections import Counter
+print(top_k_frequent([1,1,1,2,2,3], 2))  # [1, 2]
+</pre>
+
+  <h2>8. bisect Module (Binary Search)</h2>
+
+  <pre>
+import bisect
+
+# bisect maintains sorted order
+sorted_list = [1, 3, 5, 7, 9]
+
+# Find insertion point
+pos = bisect.bisect_left(sorted_list, 5)   # 2 (before existing 5)
+pos = bisect.bisect_right(sorted_list, 5)  # 3 (after existing 5)
+
+# Insert while maintaining sort
+bisect.insort(sorted_list, 4)
+print(sorted_list)  # [1, 3, 4, 5, 7, 9]
+
+# Binary search using bisect
+def binary_search(sorted_list, target):
+    i = bisect.bisect_left(sorted_list, target)
+    if i < len(sorted_list) and sorted_list[i] == target:
+        return i
+    return -1
+
+# Grade lookup
+def grade(score, breakpoints=[60, 70, 80, 90], grades="FDCBA"):
+    i = bisect.bisect(breakpoints, score)
+    return grades[i]
+
+print(grade(85))  # "B"
+print(grade(92))  # "A"
+print(grade(55))  # "F"
+
+# Find range of values in sorted array
+def search_range(nums, target):
+    left = bisect.bisect_left(nums, target)
+    right = bisect.bisect_right(nums, target)
+    if left < len(nums) and nums[left] == target:
+        return [left, right - 1]
+    return [-1, -1]
+
+print(search_range([1,2,2,2,3,4], 2))  # [1, 3]
+</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Python Data Structures Quiz",
+    "questions": [
+      {
+        "id": "pyds1",
+        "type": "multiple-choice",
+        "question": "What is the time complexity of deque.popleft() vs list.pop(0)?",
+        "options": ["Both O(1)", "Both O(n)", "deque: O(1), list: O(n)", "deque: O(n), list: O(1)"],
+        "answer": 2,
+        "explanation": "deque.popleft() is O(1) because deque is a doubly-linked list. list.pop(0) is O(n) because all remaining elements must be shifted left to fill the gap."
+      },
+      {
+        "id": "pyds2",
+        "type": "multiple-choice",
+        "question": "How do you implement a max-heap using Python's heapq module?",
+        "options": [
+          "Use heapq.maxheapify()",
+          "Pass reverse=True to heappush",
+          "Negate the values before pushing",
+          "Use heapq._max_heapify"
+        ],
+        "answer": 2,
+        "explanation": "Python's heapq only supports min-heaps. To simulate a max-heap, negate values when pushing and negate again when popping."
+      },
+      {
+        "id": "pyds3",
+        "type": "multiple-choice",
+        "question": "What does defaultdict(list) do when accessing a missing key?",
+        "options": [
+          "Raises a KeyError",
+          "Returns None",
+          "Creates the key with an empty list as its value",
+          "Returns an empty list without storing it"
+        ],
+        "answer": 2,
+        "explanation": "defaultdict calls its factory function (list, which returns []) when a missing key is accessed, stores the result, and returns it. This makes append-to-missing-key patterns clean."
+      },
+      {
+        "id": "pyds4",
+        "type": "multiple-choice",
+        "question": "What does Counter('aabbc') - Counter('abc') return?",
+        "options": [
+          "Counter({'a': 1, 'b': 1})",
+          "Counter({'a': 1, 'b': 1, 'c': 0})",
+          "Counter({'a': 2, 'b': 2, 'c': 1})",
+          "Error"
+        ],
+        "answer": 0,
+        "explanation": "Counter subtraction subtracts counts element-wise and drops zero or negative counts. 'a': 2-1=1, 'b': 2-1=1, 'c': 1-1=0 (dropped). Result: Counter({'a': 1, 'b': 1})."
+      },
+      {
+        "id": "pyds5",
+        "type": "multiple-choice",
+        "question": "What is the purpose of bisect.insort()?",
+        "options": [
+          "Sorts an unsorted list",
+          "Inserts an element into a sorted list while maintaining sort order",
+          "Finds the insertion point for binary search",
+          "Splits a list into two halves"
+        ],
+        "answer": 1,
+        "explanation": "bisect.insort() inserts an element into an already-sorted list at the correct position to maintain the sorted order. It combines bisect_right with list.insert."
+      },
+      {
+        "id": "pyds6",
+        "type": "multiple-choice",
+        "question": "What happens with deque(maxlen=3) when you append a 4th element?",
+        "options": [
+          "Raises an OverflowError",
+          "The oldest element (left end) is automatically discarded",
+          "The append is silently ignored",
+          "The newest element is discarded"
+        ],
+        "answer": 1,
+        "explanation": "A bounded deque automatically discards elements from the opposite end when full. Appending to the right discards from the left, and vice versa. Great for 'last N items' patterns."
+      }
+    ]
+  }
+  </script>
+</article>

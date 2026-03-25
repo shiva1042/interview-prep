@@ -1,0 +1,375 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Agile, Scrum &amp; SDLC</h1>
+  <p>Understanding software development methodologies is essential for interviews, especially for roles that involve team collaboration. Interviewers want to know that you can work effectively within a development process and understand why certain practices exist.</p>
+
+  <h2>1. Software Development Life Cycle (SDLC) Overview</h2>
+  <p>The SDLC is a framework for planning, creating, testing, and deploying software. Several models exist:</p>
+
+  <h3>Waterfall Model</h3>
+  <pre>
+  Requirements --> Design --> Implementation --> Testing --> Deployment --> Maintenance
+       |              |            |               |            |             |
+       v              v            v               v            v             v
+   (complete      (complete     (complete      (complete    (complete     (ongoing)
+    before         before        before         before       before
+    moving on)     moving on)    moving on)     moving on)   moving on)
+  </pre>
+  <p>Each phase must be fully completed before the next begins. Changes are difficult and expensive to make once a phase is finished.</p>
+
+  <h3>Waterfall vs Agile Comparison</h3>
+  <table>
+    <tr><th>Aspect</th><th>Waterfall</th><th>Agile</th></tr>
+    <tr><td>Approach</td><td>Sequential, phase-by-phase</td><td>Iterative, incremental</td></tr>
+    <tr><td>Requirements</td><td>Defined upfront, fixed</td><td>Evolving, discovered through iteration</td></tr>
+    <tr><td>Delivery</td><td>Single delivery at end</td><td>Frequent deliveries (every 1-4 weeks)</td></tr>
+    <tr><td>Change</td><td>Expensive and discouraged</td><td>Welcomed and expected</td></tr>
+    <tr><td>Customer Involvement</td><td>Beginning and end</td><td>Continuous throughout</td></tr>
+    <tr><td>Testing</td><td>After development phase</td><td>Continuous, every sprint</td></tr>
+    <tr><td>Documentation</td><td>Heavy, comprehensive</td><td>Lightweight, "just enough"</td></tr>
+    <tr><td>Risk</td><td>High risk (late discovery of issues)</td><td>Lower risk (early and frequent feedback)</td></tr>
+    <tr><td>Best For</td><td>Well-defined, stable requirements (e.g., government, hardware)</td><td>Evolving requirements, customer-facing products</td></tr>
+  </table>
+
+  <h2>2. The Agile Manifesto</h2>
+  <p>Published in 2001 by 17 software practitioners, the Agile Manifesto outlines four core values:</p>
+
+  <div class="example">
+    <strong>We value:</strong>
+    <ul>
+      <li><strong>Individuals and interactions</strong> over processes and tools</li>
+      <li><strong>Working software</strong> over comprehensive documentation</li>
+      <li><strong>Customer collaboration</strong> over contract negotiation</li>
+      <li><strong>Responding to change</strong> over following a plan</li>
+    </ul>
+    <em>"While there is value in the items on the right, we value the items on the left more."</em>
+  </div>
+
+  <h3>The 12 Agile Principles (Summarized)</h3>
+  <ol>
+    <li>Highest priority: satisfy the customer through early and continuous delivery</li>
+    <li>Welcome changing requirements, even late in development</li>
+    <li>Deliver working software frequently (weeks, not months)</li>
+    <li>Business people and developers work together daily</li>
+    <li>Build projects around motivated individuals; trust them</li>
+    <li>Face-to-face conversation is the most effective communication</li>
+    <li>Working software is the primary measure of progress</li>
+    <li>Sustainable pace - avoid burnout</li>
+    <li>Continuous attention to technical excellence and good design</li>
+    <li>Simplicity - maximize the work NOT done</li>
+    <li>Best architectures emerge from self-organizing teams</li>
+    <li>Regular reflection and adaptation</li>
+  </ol>
+
+  <h2>3. Scrum Framework</h2>
+  <p>Scrum is the most popular Agile framework. It provides a structured approach with defined roles, ceremonies (events), and artifacts.</p>
+
+  <h3>Scrum Roles</h3>
+  <table>
+    <tr><th>Role</th><th>Responsibilities</th><th>Key Traits</th></tr>
+    <tr>
+      <td><strong>Product Owner (PO)</strong></td>
+      <td>
+        <ul>
+          <li>Owns and prioritizes the product backlog</li>
+          <li>Defines user stories and acceptance criteria</li>
+          <li>Represents stakeholders and customers</li>
+          <li>Makes decisions about what to build next</li>
+          <li>Accepts or rejects sprint deliverables</li>
+        </ul>
+      </td>
+      <td>Domain expertise, decision-making authority, availability to team</td>
+    </tr>
+    <tr>
+      <td><strong>Scrum Master (SM)</strong></td>
+      <td>
+        <ul>
+          <li>Facilitates Scrum ceremonies</li>
+          <li>Removes impediments/blockers</li>
+          <li>Coaches team on Scrum practices</li>
+          <li>Shields team from external distractions</li>
+          <li>NOT a project manager or team lead</li>
+        </ul>
+      </td>
+      <td>Servant leadership, facilitation skills, conflict resolution</td>
+    </tr>
+    <tr>
+      <td><strong>Development Team</strong></td>
+      <td>
+        <ul>
+          <li>Self-organizing, cross-functional (3-9 people)</li>
+          <li>Designs, develops, tests, and delivers increments</li>
+          <li>Collectively owns the work and decisions</li>
+          <li>No sub-teams or hierarchies within the team</li>
+        </ul>
+      </td>
+      <td>Technical skills, collaboration, accountability</td>
+    </tr>
+  </table>
+
+  <h3>Scrum Ceremonies (Events)</h3>
+
+  <h4>Sprint Planning</h4>
+  <ul>
+    <li><strong>When:</strong> Start of each sprint</li>
+    <li><strong>Duration:</strong> Up to 8 hours for a 4-week sprint (proportionally less for shorter sprints)</li>
+    <li><strong>Purpose:</strong> Select items from the product backlog for the sprint, create the sprint backlog</li>
+    <li><strong>Output:</strong> Sprint Goal + Sprint Backlog (selected stories with tasks)</li>
+    <li><strong>Who attends:</strong> Entire Scrum team</li>
+  </ul>
+
+  <h4>Daily Standup (Daily Scrum)</h4>
+  <ul>
+    <li><strong>When:</strong> Every day, same time, same place</li>
+    <li><strong>Duration:</strong> 15 minutes maximum</li>
+    <li><strong>Format:</strong> Each member answers three questions:
+      <ol>
+        <li>What did I do yesterday?</li>
+        <li>What will I do today?</li>
+        <li>Are there any blockers/impediments?</li>
+      </ol>
+    </li>
+    <li><strong>Key rule:</strong> It's for synchronization, NOT problem-solving. Take detailed discussions offline.</li>
+  </ul>
+
+  <h4>Sprint Review (Demo)</h4>
+  <ul>
+    <li><strong>When:</strong> End of sprint</li>
+    <li><strong>Duration:</strong> Up to 4 hours for a 4-week sprint</li>
+    <li><strong>Purpose:</strong> Demonstrate completed work to stakeholders, gather feedback</li>
+    <li><strong>Key point:</strong> Only "Done" items are demonstrated (see Definition of Done)</li>
+  </ul>
+
+  <h4>Sprint Retrospective</h4>
+  <ul>
+    <li><strong>When:</strong> After Sprint Review, before next Sprint Planning</li>
+    <li><strong>Duration:</strong> Up to 3 hours for a 4-week sprint</li>
+    <li><strong>Purpose:</strong> Inspect and adapt the process itself</li>
+    <li><strong>Format:</strong> What went well? What didn't go well? What will we improve?</li>
+    <li><strong>Output:</strong> Actionable improvement items for the next sprint</li>
+  </ul>
+
+  <pre>
+  Sprint Lifecycle:
+
+  Sprint Planning --> Daily Standup (x10) --> Sprint Review --> Retrospective
+  |                                                                          |
+  |  Sprint (typically 2 weeks)                                              |
+  |  [Development, Testing, Integration]                                     |
+  |                                                                          |
+  +--------------------------------------------------------------------------+
+  |                           Next Sprint...                                 |
+  </pre>
+
+  <h3>Scrum Artifacts</h3>
+  <table>
+    <tr><th>Artifact</th><th>Description</th><th>Owner</th></tr>
+    <tr><td><strong>Product Backlog</strong></td><td>Ordered list of everything needed in the product. Continuously refined.</td><td>Product Owner</td></tr>
+    <tr><td><strong>Sprint Backlog</strong></td><td>Subset of product backlog items selected for the sprint + plan for delivery</td><td>Development Team</td></tr>
+    <tr><td><strong>Product Increment</strong></td><td>The sum of all completed backlog items - must be "Done" and potentially releasable</td><td>Development Team</td></tr>
+  </table>
+
+  <h2>4. User Stories &amp; Estimation</h2>
+
+  <h3>User Story Format</h3>
+  <pre>
+  As a [type of user],
+  I want [an action/feature],
+  So that [a benefit/value].
+
+  Example:
+  As a registered user,
+  I want to reset my password via email,
+  So that I can regain access to my account if I forget my password.
+
+  Acceptance Criteria:
+  - User receives a password reset email within 60 seconds
+  - Reset link expires after 24 hours
+  - User must create a password meeting complexity requirements
+  - User is redirected to login page after successful reset
+  </pre>
+
+  <h3>INVEST Criteria for Good User Stories</h3>
+  <table>
+    <tr><th>Letter</th><th>Meaning</th><th>Description</th></tr>
+    <tr><td>I</td><td>Independent</td><td>Can be developed and delivered independently of other stories</td></tr>
+    <tr><td>N</td><td>Negotiable</td><td>Details can be discussed and refined</td></tr>
+    <tr><td>V</td><td>Valuable</td><td>Delivers value to the user or customer</td></tr>
+    <tr><td>E</td><td>Estimable</td><td>Team can estimate the effort required</td></tr>
+    <tr><td>S</td><td>Small</td><td>Fits within a single sprint</td></tr>
+    <tr><td>T</td><td>Testable</td><td>Has clear acceptance criteria that can be verified</td></tr>
+  </table>
+
+  <h3>Story Points &amp; Estimation</h3>
+  <p>Story points measure <strong>relative effort</strong>, not time. They account for complexity, uncertainty, and effort combined.</p>
+
+  <p><strong>Common scales:</strong></p>
+  <ul>
+    <li><strong>Fibonacci:</strong> 1, 2, 3, 5, 8, 13, 21 (most popular - gaps increase to reflect growing uncertainty)</li>
+    <li><strong>T-shirt sizes:</strong> XS, S, M, L, XL (useful for rough initial estimates)</li>
+    <li><strong>Powers of 2:</strong> 1, 2, 4, 8, 16</li>
+  </ul>
+
+  <div class="tip">
+    <strong>Planning Poker:</strong> Each team member simultaneously reveals their estimate. Discuss differences (especially outliers), then re-estimate. This avoids anchoring bias where one person's estimate influences others.
+  </div>
+
+  <h3>Velocity</h3>
+  <p>Velocity is the average number of story points completed per sprint. It's used for forecasting, not performance measurement.</p>
+  <pre>
+  Sprint 1: 24 points completed
+  Sprint 2: 28 points completed
+  Sprint 3: 22 points completed
+  Sprint 4: 26 points completed
+
+  Average velocity: (24 + 28 + 22 + 26) / 4 = 25 points/sprint
+
+  Remaining backlog: 150 points
+  Estimated sprints remaining: 150 / 25 = 6 sprints
+  </pre>
+
+  <h3>Sprint Burndown Chart</h3>
+  <pre>
+  Story Points
+  Remaining
+  30 |*
+     | *
+  25 |  *    Ideal burndown (straight line)
+     |   *        *  Actual burndown
+  20 |    *      *
+     |     *   *
+  15 |      * *
+     |      **
+  10 |     *  *
+     |        *
+   5 |         *
+     |          *
+   0 |___________*___
+     Day 1  ...  Day 10
+  </pre>
+
+  <h2>5. Kanban</h2>
+  <p>Kanban is another Agile methodology focused on continuous flow rather than fixed sprints.</p>
+
+  <pre>
+  | Backlog | To Do | In Progress (3) | Code Review (2) | Testing (2) | Done |
+  |---------|-------|-----------------|-----------------|-------------|------|
+  | Story F | Sto E |   Story C       |   Story B       |  Story A    | ...  |
+  | Story G |       |   Story D       |                 |             |      |
+  | Story H |       |                 |                 |             |      |
+
+  Numbers in parentheses = WIP (Work In Progress) limits
+  </pre>
+
+  <h3>Scrum vs Kanban</h3>
+  <table>
+    <tr><th>Aspect</th><th>Scrum</th><th>Kanban</th></tr>
+    <tr><td>Cadence</td><td>Fixed sprints (1-4 weeks)</td><td>Continuous flow</td></tr>
+    <tr><td>Roles</td><td>PO, SM, Dev Team (required)</td><td>No prescribed roles</td></tr>
+    <tr><td>Changes</td><td>Discouraged mid-sprint</td><td>Can add/reprioritize anytime</td></tr>
+    <tr><td>Metrics</td><td>Velocity, burndown</td><td>Lead time, cycle time, throughput</td></tr>
+    <tr><td>WIP Limits</td><td>Sprint scope is the implicit limit</td><td>Explicit WIP limits per column</td></tr>
+    <tr><td>Ceremonies</td><td>Prescribed (planning, standup, review, retro)</td><td>Optional</td></tr>
+    <tr><td>Best For</td><td>Product development with regular releases</td><td>Maintenance, support, ops, continuous delivery</td></tr>
+  </table>
+
+  <h2>6. Definition of Done (DoD)</h2>
+  <p>A shared checklist that defines when a story is truly complete. Example:</p>
+  <ul>
+    <li>Code is written and follows team coding standards</li>
+    <li>Unit tests written and passing (minimum 80% coverage)</li>
+    <li>Integration tests passing</li>
+    <li>Code reviewed and approved by at least one team member</li>
+    <li>No known defects</li>
+    <li>Documentation updated (API docs, README)</li>
+    <li>Deployed to staging environment successfully</li>
+    <li>Product Owner has accepted the story</li>
+  </ul>
+
+  <h2>7. When Agile Doesn't Work</h2>
+  <div class="warning">
+    <strong>Be prepared to discuss limitations of Agile:</strong>
+    <ul>
+      <li><strong>Regulatory environments:</strong> Some industries (medical devices, aviation) require upfront documentation and traceability that Waterfall handles better</li>
+      <li><strong>Fixed-price contracts:</strong> Agile's evolving scope conflicts with fixed budgets and timelines</li>
+      <li><strong>Distributed teams with poor communication:</strong> Agile relies on frequent, high-bandwidth communication</li>
+      <li><strong>Teams lacking discipline:</strong> Without commitment to ceremonies and practices, Agile becomes chaotic</li>
+      <li><strong>Very small or very large projects:</strong> A solo developer doesn't need Scrum; very large projects may need SAFe or other scaling frameworks</li>
+    </ul>
+  </div>
+
+  <h2>8. Common Interview Questions</h2>
+
+  <div class="example">
+    <strong>Q: What's the difference between a Product Owner and a Project Manager?</strong><br>
+    A Product Owner focuses on WHAT to build (product value, backlog prioritization, customer needs). A Project Manager focuses on HOW and WHEN (timelines, budgets, resource allocation, risk management). In Scrum, there is no Project Manager role - the Scrum Master facilitates the process, and the self-organizing team manages their own work.
+  </div>
+
+  <div class="example">
+    <strong>Q: What do you do when a sprint is going badly and the team won't finish all the committed stories?</strong><br>
+    Communicate early with the Product Owner. Re-prioritize: which stories are most critical? Can any stories be descoped to deliver a smaller increment? The key is transparency - never hide problems. In the retrospective, discuss what went wrong and how to improve estimation or reduce scope for the next sprint.
+  </div>
+
+  <div class="example">
+    <strong>Q: How do you handle a team member who dominates discussions or doesn't participate?</strong><br>
+    As a Scrum Master or team lead, use facilitation techniques: round-robin in standups, anonymous voting in planning poker, one-on-one conversations about participation. Retrospectives are the appropriate venue to address team dynamics. The goal is psychological safety - everyone should feel comfortable contributing.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Agile, Scrum & SDLC Quiz",
+    "questions": [
+      {
+        "question": "Who is responsible for prioritizing the product backlog in Scrum?",
+        "options": ["Scrum Master", "Development Team", "Product Owner", "Stakeholders"],
+        "answer": 2,
+        "explanation": "The Product Owner is solely responsible for managing and prioritizing the product backlog. While they may gather input from stakeholders and the team, the final prioritization decisions are theirs."
+      },
+      {
+        "question": "What is the maximum recommended time for a Daily Standup?",
+        "options": ["30 minutes", "15 minutes", "10 minutes", "1 hour"],
+        "answer": 1,
+        "explanation": "The Daily Standup (Daily Scrum) is timeboxed to 15 minutes. It's meant for quick synchronization, not problem-solving. Detailed discussions should be taken offline."
+      },
+      {
+        "question": "Which Agile estimation technique uses the Fibonacci sequence?",
+        "options": ["T-shirt sizing", "Planning Poker with story points", "Time-based estimation", "Function Point Analysis"],
+        "answer": 1,
+        "explanation": "Planning Poker commonly uses the Fibonacci sequence (1, 2, 3, 5, 8, 13, 21) for story points. The increasing gaps reflect growing uncertainty as tasks get larger."
+      },
+      {
+        "question": "What is a key difference between Kanban and Scrum?",
+        "options": ["Kanban has prescribed roles; Scrum does not", "Kanban uses continuous flow; Scrum uses fixed-length sprints", "Kanban requires daily standups; Scrum does not", "Kanban is only for software; Scrum is for any project"],
+        "answer": 1,
+        "explanation": "Kanban focuses on continuous flow with explicit WIP limits, while Scrum organizes work into fixed-length sprints (typically 2 weeks). Kanban has no prescribed roles or ceremonies."
+      },
+      {
+        "question": "In the INVEST criteria for user stories, what does the 'S' stand for?",
+        "options": ["Specific", "Simple", "Small", "Sustainable"],
+        "answer": 2,
+        "explanation": "S stands for Small - a good user story should be small enough to be completed within a single sprint. If it's too large, it should be broken down into smaller stories."
+      },
+      {
+        "question": "What is velocity in Scrum?",
+        "options": ["How fast the team codes", "The average story points completed per sprint", "The number of bugs found per sprint", "The time from story creation to deployment"],
+        "answer": 1,
+        "explanation": "Velocity is the average number of story points the team completes per sprint. It's used for forecasting future capacity, not as a performance metric. Comparing velocity between teams is meaningless because story point scales differ."
+      }
+    ]
+  }
+  </script>
+</article>

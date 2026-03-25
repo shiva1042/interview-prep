@@ -1,0 +1,545 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Structural Design Patterns</h1>
+
+  <p>Structural patterns deal with how classes and objects are composed to form larger structures. They help ensure that when parts of a system change, the entire structure doesn't need to change. These patterns simplify relationships between entities.</p>
+
+  <table>
+    <tr><th>Pattern</th><th>Purpose</th><th>Real-World Analogy</th></tr>
+    <tr><td><strong>Adapter</strong></td><td>Make incompatible interfaces work together</td><td>Power plug adapter (US → EU)</td></tr>
+    <tr><td><strong>Bridge</strong></td><td>Separate abstraction from implementation</td><td>Remote control (abstraction) and TV brand (implementation)</td></tr>
+    <tr><td><strong>Composite</strong></td><td>Treat individual objects and groups uniformly</td><td>File system: files and folders</td></tr>
+    <tr><td><strong>Decorator</strong></td><td>Add behavior dynamically without modifying the object</td><td>Adding toppings to a pizza</td></tr>
+    <tr><td><strong>Facade</strong></td><td>Provide a simplified interface to a complex subsystem</td><td>Hotel concierge (one person, many services)</td></tr>
+    <tr><td><strong>Proxy</strong></td><td>Control access to an object through a surrogate</td><td>Security guard controlling building access</td></tr>
+  </table>
+
+  <h2>1. Adapter Pattern</h2>
+
+  <p><strong>Intent:</strong> Convert the interface of a class into another interface that clients expect. Allows classes with incompatible interfaces to work together.</p>
+
+  <div class="mermaid">
+    <pre>
+classDiagram
+    class Target {
+        &lt;&lt;interface&gt;&gt;
+        +request() String
+    }
+    class Adaptee {
+        +specificRequest() String
+    }
+    class Adapter {
+        -adaptee: Adaptee
+        +request() String
+    }
+    Target &lt;|.. Adapter
+    Adapter --> Adaptee
+    </pre>
+  </div>
+
+  <pre>
+# Python: Adapter -- integrating a third-party payment library
+
+# Third-party library with its own interface (can't modify)
+class StripeAPI:
+    def create_charge(self, amount_cents: int, currency: str, token: str) -> dict:
+        print(f"Stripe: Charging {amount_cents} cents in {currency}")
+        return {"id": "ch_123", "status": "succeeded"}
+
+class PayPalSDK:
+    def make_payment(self, total: float, currency_code: str, payer_email: str) -> dict:
+        print(f"PayPal: Payment of ${total} {currency_code}")
+        return {"payment_id": "PAY-456", "state": "approved"}
+
+# Our application's interface
+class PaymentGateway:
+    def pay(self, amount: float, currency: str) -> bool:
+        raise NotImplementedError
+
+# Adapters make third-party libraries conform to our interface
+class StripeAdapter(PaymentGateway):
+    def __init__(self, stripe_api: StripeAPI, token: str):
+        self.stripe = stripe_api
+        self.token = token
+
+    def pay(self, amount: float, currency: str) -> bool:
+        # Convert our interface to Stripe's interface
+        result = self.stripe.create_charge(
+            amount_cents=int(amount * 100),  # Stripe uses cents
+            currency=currency,
+            token=self.token
+        )
+        return result["status"] == "succeeded"
+
+class PayPalAdapter(PaymentGateway):
+    def __init__(self, paypal_sdk: PayPalSDK, payer_email: str):
+        self.paypal = paypal_sdk
+        self.email = payer_email
+
+    def pay(self, amount: float, currency: str) -> bool:
+        result = self.paypal.make_payment(
+            total=amount,
+            currency_code=currency,
+            payer_email=self.email
+        )
+        return result["state"] == "approved"
+
+# Client code works uniformly with any payment gateway
+def process_order(gateway: PaymentGateway, amount: float):
+    if gateway.pay(amount, "USD"):
+        print("Payment successful!")
+    else:
+        print("Payment failed!")
+
+# Usage
+stripe = StripeAdapter(StripeAPI(), "tok_visa")
+paypal = PayPalAdapter(PayPalSDK(), "user@example.com")
+
+process_order(stripe, 29.99)  # Works with Stripe
+process_order(paypal, 29.99)  # Works with PayPal -- same interface!
+  </pre>
+
+  <h2>2. Bridge Pattern</h2>
+
+  <p><strong>Intent:</strong> Decouple an abstraction from its implementation so the two can vary independently. Avoids class explosion from combining multiple dimensions of variation.</p>
+
+  <div class="mermaid">
+    <pre>
+graph TD
+  subgraph "Without Bridge (Class Explosion)"
+    RC["RemoteControl"] --> STV["SonyTV RemoteControl"]
+    RC --> LTV["LG TV RemoteControl"]
+    RC --> SATV["Samsung Advanced RemoteControl"]
+    RC --> LATV["LG Advanced RemoteControl"]
+  end
+  subgraph "With Bridge (Composition)"
+    Abs["RemoteControl"] -->|"has-a"| Impl["Device Interface"]
+    AdvAbs["AdvancedRemote"] -->|"extends"| Abs
+    SonyImpl["SonyTV"] -->|"implements"| Impl
+    LGImpl["LG TV"] -->|"implements"| Impl
+  end
+    </pre>
+  </div>
+
+  <pre>
+// Java: Bridge pattern -- Remote Control + Device
+// Implementation interface
+public interface Device {
+    void powerOn();
+    void powerOff();
+    void setChannel(int channel);
+    void setVolume(int volume);
+    int getVolume();
+}
+
+public class SonyTV implements Device {
+    private int volume = 50;
+    private int channel = 1;
+    private boolean on = false;
+
+    public void powerOn() { on = true; System.out.println("Sony TV ON"); }
+    public void powerOff() { on = false; System.out.println("Sony TV OFF"); }
+    public void setChannel(int ch) { this.channel = ch; }
+    public void setVolume(int vol) { this.volume = vol; }
+    public int getVolume() { return volume; }
+}
+
+public class LGSmartTV implements Device {
+    // Different implementation, same interface
+    // ...
+}
+
+// Abstraction
+public class RemoteControl {
+    protected Device device;  // Bridge to implementation
+
+    public RemoteControl(Device device) {
+        this.device = device;
+    }
+
+    public void togglePower() {
+        device.powerOn();  // Delegates to implementation
+    }
+
+    public void volumeUp() {
+        device.setVolume(device.getVolume() + 10);
+    }
+}
+
+// Refined abstraction (extends RemoteControl, not Device)
+public class AdvancedRemoteControl extends RemoteControl {
+    public AdvancedRemoteControl(Device device) {
+        super(device);
+    }
+
+    public void mute() {
+        device.setVolume(0);
+        System.out.println("Muted!");
+    }
+}
+
+// Usage: Any remote works with any device
+RemoteControl sonyRemote = new RemoteControl(new SonyTV());
+AdvancedRemoteControl lgRemote = new AdvancedRemoteControl(new LGSmartTV());
+  </pre>
+
+  <h2>3. Composite Pattern</h2>
+
+  <p><strong>Intent:</strong> Compose objects into tree structures and treat individual objects and compositions uniformly.</p>
+
+  <div class="mermaid">
+    <pre>
+graph TD
+  Root["Root Directory"] --> D1["src/"]
+  Root --> D2["tests/"]
+  Root --> F1["README.md (4KB)"]
+  D1 --> F2["main.py (2KB)"]
+  D1 --> F3["utils.py (1KB)"]
+  D1 --> D3["models/"]
+  D3 --> F4["user.py (3KB)"]
+  D2 --> F5["test_main.py (2KB)"]
+    </pre>
+  </div>
+
+  <pre>
+# Python: Composite -- File system
+from abc import ABC, abstractmethod
+from typing import List
+
+class FileSystemItem(ABC):
+    def __init__(self, name: str):
+        self.name = name
+
+    @abstractmethod
+    def get_size(self) -> int:
+        pass
+
+    @abstractmethod
+    def display(self, indent: int = 0) -> None:
+        pass
+
+# Leaf
+class File(FileSystemItem):
+    def __init__(self, name: str, size: int):
+        super().__init__(name)
+        self.size = size
+
+    def get_size(self) -> int:
+        return self.size
+
+    def display(self, indent: int = 0) -> None:
+        print(" " * indent + f"File: {self.name} ({self.size} KB)")
+
+# Composite
+class Directory(FileSystemItem):
+    def __init__(self, name: str):
+        super().__init__(name)
+        self.children: List[FileSystemItem] = []
+
+    def add(self, item: FileSystemItem) -> None:
+        self.children.append(item)
+
+    def remove(self, item: FileSystemItem) -> None:
+        self.children.remove(item)
+
+    def get_size(self) -> int:
+        # Recursively sum all children's sizes
+        return sum(child.get_size() for child in self.children)
+
+    def display(self, indent: int = 0) -> None:
+        print(" " * indent + f"Directory: {self.name}/ ({self.get_size()} KB)")
+        for child in self.children:
+            child.display(indent + 2)
+
+# Usage -- treat files and directories uniformly
+root = Directory("project")
+src = Directory("src")
+src.add(File("main.py", 2))
+src.add(File("utils.py", 1))
+root.add(src)
+root.add(File("README.md", 4))
+
+root.display()
+# Directory: project/ (7 KB)
+#   Directory: src/ (3 KB)
+#     File: main.py (2 KB)
+#     File: utils.py (1 KB)
+#   File: README.md (4 KB)
+
+print(root.get_size())  # 7 -- works on both files and directories
+  </pre>
+
+  <h2>4. Decorator Pattern</h2>
+
+  <p><strong>Intent:</strong> Attach additional responsibilities to an object dynamically. Provides a flexible alternative to subclassing for extending functionality.</p>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  C["Client"] --> EC["EncryptionDecorator"]
+  EC --> CC["CompressionDecorator"]
+  CC --> Log["LoggingDecorator"]
+  Log --> FW["FileWriter<br/>(base component)"]
+    </pre>
+  </div>
+
+  <pre>
+# Python: Decorator pattern -- Coffee ordering system
+from abc import ABC, abstractmethod
+
+class Coffee(ABC):
+    @abstractmethod
+    def cost(self) -> float:
+        pass
+
+    @abstractmethod
+    def description(self) -> str:
+        pass
+
+# Base components
+class Espresso(Coffee):
+    def cost(self) -> float:
+        return 2.00
+
+    def description(self) -> str:
+        return "Espresso"
+
+class HouseBlend(Coffee):
+    def cost(self) -> float:
+        return 1.50
+
+    def description(self) -> str:
+        return "House Blend"
+
+# Decorator base class
+class CoffeeDecorator(Coffee):
+    def __init__(self, coffee: Coffee):
+        self._coffee = coffee
+
+# Concrete decorators
+class Milk(CoffeeDecorator):
+    def cost(self) -> float:
+        return self._coffee.cost() + 0.50
+
+    def description(self) -> str:
+        return self._coffee.description() + " + Milk"
+
+class Whip(CoffeeDecorator):
+    def cost(self) -> float:
+        return self._coffee.cost() + 0.75
+
+    def description(self) -> str:
+        return self._coffee.description() + " + Whip"
+
+class Mocha(CoffeeDecorator):
+    def cost(self) -> float:
+        return self._coffee.cost() + 0.60
+
+    def description(self) -> str:
+        return self._coffee.description() + " + Mocha"
+
+# Usage -- stack decorators dynamically!
+coffee = Espresso()                     # $2.00
+coffee = Milk(coffee)                   # $2.50
+coffee = Mocha(coffee)                  # $3.10
+coffee = Whip(coffee)                   # $3.85
+
+print(f"{coffee.description()}: ${coffee.cost():.2f}")
+# "Espresso + Milk + Mocha + Whip: $3.85"
+  </pre>
+
+  <div class="tip">
+    <strong>Python shortcut:</strong> Python's <code>@decorator</code> syntax is conceptually similar but applies to functions, not objects. The Decorator <em>pattern</em> wraps objects to add behavior at runtime.
+  </div>
+
+  <h2>5. Facade Pattern</h2>
+
+  <p><strong>Intent:</strong> Provide a unified, simplified interface to a complex subsystem. The facade doesn't add functionality -- it simplifies access.</p>
+
+  <pre>
+# Python: Facade -- Home theater system
+class DVDPlayer:
+    def on(self): print("DVD Player ON")
+    def play(self, movie): print(f"Playing: {movie}")
+    def off(self): print("DVD Player OFF")
+
+class Amplifier:
+    def on(self): print("Amplifier ON")
+    def set_volume(self, level): print(f"Volume set to {level}")
+    def off(self): print("Amplifier OFF")
+
+class Projector:
+    def on(self): print("Projector ON")
+    def wide_screen_mode(self): print("Projector in widescreen")
+    def off(self): print("Projector OFF")
+
+class Lights:
+    def dim(self, level): print(f"Lights dimmed to {level}%")
+    def on(self): print("Lights ON")
+
+# Facade -- one simple method replaces many complex steps
+class HomeTheaterFacade:
+    def __init__(self):
+        self.dvd = DVDPlayer()
+        self.amp = Amplifier()
+        self.projector = Projector()
+        self.lights = Lights()
+
+    def watch_movie(self, movie: str):
+        """One call to set up everything"""
+        print("=== Starting movie night ===")
+        self.lights.dim(10)
+        self.projector.on()
+        self.projector.wide_screen_mode()
+        self.amp.on()
+        self.amp.set_volume(7)
+        self.dvd.on()
+        self.dvd.play(movie)
+
+    def end_movie(self):
+        """One call to shut down everything"""
+        print("=== Shutting down ===")
+        self.dvd.off()
+        self.amp.off()
+        self.projector.off()
+        self.lights.on()
+
+# Client -- simple!
+theater = HomeTheaterFacade()
+theater.watch_movie("Inception")
+theater.end_movie()
+  </pre>
+
+  <div class="example">
+    <strong>Real-world Facades:</strong> jQuery (<code>$.ajax()</code> wraps XMLHttpRequest), ORM libraries (wrap raw SQL), SDK clients (AWS SDK wraps HTTP API calls).
+  </div>
+
+  <h2>6. Proxy Pattern</h2>
+
+  <p><strong>Intent:</strong> Provide a surrogate or placeholder for another object to control access to it.</p>
+
+  <table>
+    <tr><th>Proxy Type</th><th>Purpose</th><th>Example</th></tr>
+    <tr><td><strong>Virtual Proxy</strong></td><td>Lazy initialization; defer expensive creation until needed</td><td>Load large images only when displayed</td></tr>
+    <tr><td><strong>Protection Proxy</strong></td><td>Access control; check permissions before forwarding</td><td>Role-based access to admin operations</td></tr>
+    <tr><td><strong>Caching Proxy</strong></td><td>Cache results of expensive operations</td><td>Cache API responses, database query results</td></tr>
+    <tr><td><strong>Logging Proxy</strong></td><td>Log all interactions with the real object</td><td>Audit trail for sensitive operations</td></tr>
+    <tr><td><strong>Remote Proxy</strong></td><td>Represent an object in a different address space</td><td>RPC stubs, REST client wrappers</td></tr>
+  </table>
+
+  <pre>
+# Python: Proxy -- Caching and access control
+
+class DatabaseService:
+    """Real subject -- expensive operations"""
+    def query(self, sql: str) -> list:
+        print(f"[DB] Executing expensive query: {sql}")
+        # Simulate expensive database query
+        return [{"id": 1, "name": "John"}, {"id": 2, "name": "Jane"}]
+
+class CachingProxy:
+    """Caching Proxy -- caches query results"""
+    def __init__(self, db: DatabaseService):
+        self._db = db
+        self._cache = {}
+
+    def query(self, sql: str) -> list:
+        if sql in self._cache:
+            print(f"[CACHE HIT] Returning cached result for: {sql}")
+            return self._cache[sql]
+
+        print(f"[CACHE MISS] Forwarding to database")
+        result = self._db.query(sql)
+        self._cache[sql] = result
+        return result
+
+class AccessControlProxy:
+    """Protection Proxy -- checks permissions"""
+    def __init__(self, db: DatabaseService, user_role: str):
+        self._db = db
+        self._user_role = user_role
+
+    def query(self, sql: str) -> list:
+        if sql.strip().upper().startswith("DELETE") and self._user_role != "admin":
+            raise PermissionError(
+                f"User with role '{self._user_role}' cannot execute DELETE queries"
+            )
+        return self._db.query(sql)
+
+# Usage
+db = DatabaseService()
+cached_db = CachingProxy(db)
+
+cached_db.query("SELECT * FROM users")    # Cache MISS -- hits DB
+cached_db.query("SELECT * FROM users")    # Cache HIT -- instant!
+
+secure_db = AccessControlProxy(db, user_role="viewer")
+secure_db.query("SELECT * FROM users")    # OK
+# secure_db.query("DELETE FROM users")    # Raises PermissionError!
+  </pre>
+
+  <h2>Pattern Comparison</h2>
+
+  <table>
+    <tr><th>Pattern</th><th>Adapter</th><th>Decorator</th><th>Proxy</th><th>Facade</th></tr>
+    <tr><td><strong>Changes interface?</strong></td><td>Yes (converts one to another)</td><td>No (same interface)</td><td>No (same interface)</td><td>Yes (simplifies)</td></tr>
+    <tr><td><strong>Adds behavior?</strong></td><td>No</td><td>Yes</td><td>Controls access</td><td>No</td></tr>
+    <tr><td><strong>Wraps?</strong></td><td>One object</td><td>One object (stackable)</td><td>One object</td><td>Multiple objects</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "You need to integrate a third-party library whose API doesn't match your application's interface. Which pattern should you use?",
+      "options": ["Decorator", "Adapter", "Facade", "Proxy"],
+      "answer": 1,
+      "explanation": "The Adapter pattern converts one interface into another that clients expect. It wraps the third-party library and translates calls from your application's interface to the library's interface, allowing incompatible classes to work together."
+    },
+    {
+      "question": "What distinguishes the Decorator pattern from subclassing?",
+      "options": ["Decorator is faster at runtime", "Decorator adds behavior dynamically at runtime and can be stacked, while subclassing is fixed at compile time", "Decorator changes the interface while subclassing doesn't", "There is no practical difference"],
+      "answer": 1,
+      "explanation": "Decorators wrap objects at runtime and can be combined in any order (Milk + Mocha + Whip). Subclassing creates fixed combinations at compile time. With 3 options and subclassing, you'd need classes for every combination (8 classes). With decorators, you need only 3 decorator classes."
+    },
+    {
+      "question": "In the Composite pattern, what does 'treat individual objects and groups uniformly' mean?",
+      "options": ["All objects must have the same size", "Both leaf objects (File) and composite objects (Directory) implement the same interface, so client code doesn't need to distinguish between them", "Objects are stored in the same data structure", "Objects are created by the same factory"],
+      "answer": 1,
+      "explanation": "In the Composite pattern, both File and Directory implement the FileSystemItem interface with methods like get_size(). Client code can call get_size() on either without knowing if it's a single file or a directory containing thousands of files -- the composite recursively aggregates results."
+    },
+    {
+      "question": "When would you use a Facade pattern?",
+      "options": ["When you need to add behavior to an object", "When you want to provide a simple interface to a complex subsystem with many interacting classes", "When you need to convert one interface to another", "When you need to control access to an object"],
+      "answer": 1,
+      "explanation": "Facade provides a simplified interface to a complex subsystem. The client interacts with one Facade class instead of coordinating many subsystem classes. Example: HomeTheaterFacade.watchMovie() replaces individually controlling the DVD player, amplifier, projector, and lights."
+    },
+    {
+      "question": "What is the difference between an Adapter and a Proxy?",
+      "options": ["Adapter changes the interface to make incompatible classes work together; Proxy provides the same interface but controls access to the real object", "They are the same pattern with different names", "Adapter is for databases; Proxy is for web services", "Proxy changes the interface; Adapter controls access"],
+      "answer": 0,
+      "explanation": "Adapter converts interface A to interface B so incompatible classes can collaborate. Proxy provides the same interface as the real object but adds a layer of control (caching, access control, lazy loading). Adapter solves interface mismatch; Proxy solves access control."
+    },
+    {
+      "question": "Which structural pattern helps avoid class explosion when you have two independent dimensions of variation?",
+      "options": ["Adapter", "Bridge", "Composite", "Decorator"],
+      "answer": 1,
+      "explanation": "Bridge separates abstraction from implementation so they can vary independently. Without Bridge, combining M abstractions with N implementations requires M*N classes. With Bridge, you need only M + N classes. Example: 3 remote types * 4 TV brands = 12 classes without Bridge, but only 7 with Bridge."
+    }
+  ]
+  </script>
+</article>

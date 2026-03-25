@@ -1,0 +1,455 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Sliding Window Pattern</h1>
+
+  <p>The Sliding Window pattern maintains a subset of elements (a "window") in a linear data structure and slides it across to find an optimal result. It transforms nested-loop O(n*k) solutions into O(n) by reusing computation from the previous window position.</p>
+
+  <h2>When to Use Sliding Window</h2>
+
+  <table>
+    <tr><th>Signal</th><th>Window Type</th><th>Example</th></tr>
+    <tr><td>Find max/min sum of size k</td><td>Fixed</td><td>Max sum subarray of size k</td></tr>
+    <tr><td>Longest/shortest substring with condition</td><td>Variable</td><td>Longest substring without repeating chars</td></tr>
+    <tr><td>Contiguous subarray with a target</td><td>Variable</td><td>Minimum size subarray sum</td></tr>
+    <tr><td>String permutation / anagram search</td><td>Fixed</td><td>Find all anagrams in a string</td></tr>
+    <tr><td>At most k distinct elements</td><td>Variable</td><td>Longest substring with at most k distinct</td></tr>
+  </table>
+
+  <div class="tip"><strong>Key Insight:</strong> If a brute-force approach checks every contiguous subarray/substring (O(n^2) or worse), a sliding window can often solve it in O(n).</div>
+
+  <h2>Fixed Size Window</h2>
+
+  <h3>Problem: Maximum Sum Subarray of Size K</h3>
+  <p>Given an array of integers and a number k, find the maximum sum of any contiguous subarray of size k.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function maxSumSubarray(arr, k) {
+    if (arr.length < k) return null;
+
+    // Compute sum of first window
+    let windowSum = 0;
+    for (let i = 0; i < k; i++) {
+        windowSum += arr[i];
+    }
+
+    let maxSum = windowSum;
+
+    // Slide the window: add the next element, remove the first element
+    for (let i = k; i < arr.length; i++) {
+        windowSum += arr[i] - arr[i - k];
+        maxSum = Math.max(maxSum, windowSum);
+    }
+
+    return maxSum;
+}
+
+// Example
+console.log(maxSumSubarray([2, 1, 5, 1, 3, 2], 3)); // 9 (5+1+3)
+console.log(maxSumSubarray([2, 3, 4, 1, 5], 2));     // 7 (3+4)
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def max_sum_subarray(arr: list[int], k: int) -> int:
+    if len(arr) < k:
+        return 0
+
+    window_sum = sum(arr[:k])
+    max_sum = window_sum
+
+    for i in range(k, len(arr)):
+        window_sum += arr[i] - arr[i - k]
+        max_sum = max(max_sum, window_sum)
+
+    return max_sum
+
+# Example
+print(max_sum_subarray([2, 1, 5, 1, 3, 2], 3))  # 9
+print(max_sum_subarray([2, 3, 4, 1, 5], 2))      # 7
+  </pre>
+
+  <h3>Problem: Find All Anagrams in a String</h3>
+  <p>Given strings s and p, find all start indices of p's anagrams in s.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function findAnagrams(s, p) {
+    const result = [];
+    if (s.length < p.length) return result;
+
+    const pCount = new Array(26).fill(0);
+    const sCount = new Array(26).fill(0);
+    const aCode = 'a'.charCodeAt(0);
+
+    // Build frequency map for p
+    for (const ch of p) {
+        pCount[ch.charCodeAt(0) - aCode]++;
+    }
+
+    for (let i = 0; i < s.length; i++) {
+        // Add current character to window
+        sCount[s.charCodeAt(i) - aCode]++;
+
+        // Remove character that fell out of window
+        if (i >= p.length) {
+            sCount[s.charCodeAt(i - p.length) - aCode]--;
+        }
+
+        // Compare frequency arrays
+        if (i >= p.length - 1) {
+            if (sCount.every((val, idx) => val === pCount[idx])) {
+                result.push(i - p.length + 1);
+            }
+        }
+    }
+
+    return result;
+}
+
+// Example
+console.log(findAnagrams("cbaebabacd", "abc")); // [0, 6]
+console.log(findAnagrams("abab", "ab"));          // [0, 1, 2]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+from collections import Counter
+
+def find_anagrams(s: str, p: str) -> list[int]:
+    if len(s) < len(p):
+        return []
+
+    p_count = Counter(p)
+    window = Counter(s[:len(p)])
+    result = []
+
+    if window == p_count:
+        result.append(0)
+
+    for i in range(len(p), len(s)):
+        # Add new character
+        window[s[i]] += 1
+        # Remove old character
+        old_char = s[i - len(p)]
+        window[old_char] -= 1
+        if window[old_char] == 0:
+            del window[old_char]
+
+        if window == p_count:
+            result.append(i - len(p) + 1)
+
+    return result
+
+# Example
+print(find_anagrams("cbaebabacd", "abc"))  # [0, 6]
+print(find_anagrams("abab", "ab"))          # [0, 1, 2]
+  </pre>
+
+  <h2>Variable Size Window</h2>
+
+  <h3>Problem: Longest Substring Without Repeating Characters</h3>
+  <p>Given a string, find the length of the longest substring without repeating characters.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function lengthOfLongestSubstring(s) {
+    const charIndex = new Map(); // character -> its latest index
+    let maxLen = 0;
+    let left = 0;
+
+    for (let right = 0; right < s.length; right++) {
+        const ch = s[right];
+
+        // If character was seen and is within current window, shrink window
+        if (charIndex.has(ch) && charIndex.get(ch) >= left) {
+            left = charIndex.get(ch) + 1;
+        }
+
+        charIndex.set(ch, right);
+        maxLen = Math.max(maxLen, right - left + 1);
+    }
+
+    return maxLen;
+}
+
+// Example
+console.log(lengthOfLongestSubstring("abcabcbb")); // 3 ("abc")
+console.log(lengthOfLongestSubstring("bbbbb"));     // 1 ("b")
+console.log(lengthOfLongestSubstring("pwwkew"));     // 3 ("wke")
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def length_of_longest_substring(s: str) -> int:
+    char_index = {}  # character -> its latest index
+    max_len = 0
+    left = 0
+
+    for right, ch in enumerate(s):
+        if ch in char_index and char_index[ch] >= left:
+            left = char_index[ch] + 1
+
+        char_index[ch] = right
+        max_len = max(max_len, right - left + 1)
+
+    return max_len
+
+# Example
+print(length_of_longest_substring("abcabcbb"))  # 3
+print(length_of_longest_substring("bbbbb"))      # 1
+print(length_of_longest_substring("pwwkew"))      # 3
+  </pre>
+
+  <div class="example"><strong>Variable Window Template:</strong> Expand the right pointer to grow the window. When the window violates the constraint, shrink from the left until it is valid again. Track the best result at each valid state.</div>
+
+  <h3>Problem: Minimum Window Substring</h3>
+  <p>Given strings s and t, find the minimum window in s that contains all characters of t. This is one of the hardest sliding window problems.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function minWindow(s, t) {
+    if (t.length > s.length) return "";
+
+    const need = new Map();
+    for (const ch of t) {
+        need.set(ch, (need.get(ch) || 0) + 1);
+    }
+
+    let have = 0;
+    const required = need.size; // number of unique chars we need
+    const window = new Map();
+    let minLen = Infinity;
+    let minStart = 0;
+    let left = 0;
+
+    for (let right = 0; right < s.length; right++) {
+        const ch = s[right];
+        window.set(ch, (window.get(ch) || 0) + 1);
+
+        // Check if this character's count is now satisfied
+        if (need.has(ch) && window.get(ch) === need.get(ch)) {
+            have++;
+        }
+
+        // Try to shrink the window
+        while (have === required) {
+            const windowSize = right - left + 1;
+            if (windowSize < minLen) {
+                minLen = windowSize;
+                minStart = left;
+            }
+
+            const leftChar = s[left];
+            window.set(leftChar, window.get(leftChar) - 1);
+            if (need.has(leftChar) && window.get(leftChar) < need.get(leftChar)) {
+                have--;
+            }
+            left++;
+        }
+    }
+
+    return minLen === Infinity ? "" : s.substring(minStart, minStart + minLen);
+}
+
+// Example
+console.log(minWindow("ADOBECODEBANC", "ABC")); // "BANC"
+console.log(minWindow("a", "a"));                 // "a"
+console.log(minWindow("a", "aa"));                // ""
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+from collections import Counter
+
+def min_window(s: str, t: str) -> str:
+    if len(t) > len(s):
+        return ""
+
+    need = Counter(t)
+    required = len(need)
+    have = 0
+    window = {}
+
+    min_len = float('inf')
+    min_start = 0
+    left = 0
+
+    for right, ch in enumerate(s):
+        window[ch] = window.get(ch, 0) + 1
+
+        if ch in need and window[ch] == need[ch]:
+            have += 1
+
+        while have == required:
+            window_size = right - left + 1
+            if window_size < min_len:
+                min_len = window_size
+                min_start = left
+
+            left_char = s[left]
+            window[left_char] -= 1
+            if left_char in need and window[left_char] < need[left_char]:
+                have -= 1
+            left += 1
+
+    return "" if min_len == float('inf') else s[min_start:min_start + min_len]
+
+# Example
+print(min_window("ADOBECODEBANC", "ABC"))  # "BANC"
+print(min_window("a", "a"))                 # "a"
+  </pre>
+
+  <div class="warning"><strong>Common Mistake:</strong> Comparing entire frequency maps at each step is O(26) or O(k). Use a <code>have</code> counter that tracks how many unique characters are fully satisfied to achieve true O(1) per step.</div>
+
+  <h3>Problem: Longest Substring with At Most K Distinct Characters</h3>
+
+  <h4>JavaScript</h4>
+  <pre>
+function longestSubstringKDistinct(s, k) {
+    const charCount = new Map();
+    let maxLen = 0;
+    let left = 0;
+
+    for (let right = 0; right < s.length; right++) {
+        const ch = s[right];
+        charCount.set(ch, (charCount.get(ch) || 0) + 1);
+
+        // Shrink window until we have at most k distinct characters
+        while (charCount.size > k) {
+            const leftChar = s[left];
+            charCount.set(leftChar, charCount.get(leftChar) - 1);
+            if (charCount.get(leftChar) === 0) {
+                charCount.delete(leftChar);
+            }
+            left++;
+        }
+
+        maxLen = Math.max(maxLen, right - left + 1);
+    }
+
+    return maxLen;
+}
+
+// Example
+console.log(longestSubstringKDistinct("eceba", 2));   // 3 ("ece")
+console.log(longestSubstringKDistinct("aa", 1));       // 2 ("aa")
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def longest_substring_k_distinct(s: str, k: int) -> int:
+    char_count = {}
+    max_len = 0
+    left = 0
+
+    for right, ch in enumerate(s):
+        char_count[ch] = char_count.get(ch, 0) + 1
+
+        while len(char_count) > k:
+            left_char = s[left]
+            char_count[left_char] -= 1
+            if char_count[left_char] == 0:
+                del char_count[left_char]
+            left += 1
+
+        max_len = max(max_len, right - left + 1)
+
+    return max_len
+
+# Example
+print(longest_substring_k_distinct("eceba", 2))   # 3
+print(longest_substring_k_distinct("aa", 1))       # 2
+  </pre>
+
+  <h2>Complexity Summary</h2>
+
+  <table>
+    <tr><th>Problem</th><th>Time</th><th>Space</th></tr>
+    <tr><td>Max Sum Subarray of Size K</td><td>O(n)</td><td>O(1)</td></tr>
+    <tr><td>Find All Anagrams</td><td>O(n)</td><td>O(1) (26 chars)</td></tr>
+    <tr><td>Longest Substring Without Repeating</td><td>O(n)</td><td>O(min(n, charset))</td></tr>
+    <tr><td>Minimum Window Substring</td><td>O(n + m)</td><td>O(m)</td></tr>
+    <tr><td>Longest with K Distinct</td><td>O(n)</td><td>O(k)</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What is the key difference between a fixed-size and variable-size sliding window?",
+      "options": [
+        "Fixed-size windows use arrays, variable-size use hash maps",
+        "Fixed-size windows always have the same width; variable-size windows grow and shrink based on a condition",
+        "Variable-size windows are always faster",
+        "Fixed-size windows only work on numbers"
+      ],
+      "answer": 1,
+      "explanation": "In a fixed-size window, the window width k never changes. In a variable-size window, the left and right pointers move independently, expanding and contracting the window to satisfy some constraint."
+    },
+    {
+      "question": "In the Minimum Window Substring problem, what does the 'have' counter track?",
+      "options": [
+        "The total number of characters in the window",
+        "The number of unique characters in t that are fully satisfied in the current window",
+        "The number of characters remaining to be processed",
+        "The size of the current window"
+      ],
+      "answer": 1,
+      "explanation": "The 'have' counter increments when a character's count in the window matches the required count from t. When have equals the number of unique characters in t, the window contains all needed characters."
+    },
+    {
+      "question": "What is the time complexity of finding the longest substring without repeating characters using sliding window?",
+      "options": ["O(n^2)", "O(n log n)", "O(n)", "O(n * k) where k is the charset size"],
+      "answer": 2,
+      "explanation": "Each character is visited at most twice (once by the right pointer and at most once by the left pointer), giving O(n) time complexity."
+    },
+    {
+      "question": "In the sliding window pattern, when should you shrink the window from the left?",
+      "options": [
+        "After every step",
+        "When the window size exceeds a fixed limit",
+        "When the current window violates the problem's constraint",
+        "Only at the end of the array"
+      ],
+      "answer": 2,
+      "explanation": "The left pointer moves (shrinking the window) when the current window no longer satisfies the problem's requirements, such as having too many distinct characters or exceeding a target sum."
+    },
+    {
+      "question": "Which optimization makes the Find All Anagrams solution efficient?",
+      "options": [
+        "Sorting the characters each time",
+        "Incrementally updating the window frequency instead of recalculating it",
+        "Using binary search to find anagrams",
+        "Checking only vowels"
+      ],
+      "answer": 1,
+      "explanation": "Instead of rebuilding the frequency count for each window position, we add the new character entering the window and remove the character leaving. This makes each step O(1)."
+    },
+    {
+      "question": "For the problem 'Minimum Size Subarray Sum >= target', which type of sliding window would you use?",
+      "options": [
+        "Fixed-size window of size target",
+        "Variable-size window that expands right and shrinks left when sum >= target",
+        "Two fixed-size windows",
+        "A window that only grows"
+      ],
+      "answer": 1,
+      "explanation": "Since we want the minimum length subarray with sum >= target, we expand the right pointer to increase the sum and shrink from the left once the sum meets or exceeds the target, recording the minimum window length."
+    }
+  ]
+  </script>
+</article>

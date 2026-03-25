@@ -1,0 +1,533 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Topological Sort Pattern</h1>
+
+  <p>Topological Sort produces a linear ordering of vertices in a Directed Acyclic Graph (DAG) such that for every directed edge (u, v), vertex u comes before v. It is fundamental for dependency resolution, build systems, course scheduling, and ordering tasks.</p>
+
+  <h2>When to Use Topological Sort</h2>
+
+  <table>
+    <tr><th>Signal</th><th>Example Problem</th></tr>
+    <tr><td>Task ordering with prerequisites</td><td>Course Schedule I &amp; II</td></tr>
+    <tr><td>Dependency resolution</td><td>Build order, package installation</td></tr>
+    <tr><td>Detecting cycles in directed graphs</td><td>Course Schedule (can you finish?)</td></tr>
+    <tr><td>Ordering with partial ordering constraints</td><td>Alien Dictionary</td></tr>
+    <tr><td>Finding the order of compilation</td><td>Compile order for files</td></tr>
+  </table>
+
+  <h2>Two Approaches</h2>
+
+  <table>
+    <tr><th>Approach</th><th>Technique</th><th>Best For</th></tr>
+    <tr><td>Kahn's Algorithm (BFS)</td><td>Process nodes with in-degree 0</td><td>Detecting cycles, counting valid orderings</td></tr>
+    <tr><td>DFS-based</td><td>Post-order DFS, reverse the result</td><td>Simpler to implement, recursive</td></tr>
+  </table>
+
+  <h2>Kahn's Algorithm (BFS Approach)</h2>
+
+  <div class="example">
+    <strong>Algorithm Steps:</strong><br>
+    1. Compute in-degree for every node.<br>
+    2. Add all nodes with in-degree 0 to a queue.<br>
+    3. While the queue is not empty: dequeue a node, add it to the result, and reduce the in-degree of its neighbors. If a neighbor's in-degree becomes 0, enqueue it.<br>
+    4. If the result contains all nodes, the sort is valid. Otherwise, there is a cycle.
+  </div>
+
+  <h4>JavaScript</h4>
+  <pre>
+function topologicalSortBFS(numNodes, edges) {
+    // Build adjacency list and in-degree array
+    const adj = Array.from({ length: numNodes }, () => []);
+    const inDegree = new Array(numNodes).fill(0);
+
+    for (const [from, to] of edges) {
+        adj[from].push(to);
+        inDegree[to]++;
+    }
+
+    // Start with all nodes that have in-degree 0
+    const queue = [];
+    for (let i = 0; i < numNodes; i++) {
+        if (inDegree[i] === 0) queue.push(i);
+    }
+
+    const result = [];
+
+    while (queue.length > 0) {
+        const node = queue.shift();
+        result.push(node);
+
+        for (const neighbor of adj[node]) {
+            inDegree[neighbor]--;
+            if (inDegree[neighbor] === 0) {
+                queue.push(neighbor);
+            }
+        }
+    }
+
+    // If result doesn't contain all nodes, there's a cycle
+    return result.length === numNodes ? result : [];
+}
+
+// Example: 6 nodes, edges represent prerequisites
+const edges = [[5,2],[5,0],[4,0],[4,1],[2,3],[3,1]];
+console.log(topologicalSortBFS(6, edges));
+// One valid order: [4, 5, 2, 0, 3, 1]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+from collections import deque
+
+def topological_sort_bfs(num_nodes: int, edges: list[list[int]]) -> list[int]:
+    adj = [[] for _ in range(num_nodes)]
+    in_degree = [0] * num_nodes
+
+    for frm, to in edges:
+        adj[frm].append(to)
+        in_degree[to] += 1
+
+    queue = deque([i for i in range(num_nodes) if in_degree[i] == 0])
+    result = []
+
+    while queue:
+        node = queue.popleft()
+        result.append(node)
+
+        for neighbor in adj[node]:
+            in_degree[neighbor] -= 1
+            if in_degree[neighbor] == 0:
+                queue.append(neighbor)
+
+    return result if len(result) == num_nodes else []
+
+# Example
+edges = [[5,2],[5,0],[4,0],[4,1],[2,3],[3,1]]
+print(topological_sort_bfs(6, edges))
+# [4, 5, 2, 0, 3, 1] (one valid ordering)
+  </pre>
+
+  <h2>DFS-Based Topological Sort</h2>
+
+  <h4>JavaScript</h4>
+  <pre>
+function topologicalSortDFS(numNodes, edges) {
+    const adj = Array.from({ length: numNodes }, () => []);
+    for (const [from, to] of edges) {
+        adj[from].push(to);
+    }
+
+    const visited = new Set();
+    const inStack = new Set(); // for cycle detection
+    const result = [];
+    let hasCycle = false;
+
+    function dfs(node) {
+        if (inStack.has(node)) {
+            hasCycle = true;
+            return;
+        }
+        if (visited.has(node)) return;
+
+        inStack.add(node);
+        visited.add(node);
+
+        for (const neighbor of adj[node]) {
+            dfs(neighbor);
+            if (hasCycle) return;
+        }
+
+        inStack.delete(node);
+        result.push(node); // post-order
+    }
+
+    for (let i = 0; i < numNodes; i++) {
+        if (!visited.has(i)) {
+            dfs(i);
+            if (hasCycle) return [];
+        }
+    }
+
+    return result.reverse(); // reverse post-order = topological order
+}
+
+// Example
+console.log(topologicalSortDFS(6, [[5,2],[5,0],[4,0],[4,1],[2,3],[3,1]]));
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def topological_sort_dfs(num_nodes: int, edges: list[list[int]]) -> list[int]:
+    adj = [[] for _ in range(num_nodes)]
+    for frm, to in edges:
+        adj[frm].append(to)
+
+    WHITE, GRAY, BLACK = 0, 1, 2
+    color = [WHITE] * num_nodes
+    result = []
+    has_cycle = False
+
+    def dfs(node):
+        nonlocal has_cycle
+        if has_cycle:
+            return
+
+        color[node] = GRAY  # in current path
+
+        for neighbor in adj[node]:
+            if color[neighbor] == GRAY:
+                has_cycle = True
+                return
+            if color[neighbor] == WHITE:
+                dfs(neighbor)
+
+        color[node] = BLACK  # fully processed
+        result.append(node)
+
+    for i in range(num_nodes):
+        if color[i] == WHITE:
+            dfs(i)
+            if has_cycle:
+                return []
+
+    return result[::-1]  # reverse post-order
+
+# Example
+print(topological_sort_dfs(6, [[5,2],[5,0],[4,0],[4,1],[2,3],[3,1]]))
+  </pre>
+
+  <h2>Problem: Course Schedule I</h2>
+  <p>There are <code>numCourses</code> courses labeled 0 to numCourses-1. Given prerequisites where <code>[a, b]</code> means "to take a, you must first take b", determine if you can finish all courses.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function canFinish(numCourses, prerequisites) {
+    const adj = Array.from({ length: numCourses }, () => []);
+    const inDegree = new Array(numCourses).fill(0);
+
+    for (const [course, prereq] of prerequisites) {
+        adj[prereq].push(course);
+        inDegree[course]++;
+    }
+
+    const queue = [];
+    for (let i = 0; i < numCourses; i++) {
+        if (inDegree[i] === 0) queue.push(i);
+    }
+
+    let count = 0;
+    while (queue.length > 0) {
+        const node = queue.shift();
+        count++;
+
+        for (const neighbor of adj[node]) {
+            inDegree[neighbor]--;
+            if (inDegree[neighbor] === 0) {
+                queue.push(neighbor);
+            }
+        }
+    }
+
+    return count === numCourses;
+}
+
+// Example
+console.log(canFinish(2, [[1,0]]));       // true
+console.log(canFinish(2, [[1,0],[0,1]])); // false (cycle)
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+from collections import deque
+
+def can_finish(num_courses: int, prerequisites: list[list[int]]) -> bool:
+    adj = [[] for _ in range(num_courses)]
+    in_degree = [0] * num_courses
+
+    for course, prereq in prerequisites:
+        adj[prereq].append(course)
+        in_degree[course] += 1
+
+    queue = deque([i for i in range(num_courses) if in_degree[i] == 0])
+    count = 0
+
+    while queue:
+        node = queue.popleft()
+        count += 1
+        for neighbor in adj[node]:
+            in_degree[neighbor] -= 1
+            if in_degree[neighbor] == 0:
+                queue.append(neighbor)
+
+    return count == num_courses
+
+# Example
+print(can_finish(2, [[1,0]]))        # True
+print(can_finish(2, [[1,0],[0,1]]))  # False
+  </pre>
+
+  <h2>Problem: Course Schedule II (Find the Order)</h2>
+
+  <h4>JavaScript</h4>
+  <pre>
+function findOrder(numCourses, prerequisites) {
+    const adj = Array.from({ length: numCourses }, () => []);
+    const inDegree = new Array(numCourses).fill(0);
+
+    for (const [course, prereq] of prerequisites) {
+        adj[prereq].push(course);
+        inDegree[course]++;
+    }
+
+    const queue = [];
+    for (let i = 0; i < numCourses; i++) {
+        if (inDegree[i] === 0) queue.push(i);
+    }
+
+    const order = [];
+    while (queue.length > 0) {
+        const node = queue.shift();
+        order.push(node);
+
+        for (const neighbor of adj[node]) {
+            inDegree[neighbor]--;
+            if (inDegree[neighbor] === 0) {
+                queue.push(neighbor);
+            }
+        }
+    }
+
+    return order.length === numCourses ? order : [];
+}
+
+// Example
+console.log(findOrder(4, [[1,0],[2,0],[3,1],[3,2]]));
+// [0, 1, 2, 3] or [0, 2, 1, 3]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+from collections import deque
+
+def find_order(num_courses: int, prerequisites: list[list[int]]) -> list[int]:
+    adj = [[] for _ in range(num_courses)]
+    in_degree = [0] * num_courses
+
+    for course, prereq in prerequisites:
+        adj[prereq].append(course)
+        in_degree[course] += 1
+
+    queue = deque([i for i in range(num_courses) if in_degree[i] == 0])
+    order = []
+
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for neighbor in adj[node]:
+            in_degree[neighbor] -= 1
+            if in_degree[neighbor] == 0:
+                queue.append(neighbor)
+
+    return order if len(order) == num_courses else []
+
+# Example
+print(find_order(4, [[1,0],[2,0],[3,1],[3,2]]))
+# [0, 1, 2, 3] or [0, 2, 1, 3]
+  </pre>
+
+  <h2>Problem: Alien Dictionary</h2>
+  <p>Given a sorted list of words in an alien language, derive the ordering of characters.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function alienOrder(words) {
+    // Build graph from adjacent word comparisons
+    const adj = new Map();
+    const inDegree = new Map();
+
+    // Initialize all characters
+    for (const word of words) {
+        for (const ch of word) {
+            if (!adj.has(ch)) adj.set(ch, new Set());
+            if (!inDegree.has(ch)) inDegree.set(ch, 0);
+        }
+    }
+
+    // Compare adjacent words to find ordering rules
+    for (let i = 0; i < words.length - 1; i++) {
+        const w1 = words[i];
+        const w2 = words[i + 1];
+        const minLen = Math.min(w1.length, w2.length);
+
+        // Edge case: "abc" before "ab" is invalid
+        if (w1.length > w2.length && w1.startsWith(w2)) {
+            return "";
+        }
+
+        for (let j = 0; j < minLen; j++) {
+            if (w1[j] !== w2[j]) {
+                if (!adj.get(w1[j]).has(w2[j])) {
+                    adj.get(w1[j]).add(w2[j]);
+                    inDegree.set(w2[j], inDegree.get(w2[j]) + 1);
+                }
+                break; // only the first difference matters
+            }
+        }
+    }
+
+    // BFS topological sort
+    const queue = [];
+    for (const [ch, deg] of inDegree) {
+        if (deg === 0) queue.push(ch);
+    }
+
+    const result = [];
+    while (queue.length > 0) {
+        const ch = queue.shift();
+        result.push(ch);
+
+        for (const neighbor of adj.get(ch)) {
+            inDegree.set(neighbor, inDegree.get(neighbor) - 1);
+            if (inDegree.get(neighbor) === 0) {
+                queue.push(neighbor);
+            }
+        }
+    }
+
+    return result.length === inDegree.size ? result.join('') : "";
+}
+
+// Example
+console.log(alienOrder(["wrt","wrf","er","ett","rftt"]));
+// "wertf"
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+from collections import deque, defaultdict
+
+def alien_order(words: list[str]) -> str:
+    # Initialize graph
+    adj = defaultdict(set)
+    in_degree = {ch: 0 for word in words for ch in word}
+
+    # Build graph from adjacent word comparisons
+    for i in range(len(words) - 1):
+        w1, w2 = words[i], words[i + 1]
+        min_len = min(len(w1), len(w2))
+
+        # Invalid case: prefix comes after longer word
+        if len(w1) > len(w2) and w1[:min_len] == w2[:min_len]:
+            return ""
+
+        for j in range(min_len):
+            if w1[j] != w2[j]:
+                if w2[j] not in adj[w1[j]]:
+                    adj[w1[j]].add(w2[j])
+                    in_degree[w2[j]] += 1
+                break
+
+    # BFS topological sort
+    queue = deque([ch for ch in in_degree if in_degree[ch] == 0])
+    result = []
+
+    while queue:
+        ch = queue.popleft()
+        result.append(ch)
+        for neighbor in adj[ch]:
+            in_degree[neighbor] -= 1
+            if in_degree[neighbor] == 0:
+                queue.append(neighbor)
+
+    return "".join(result) if len(result) == len(in_degree) else ""
+
+# Example
+print(alien_order(["wrt","wrf","er","ett","rftt"]))
+# "wertf"
+  </pre>
+
+  <div class="warning"><strong>Tricky Edge Case:</strong> If word1 is a prefix of word2 but appears after it in the sorted list (e.g., "abc" before "ab"), the input is invalid. Always check for this.</div>
+
+  <h2>Complexity Summary</h2>
+
+  <table>
+    <tr><th>Algorithm</th><th>Time</th><th>Space</th></tr>
+    <tr><td>Kahn's (BFS)</td><td>O(V + E)</td><td>O(V + E)</td></tr>
+    <tr><td>DFS-based</td><td>O(V + E)</td><td>O(V + E)</td></tr>
+    <tr><td>Alien Dictionary</td><td>O(C) where C = total chars</td><td>O(V + E)</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What is the key requirement for topological sort to be possible?",
+      "options": [
+        "The graph must be undirected",
+        "The graph must be a Directed Acyclic Graph (DAG)",
+        "The graph must be connected",
+        "The graph must be a tree"
+      ],
+      "answer": 1,
+      "explanation": "Topological sort requires a DAG. If there is a cycle, no valid topological ordering exists because cyclic dependencies cannot be linearly ordered."
+    },
+    {
+      "question": "In Kahn's algorithm, what does it mean if the result contains fewer nodes than the total number of nodes?",
+      "options": [
+        "Some nodes are isolated",
+        "The graph has a cycle",
+        "There are multiple valid orderings",
+        "The graph is disconnected"
+      ],
+      "answer": 1,
+      "explanation": "If the result is shorter than the total node count, some nodes never reached in-degree 0, which means they are part of a cycle."
+    },
+    {
+      "question": "In the DFS-based topological sort, why do we reverse the post-order?",
+      "options": [
+        "Because DFS naturally produces reverse order",
+        "Because a node is added after all its dependencies are processed, so reversing gives correct dependency order",
+        "To handle cycles",
+        "To sort alphabetically"
+      ],
+      "answer": 1,
+      "explanation": "In post-order DFS, a node is added to the result after all nodes it depends on are fully explored. Reversing this post-order gives the correct topological ordering."
+    },
+    {
+      "question": "In the Alien Dictionary problem, how do we derive ordering rules between characters?",
+      "options": [
+        "By comparing all characters in all words",
+        "By comparing the first differing character in each pair of adjacent words",
+        "By counting character frequencies",
+        "By sorting the characters"
+      ],
+      "answer": 1,
+      "explanation": "We compare adjacent words in the sorted list and find the first position where they differ. That gives us one ordering rule: the character in the first word comes before the character in the second word."
+    },
+    {
+      "question": "What data structure does Kahn's algorithm use to process nodes?",
+      "options": [
+        "Stack",
+        "Queue",
+        "Priority Queue",
+        "Hash Set"
+      ],
+      "answer": 1,
+      "explanation": "Kahn's algorithm uses a queue to process nodes with in-degree 0. Nodes are enqueued when their in-degree drops to 0, ensuring all prerequisites are processed first."
+    }
+  ]
+  </script>
+</article>

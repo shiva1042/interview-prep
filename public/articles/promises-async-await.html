@@ -1,0 +1,487 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Promises and Async/Await</h1>
+
+  <h2>1. Promise Basics</h2>
+
+  <p>A Promise represents a value that may not be available yet but will be resolved (or rejected) at some point in the future.</p>
+
+  <table>
+    <tr><th>State</th><th>Description</th><th>Transition</th></tr>
+    <tr><td><code>pending</code></td><td>Initial state, neither fulfilled nor rejected</td><td>Can transition to fulfilled or rejected</td></tr>
+    <tr><td><code>fulfilled</code></td><td>Operation completed successfully</td><td>Final state (has a value)</td></tr>
+    <tr><td><code>rejected</code></td><td>Operation failed</td><td>Final state (has a reason/error)</td></tr>
+  </table>
+
+  <pre>
+// Creating a Promise
+const myPromise = new Promise((resolve, reject) => {
+  const success = true;
+
+  if (success) {
+    resolve("Operation succeeded!");
+  } else {
+    reject(new Error("Operation failed!"));
+  }
+});
+
+// Consuming a Promise
+myPromise
+  .then(value => console.log(value))   // "Operation succeeded!"
+  .catch(error => console.error(error))
+  .finally(() => console.log("Done")); // Always runs
+
+// Simulating an async operation
+function fetchUserData(userId) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (userId > 0) {
+        resolve({ id: userId, name: "Alice", email: "alice@example.com" });
+      } else {
+        reject(new Error("Invalid user ID"));
+      }
+    }, 1000);
+  });
+}
+
+fetchUserData(1)
+  .then(user => console.log(user))
+  .catch(err => console.error(err));
+</pre>
+
+  <h2>2. Promise Chaining</h2>
+
+  <pre>
+// Each .then() returns a new Promise, enabling chaining
+function getUser(id) {
+  return new Promise(resolve => {
+    setTimeout(() => resolve({ id, name: "Alice" }), 100);
+  });
+}
+
+function getOrders(user) {
+  return new Promise(resolve => {
+    setTimeout(() => resolve([
+      { id: 1, userId: user.id, product: "Laptop" },
+      { id: 2, userId: user.id, product: "Mouse" }
+    ]), 100);
+  });
+}
+
+function getOrderDetails(order) {
+  return new Promise(resolve => {
+    setTimeout(() => resolve({
+      ...order,
+      price: order.product === "Laptop" ? 999 : 25,
+      status: "delivered"
+    }), 100);
+  });
+}
+
+// Chaining promises sequentially
+getUser(1)
+  .then(user => {
+    console.log("User:", user);
+    return getOrders(user);
+  })
+  .then(orders => {
+    console.log("Orders:", orders);
+    return getOrderDetails(orders[0]);
+  })
+  .then(details => {
+    console.log("Details:", details);
+  })
+  .catch(err => {
+    // Catches ANY error in the chain
+    console.error("Error:", err);
+  });
+</pre>
+
+  <div class="warning">
+    <strong>Common Mistake:</strong> Forgetting to <code>return</code> the Promise inside <code>.then()</code>. Without the return, the next <code>.then()</code> receives <code>undefined</code> instead of the resolved value.
+  </div>
+
+  <h2>3. Promise Static Methods</h2>
+
+  <h3>Promise.all()</h3>
+  <pre>
+// Runs promises in parallel, resolves when ALL complete
+// Rejects immediately if ANY promise rejects
+const p1 = fetch("/api/users").then(r => r.json());
+const p2 = fetch("/api/posts").then(r => r.json());
+const p3 = fetch("/api/comments").then(r => r.json());
+
+Promise.all([p1, p2, p3])
+  .then(([users, posts, comments]) => {
+    console.log("Users:", users.length);
+    console.log("Posts:", posts.length);
+    console.log("Comments:", comments.length);
+  })
+  .catch(err => {
+    // If ANY request fails, we end up here
+    console.error("One of the requests failed:", err);
+  });
+</pre>
+
+  <h3>Promise.allSettled()</h3>
+  <pre>
+// Waits for ALL promises to settle (resolve or reject)
+// Never short-circuits - always returns all results
+const promises = [
+  Promise.resolve("Success 1"),
+  Promise.reject(new Error("Failure")),
+  Promise.resolve("Success 2")
+];
+
+Promise.allSettled(promises).then(results => {
+  results.forEach(result => {
+    if (result.status === "fulfilled") {
+      console.log("Value:", result.value);
+    } else {
+      console.log("Reason:", result.reason.message);
+    }
+  });
+});
+// Value: Success 1
+// Reason: Failure
+// Value: Success 2
+</pre>
+
+  <h3>Promise.race()</h3>
+  <pre>
+// Resolves/rejects with the FIRST promise to settle
+function timeout(ms) {
+  return new Promise((_, reject) =>
+    setTimeout(() => reject(new Error("Timeout!")), ms)
+  );
+}
+
+function fetchWithTimeout(url, ms) {
+  return Promise.race([
+    fetch(url),
+    timeout(ms)
+  ]);
+}
+
+// Usage: fetch that times out after 5 seconds
+fetchWithTimeout("https://api.example.com/data", 5000)
+  .then(response => response.json())
+  .catch(err => console.error(err.message));
+</pre>
+
+  <h3>Promise.any()</h3>
+  <pre>
+// Resolves with the FIRST promise that FULFILLS
+// Only rejects if ALL promises reject
+const mirrors = [
+  fetch("https://mirror1.example.com/data"),
+  fetch("https://mirror2.example.com/data"),
+  fetch("https://mirror3.example.com/data")
+];
+
+Promise.any(mirrors)
+  .then(response => {
+    console.log("Got response from fastest mirror");
+    return response.json();
+  })
+  .catch(err => {
+    // AggregateError - all promises rejected
+    console.error("All mirrors failed:", err.errors);
+  });
+</pre>
+
+  <table>
+    <tr><th>Method</th><th>Resolves When</th><th>Rejects When</th><th>Use Case</th></tr>
+    <tr><td><code>Promise.all</code></td><td>All fulfill</td><td>Any rejects</td><td>Multiple independent async ops needed together</td></tr>
+    <tr><td><code>Promise.allSettled</code></td><td>All settle</td><td>Never</td><td>Need results of all ops regardless of failure</td></tr>
+    <tr><td><code>Promise.race</code></td><td>First settles</td><td>First settles</td><td>Timeouts, first-response-wins</td></tr>
+    <tr><td><code>Promise.any</code></td><td>First fulfills</td><td>All reject</td><td>Fastest success from multiple sources</td></tr>
+  </table>
+
+  <h2>4. Async/Await</h2>
+
+  <p><code>async/await</code> is syntactic sugar over Promises that makes asynchronous code look and behave like synchronous code.</p>
+
+  <pre>
+// An async function always returns a Promise
+async function fetchUser(id) {
+  const response = await fetch(`/api/users/${id}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
+  }
+
+  const user = await response.json();
+  return user;
+}
+
+// The above is equivalent to:
+function fetchUserPromise(id) {
+  return fetch(`/api/users/${id}`)
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      return response.json();
+    });
+}
+
+// Rewriting the chain from earlier with async/await
+async function getUserOrderDetails(userId) {
+  const user = await getUser(userId);
+  console.log("User:", user);
+
+  const orders = await getOrders(user);
+  console.log("Orders:", orders);
+
+  const details = await getOrderDetails(orders[0]);
+  console.log("Details:", details);
+
+  return details;
+}
+</pre>
+
+  <h2>5. Error Handling with Async/Await</h2>
+
+  <pre>
+// Method 1: try/catch
+async function fetchData() {
+  try {
+    const response = await fetch("/api/data");
+    if (!response.ok) throw new Error("Request failed");
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("Error:", error.message);
+    return null; // or throw error to propagate
+  } finally {
+    console.log("Fetch attempt complete");
+  }
+}
+
+// Method 2: .catch() on the promise
+async function riskyOperation() {
+  const result = await someAsyncFunction().catch(err => {
+    console.error("Caught:", err);
+    return defaultValue;
+  });
+  return result;
+}
+
+// Method 3: Utility wrapper (Go-style error handling)
+async function to(promise) {
+  try {
+    const result = await promise;
+    return [null, result];
+  } catch (error) {
+    return [error, null];
+  }
+}
+
+// Usage
+async function main() {
+  const [err, user] = await to(fetchUser(1));
+  if (err) {
+    console.error("Failed to fetch user:", err);
+    return;
+  }
+  console.log("User:", user);
+}
+</pre>
+
+  <h2>6. Parallel vs Sequential Execution</h2>
+
+  <pre>
+// SEQUENTIAL - each await waits for the previous one
+async function sequential() {
+  console.time("sequential");
+  const a = await delay(1000, "A");  // 1 second
+  const b = await delay(1000, "B");  // 1 second
+  const c = await delay(1000, "C");  // 1 second
+  console.timeEnd("sequential"); // ~3 seconds
+  return [a, b, c];
+}
+
+// PARALLEL - all run at the same time
+async function parallel() {
+  console.time("parallel");
+  const [a, b, c] = await Promise.all([
+    delay(1000, "A"),
+    delay(1000, "B"),
+    delay(1000, "C")
+  ]);
+  console.timeEnd("parallel"); // ~1 second
+  return [a, b, c];
+}
+
+function delay(ms, value) {
+  return new Promise(resolve => setTimeout(() => resolve(value), ms));
+}
+</pre>
+
+  <div class="tip">
+    <strong>Performance Tip:</strong> When async operations are independent of each other, always use <code>Promise.all()</code> to run them in parallel instead of awaiting them sequentially. This can dramatically reduce total execution time.
+  </div>
+
+  <h2>7. Advanced Patterns</h2>
+
+  <h3>Async Iteration</h3>
+  <pre>
+// Processing items sequentially with async/await
+async function processItems(items) {
+  const results = [];
+  for (const item of items) {
+    const result = await processItem(item);
+    results.push(result);
+  }
+  return results;
+}
+
+// Processing with concurrency limit
+async function processWithLimit(items, limit) {
+  const results = [];
+  const executing = new Set();
+
+  for (const item of items) {
+    const promise = processItem(item).then(result => {
+      executing.delete(promise);
+      return result;
+    });
+    executing.add(promise);
+    results.push(promise);
+
+    if (executing.size >= limit) {
+      await Promise.race(executing);
+    }
+  }
+
+  return Promise.all(results);
+}
+</pre>
+
+  <h3>Retry Pattern</h3>
+  <pre>
+async function fetchWithRetry(url, maxRetries = 3, delayMs = 1000) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      console.warn(`Attempt ${attempt} failed: ${error.message}`);
+      if (attempt === maxRetries) throw error;
+      await new Promise(resolve => setTimeout(resolve, delayMs * attempt));
+    }
+  }
+}
+</pre>
+
+  <h2>8. Interview Predict-the-Output</h2>
+
+  <pre>
+// What is the output order?
+console.log("1");
+
+setTimeout(() => console.log("2"), 0);
+
+Promise.resolve().then(() => console.log("3"));
+
+console.log("4");
+
+// Output: 1, 4, 3, 2
+// Explanation:
+// 1 and 4 are synchronous (call stack)
+// 3 is a microtask (Promise) - runs before macrotasks
+// 2 is a macrotask (setTimeout) - runs last
+</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Promises and Async/Await Quiz",
+    "questions": [
+      {
+        "id": "promise1",
+        "type": "multiple-choice",
+        "question": "What are the three states of a Promise?",
+        "options": [
+          "waiting, done, error",
+          "pending, fulfilled, rejected",
+          "open, closed, failed",
+          "pending, resolved, failed"
+        ],
+        "answer": 1,
+        "explanation": "A Promise has exactly three states: pending (initial), fulfilled (resolved successfully), and rejected (failed with an error)."
+      },
+      {
+        "id": "promise2",
+        "type": "multiple-choice",
+        "question": "What does Promise.allSettled() do differently from Promise.all()?",
+        "options": [
+          "It runs promises sequentially instead of in parallel",
+          "It waits for all promises to settle, never short-circuiting on rejection",
+          "It only resolves when all promises reject",
+          "It resolves with the first settled promise"
+        ],
+        "answer": 1,
+        "explanation": "Promise.allSettled() always waits for all promises to complete (settle), regardless of whether they fulfill or reject. Promise.all() short-circuits on the first rejection."
+      },
+      {
+        "id": "promise3",
+        "type": "multiple-choice",
+        "question": "What is the output?\nconsole.log('A');\nPromise.resolve().then(() => console.log('B'));\nconsole.log('C');",
+        "options": ["A, B, C", "A, C, B", "B, A, C", "C, A, B"],
+        "answer": 1,
+        "explanation": "Synchronous code runs first (A, C), then microtasks (B). Promise .then() callbacks are microtasks that run after the current synchronous code completes."
+      },
+      {
+        "id": "promise4",
+        "type": "multiple-choice",
+        "question": "What does an async function always return?",
+        "options": ["undefined", "A callback", "A Promise", "The awaited value directly"],
+        "answer": 2,
+        "explanation": "An async function always returns a Promise. If you return a non-Promise value, it's automatically wrapped in Promise.resolve(). If you throw, it returns a rejected Promise."
+      },
+      {
+        "id": "promise5",
+        "type": "multiple-choice",
+        "question": "Which approach runs 3 independent API calls most efficiently?",
+        "options": [
+          "await call1(); await call2(); await call3();",
+          "await Promise.all([call1(), call2(), call3()]);",
+          "await Promise.race([call1(), call2(), call3()]);",
+          "call1().then(() => call2()).then(() => call3());"
+        ],
+        "answer": 1,
+        "explanation": "Promise.all() runs all three calls in parallel and waits for all to complete. Sequential awaits would be ~3x slower. Promise.race would only wait for the first one."
+      },
+      {
+        "id": "promise6",
+        "type": "multiple-choice",
+        "question": "What happens if you forget to use 'await' before an async function call?",
+        "options": [
+          "A syntax error occurs",
+          "The function runs synchronously",
+          "You get a Promise object instead of the resolved value",
+          "The function doesn't execute"
+        ],
+        "answer": 2,
+        "explanation": "Without await, the async function still executes and returns a Promise. But instead of getting the resolved value, you get the Promise object itself. This is a common source of bugs."
+      }
+    ]
+  }
+  </script>
+</article>

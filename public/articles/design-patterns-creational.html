@@ -1,0 +1,549 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Creational Design Patterns</h1>
+
+  <p>Creational patterns deal with object creation mechanisms, providing flexibility in what gets created, who creates it, how it's created, and when. These are among the most commonly asked patterns in interviews.</p>
+
+  <table>
+    <tr><th>Pattern</th><th>Purpose</th><th>Key Idea</th></tr>
+    <tr><td><strong>Singleton</strong></td><td>Ensure only one instance exists</td><td>Global access point; single instance</td></tr>
+    <tr><td><strong>Factory Method</strong></td><td>Delegate instantiation to subclasses</td><td>Define interface for creation; let subclasses decide</td></tr>
+    <tr><td><strong>Abstract Factory</strong></td><td>Create families of related objects</td><td>Factory of factories</td></tr>
+    <tr><td><strong>Builder</strong></td><td>Construct complex objects step by step</td><td>Separate construction from representation</td></tr>
+    <tr><td><strong>Prototype</strong></td><td>Clone existing objects</td><td>Copy instead of creating from scratch</td></tr>
+  </table>
+
+  <h2>1. Singleton Pattern</h2>
+
+  <p><strong>Intent:</strong> Ensure a class has exactly one instance and provide a global point of access to it.</p>
+
+  <div class="example">
+    <strong>When to use:</strong> Database connection pools, configuration managers, logging services, thread pools -- resources that should be shared and not duplicated.
+  </div>
+
+  <h3>Java: Thread-Safe Singleton</h3>
+  <pre>
+// Approach 1: Eager initialization
+public class DatabaseConnection {
+    private static final DatabaseConnection INSTANCE = new DatabaseConnection();
+
+    private DatabaseConnection() {
+        // Private constructor prevents external instantiation
+        System.out.println("Connecting to database...");
+    }
+
+    public static DatabaseConnection getInstance() {
+        return INSTANCE;
+    }
+
+    public void query(String sql) {
+        System.out.println("Executing: " + sql);
+    }
+}
+
+// Approach 2: Double-checked locking (lazy initialization)
+public class ConfigManager {
+    private static volatile ConfigManager instance;
+    private Map&lt;String, String&gt; config;
+
+    private ConfigManager() {
+        config = loadConfigFromFile();
+    }
+
+    public static ConfigManager getInstance() {
+        if (instance == null) {                    // First check (no lock)
+            synchronized (ConfigManager.class) {
+                if (instance == null) {             // Second check (with lock)
+                    instance = new ConfigManager();
+                }
+            }
+        }
+        return instance;
+    }
+
+    public String get(String key) {
+        return config.get(key);
+    }
+}
+
+// Approach 3: Enum singleton (recommended by Joshua Bloch)
+public enum Logger {
+    INSTANCE;
+
+    public void log(String message) {
+        System.out.println("[LOG] " + message);
+    }
+}
+// Usage: Logger.INSTANCE.log("Server started");
+  </pre>
+
+  <h3>Python Singleton</h3>
+  <pre>
+# Approach 1: Module-level instance (Pythonic way)
+# config.py
+class _ConfigManager:
+    def __init__(self):
+        self._config = self._load_config()
+
+    def _load_config(self):
+        return {"db_host": "localhost", "db_port": 5432}
+
+    def get(self, key):
+        return self._config.get(key)
+
+config = _ConfigManager()  # Module-level singleton
+# Usage: from config import config; config.get("db_host")
+
+
+# Approach 2: __new__ override
+class Singleton:
+    _instance = None
+
+    def __new__(cls, *args, **kwargs):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+class DatabasePool(Singleton):
+    def __init__(self, max_connections=10):
+        if not hasattr(self, '_initialized'):
+            self.max_connections = max_connections
+            self.connections = []
+            self._initialized = True
+
+# Both variables point to the same instance
+pool1 = DatabasePool(10)
+pool2 = DatabasePool(20)
+assert pool1 is pool2  # True
+  </pre>
+
+  <div class="warning">
+    <strong>Singleton Criticisms:</strong> Singletons make testing harder (global state), hide dependencies, and violate SRP (a class manages its own lifecycle). In interviews, mention these trade-offs. Modern alternatives: dependency injection frameworks (Spring, Guice).
+  </div>
+
+  <h2>2. Factory Method Pattern</h2>
+
+  <p><strong>Intent:</strong> Define an interface for creating objects, but let subclasses decide which class to instantiate.</p>
+
+  <div class="mermaid">
+    <pre>
+classDiagram
+    class NotificationFactory {
+        &lt;&lt;abstract&gt;&gt;
+        +createNotification() Notification
+        +send(message)
+    }
+    class EmailNotificationFactory {
+        +createNotification() EmailNotification
+    }
+    class SMSNotificationFactory {
+        +createNotification() SMSNotification
+    }
+    class Notification {
+        &lt;&lt;interface&gt;&gt;
+        +send(message)
+    }
+    class EmailNotification {
+        +send(message)
+    }
+    class SMSNotification {
+        +send(message)
+    }
+    NotificationFactory &lt;|-- EmailNotificationFactory
+    NotificationFactory &lt;|-- SMSNotificationFactory
+    Notification &lt;|.. EmailNotification
+    Notification &lt;|.. SMSNotification
+    </pre>
+  </div>
+
+  <pre>
+# Python: Factory Method
+from abc import ABC, abstractmethod
+
+class Notification(ABC):
+    @abstractmethod
+    def send(self, message: str) -> None:
+        pass
+
+class EmailNotification(Notification):
+    def __init__(self, email_address: str):
+        self.email_address = email_address
+
+    def send(self, message: str) -> None:
+        print(f"Sending email to {self.email_address}: {message}")
+
+class SMSNotification(Notification):
+    def __init__(self, phone_number: str):
+        self.phone_number = phone_number
+
+    def send(self, message: str) -> None:
+        print(f"Sending SMS to {self.phone_number}: {message}")
+
+class PushNotification(Notification):
+    def __init__(self, device_token: str):
+        self.device_token = device_token
+
+    def send(self, message: str) -> None:
+        print(f"Sending push to {self.device_token}: {message}")
+
+# Factory Method (Simple Factory variant)
+class NotificationFactory:
+    @staticmethod
+    def create(notification_type: str, **kwargs) -> Notification:
+        factories = {
+            "email": lambda: EmailNotification(kwargs["address"]),
+            "sms": lambda: SMSNotification(kwargs["phone"]),
+            "push": lambda: PushNotification(kwargs["token"]),
+        }
+        factory = factories.get(notification_type)
+        if not factory:
+            raise ValueError(f"Unknown notification type: {notification_type}")
+        return factory()
+
+# Usage -- client code doesn't know which class is created
+notification = NotificationFactory.create("email", address="user@example.com")
+notification.send("Welcome!")  # Sends email
+
+notification = NotificationFactory.create("sms", phone="+1234567890")
+notification.send("Your code is 1234")  # Sends SMS
+  </pre>
+
+  <h2>3. Abstract Factory Pattern</h2>
+
+  <p><strong>Intent:</strong> Provide an interface for creating <em>families</em> of related objects without specifying their concrete classes.</p>
+
+  <div class="example">
+    <strong>When to use:</strong> When you need to create multiple related objects that must be used together. Example: UI toolkit that creates buttons, text fields, and dropdowns in either a "light" or "dark" theme.
+  </div>
+
+  <pre>
+// Java: Abstract Factory for UI components
+public interface Button {
+    void render();
+    void onClick(Runnable action);
+}
+
+public interface TextField {
+    void render();
+    String getValue();
+}
+
+// Abstract Factory interface
+public interface UIFactory {
+    Button createButton(String label);
+    TextField createTextField(String placeholder);
+}
+
+// Light theme family
+public class LightButton implements Button {
+    private String label;
+    public LightButton(String label) { this.label = label; }
+    public void render() { System.out.println("[Light Button: " + label + "]"); }
+    public void onClick(Runnable action) { action.run(); }
+}
+
+public class LightTextField implements TextField {
+    public void render() { System.out.println("[Light TextField]"); }
+    public String getValue() { return "light_value"; }
+}
+
+public class LightUIFactory implements UIFactory {
+    public Button createButton(String label) { return new LightButton(label); }
+    public TextField createTextField(String placeholder) { return new LightTextField(); }
+}
+
+// Dark theme family
+public class DarkButton implements Button {
+    private String label;
+    public DarkButton(String label) { this.label = label; }
+    public void render() { System.out.println("[ Dark Button: " + label + " ]"); }
+    public void onClick(Runnable action) { action.run(); }
+}
+
+public class DarkTextField implements TextField {
+    public void render() { System.out.println("[ Dark TextField ]"); }
+    public String getValue() { return "dark_value"; }
+}
+
+public class DarkUIFactory implements UIFactory {
+    public Button createButton(String label) { return new DarkButton(label); }
+    public TextField createTextField(String placeholder) { return new DarkTextField(); }
+}
+
+// Client code works with ANY theme
+public class LoginForm {
+    private Button loginButton;
+    private TextField usernameField;
+
+    public LoginForm(UIFactory factory) {
+        this.loginButton = factory.createButton("Login");
+        this.usernameField = factory.createTextField("Username");
+    }
+
+    public void render() {
+        usernameField.render();
+        loginButton.render();
+    }
+}
+
+// Usage:
+UIFactory factory = isDarkMode ? new DarkUIFactory() : new LightUIFactory();
+LoginForm form = new LoginForm(factory);
+form.render();
+  </pre>
+
+  <h2>4. Builder Pattern</h2>
+
+  <p><strong>Intent:</strong> Separate the construction of a complex object from its representation, allowing the same construction process to create different representations.</p>
+
+  <div class="example">
+    <strong>When to use:</strong> When an object has many optional parameters (avoids "telescoping constructors"), or when construction requires multiple steps.
+  </div>
+
+  <pre>
+// Java: Builder pattern (most common interview version)
+public class HttpRequest {
+    private final String url;          // Required
+    private final String method;       // Required
+    private final Map&lt;String, String&gt; headers;
+    private final String body;
+    private final int timeout;
+    private final boolean followRedirects;
+
+    // Private constructor -- only Builder can create instances
+    private HttpRequest(Builder builder) {
+        this.url = builder.url;
+        this.method = builder.method;
+        this.headers = builder.headers;
+        this.body = builder.body;
+        this.timeout = builder.timeout;
+        this.followRedirects = builder.followRedirects;
+    }
+
+    public static class Builder {
+        // Required parameters
+        private final String url;
+        private final String method;
+
+        // Optional parameters with defaults
+        private Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();
+        private String body = null;
+        private int timeout = 30000;
+        private boolean followRedirects = true;
+
+        public Builder(String url, String method) {
+            this.url = url;
+            this.method = method;
+        }
+
+        public Builder header(String key, String value) {
+            this.headers.put(key, value);
+            return this;  // Return this for chaining
+        }
+
+        public Builder body(String body) {
+            this.body = body;
+            return this;
+        }
+
+        public Builder timeout(int timeout) {
+            this.timeout = timeout;
+            return this;
+        }
+
+        public Builder followRedirects(boolean follow) {
+            this.followRedirects = follow;
+            return this;
+        }
+
+        public HttpRequest build() {
+            // Validate before creating
+            if (url == null || url.isEmpty()) {
+                throw new IllegalStateException("URL is required");
+            }
+            return new HttpRequest(this);
+        }
+    }
+}
+
+// Usage -- clean, readable, flexible
+HttpRequest request = new HttpRequest.Builder("https://api.example.com/users", "POST")
+    .header("Content-Type", "application/json")
+    .header("Authorization", "Bearer token123")
+    .body("{\"name\": \"John\"}")
+    .timeout(5000)
+    .build();
+  </pre>
+
+  <h3>Python Builder</h3>
+  <pre>
+# Python: Builder with dataclass (more Pythonic)
+from dataclasses import dataclass, field
+from typing import Optional
+
+@dataclass
+class HttpRequest:
+    url: str
+    method: str
+    headers: dict = field(default_factory=dict)
+    body: Optional[str] = None
+    timeout: int = 30000
+    follow_redirects: bool = True
+
+# Python often uses keyword arguments instead of Builder pattern:
+request = HttpRequest(
+    url="https://api.example.com/users",
+    method="POST",
+    headers={"Content-Type": "application/json"},
+    body='{"name": "John"}',
+    timeout=5000
+)
+
+# For fluent-style builder (when needed):
+class QueryBuilder:
+    def __init__(self, table: str):
+        self._table = table
+        self._conditions = []
+        self._order_by = None
+        self._limit = None
+
+    def where(self, condition: str) -> 'QueryBuilder':
+        self._conditions.append(condition)
+        return self
+
+    def order_by(self, column: str, direction: str = "ASC") -> 'QueryBuilder':
+        self._order_by = f"{column} {direction}"
+        return self
+
+    def limit(self, n: int) -> 'QueryBuilder':
+        self._limit = n
+        return self
+
+    def build(self) -> str:
+        query = f"SELECT * FROM {self._table}"
+        if self._conditions:
+            query += " WHERE " + " AND ".join(self._conditions)
+        if self._order_by:
+            query += f" ORDER BY {self._order_by}"
+        if self._limit:
+            query += f" LIMIT {self._limit}"
+        return query
+
+# Usage:
+query = (QueryBuilder("users")
+    .where("age > 18")
+    .where("country = 'US'")
+    .order_by("name")
+    .limit(10)
+    .build())
+# "SELECT * FROM users WHERE age > 18 AND country = 'US' ORDER BY name ASC LIMIT 10"
+  </pre>
+
+  <h2>5. Prototype Pattern</h2>
+
+  <p><strong>Intent:</strong> Create new objects by copying an existing object (prototype) rather than creating from scratch.</p>
+
+  <div class="example">
+    <strong>When to use:</strong> When object creation is expensive (e.g., involves database queries, API calls, or complex initialization) and you need multiple similar objects.
+  </div>
+
+  <pre>
+# Python: Prototype pattern using copy
+import copy
+
+class GameCharacter:
+    def __init__(self, name, health, position, inventory, skills):
+        self.name = name
+        self.health = health
+        self.position = position
+        self.inventory = inventory  # List of items
+        self.skills = skills        # Complex nested object
+
+    def clone(self):
+        """Deep copy to create independent clone"""
+        return copy.deepcopy(self)
+
+# Create a base template (expensive setup)
+warrior_template = GameCharacter(
+    name="Warrior",
+    health=100,
+    position=(0, 0),
+    inventory=["sword", "shield", "health_potion"],
+    skills={"attack": 10, "defense": 8, "speed": 5}
+)
+
+# Clone and customize (cheap)
+warrior1 = warrior_template.clone()
+warrior1.name = "Aragorn"
+warrior1.position = (10, 20)
+
+warrior2 = warrior_template.clone()
+warrior2.name = "Boromir"
+warrior2.position = (30, 40)
+warrior2.inventory.append("horn_of_gondor")
+
+# warrior1 and warrior2 are independent objects
+assert warrior1.inventory != warrior2.inventory  # True -- independent copies
+  </pre>
+
+  <h2>Comparison: When to Use Which</h2>
+
+  <table>
+    <tr><th>Pattern</th><th>Use When</th><th>Real-World Example</th></tr>
+    <tr><td><strong>Singleton</strong></td><td>Exactly one instance needed globally</td><td>Connection pool, config manager, logger</td></tr>
+    <tr><td><strong>Factory Method</strong></td><td>Don't know which class to instantiate until runtime</td><td>Payment processors, notification services, parsers</td></tr>
+    <tr><td><strong>Abstract Factory</strong></td><td>Create families of related objects (consistent theme/variant)</td><td>UI themes, cross-platform UI, database drivers</td></tr>
+    <tr><td><strong>Builder</strong></td><td>Complex object with many optional parameters</td><td>HTTP requests, SQL queries, configuration objects</td></tr>
+    <tr><td><strong>Prototype</strong></td><td>Creating objects from scratch is expensive; copy and modify</td><td>Game characters, document templates, cached objects</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What problem does the Singleton pattern solve?",
+      "options": ["Creating objects with many parameters", "Ensuring exactly one instance of a class exists with global access", "Creating families of related objects", "Cloning existing objects"],
+      "answer": 1,
+      "explanation": "Singleton ensures a class has exactly one instance and provides a global access point. Common uses include database connection pools, configuration managers, and loggers where multiple instances would be wasteful or harmful."
+    },
+    {
+      "question": "When should you use the Builder pattern instead of a constructor with many parameters?",
+      "options": ["When the class has no parameters", "When the object has many optional parameters that would create 'telescoping constructors'", "When you need exactly one instance", "When creating families of objects"],
+      "answer": 1,
+      "explanation": "The Builder pattern solves the telescoping constructor problem where a class needs many constructors with different parameter combinations. Builder provides a clean, readable API for step-by-step construction with optional parameters and validation before building."
+    },
+    {
+      "question": "What is the key difference between Factory Method and Abstract Factory?",
+      "options": ["Factory Method creates one type of object; Abstract Factory creates families of related objects", "Factory Method is faster", "Abstract Factory is simpler", "There is no difference"],
+      "answer": 0,
+      "explanation": "Factory Method defines an interface for creating a single product (e.g., create a Notification). Abstract Factory creates entire families of related products that must be used together (e.g., create a Button AND TextField AND Dropdown that all match a theme)."
+    },
+    {
+      "question": "Why is the Enum Singleton recommended in Java (by Joshua Bloch)?",
+      "options": ["Enums are faster", "Enums automatically handle serialization, thread-safety, and prevent reflection attacks", "Enums use less memory", "Enums are easier to read"],
+      "answer": 1,
+      "explanation": "Java enums are inherently thread-safe, prevent creation of additional instances via reflection, and handle serialization correctly (always returning the same instance). Other Singleton implementations require explicit handling of these edge cases."
+    },
+    {
+      "question": "When would you use the Prototype pattern instead of a Factory?",
+      "options": ["When object creation is expensive (DB queries, complex initialization) and you need many similar objects that can be created by copying a template", "When you need exactly one object", "When the object has no mutable state", "When you don't know the object type at compile time"],
+      "answer": 0,
+      "explanation": "Prototype shines when creating objects from scratch is expensive. Instead of running expensive initialization each time, you clone an existing object and modify only what's different. This is common in game development, document templates, and cached configuration objects."
+    }
+  ]
+  </script>
+</article>

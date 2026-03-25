@@ -1,0 +1,585 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Python OOP for Interviews</h1>
+
+  <h2>1. Classes and Instances</h2>
+
+  <pre>
+class Person:
+    # Class attribute (shared across all instances)
+    species = "Homo sapiens"
+    _population = 0
+
+    def __init__(self, name, age):
+        # Instance attributes
+        self.name = name
+        self.age = age
+        Person._population += 1
+
+    def greet(self):
+        return f"Hi, I'm {self.name}, {self.age} years old."
+
+    @classmethod
+    def get_population(cls):
+        return cls._population
+
+    @classmethod
+    def from_birth_year(cls, name, birth_year):
+        """Alternative constructor"""
+        import datetime
+        age = datetime.date.today().year - birth_year
+        return cls(name, age)
+
+    @staticmethod
+    def is_adult(age):
+        """Doesn't need class or instance - utility method"""
+        return age >= 18
+
+    def __repr__(self):
+        return f"Person('{self.name}', {self.age})"
+
+    def __str__(self):
+        return f"{self.name} (age {self.age})"
+
+
+alice = Person("Alice", 30)
+bob = Person.from_birth_year("Bob", 1995)
+
+print(alice)                    # "Alice (age 30)"   (__str__)
+print(repr(alice))              # "Person('Alice', 30)" (__repr__)
+print(Person.is_adult(16))      # False
+print(Person.get_population())  # 2
+</pre>
+
+  <table>
+    <tr><th>Decorator</th><th>First Arg</th><th>Can Access</th><th>Use Case</th></tr>
+    <tr><td>None (instance method)</td><td><code>self</code></td><td>Instance + class</td><td>Most methods</td></tr>
+    <tr><td><code>@classmethod</code></td><td><code>cls</code></td><td>Class only</td><td>Alternative constructors, class-level operations</td></tr>
+    <tr><td><code>@staticmethod</code></td><td>None</td><td>Neither</td><td>Utility functions related to the class</td></tr>
+  </table>
+
+  <h2>2. Inheritance</h2>
+
+  <pre>
+class Animal:
+    def __init__(self, name, sound):
+        self.name = name
+        self.sound = sound
+
+    def speak(self):
+        return f"{self.name} says {self.sound}!"
+
+    def __str__(self):
+        return f"{self.__class__.__name__}('{self.name}')"
+
+
+class Dog(Animal):
+    def __init__(self, name, breed):
+        super().__init__(name, "Woof")
+        self.breed = breed
+
+    def fetch(self, item):
+        return f"{self.name} fetches the {item}!"
+
+
+class Cat(Animal):
+    def __init__(self, name, indoor=True):
+        super().__init__(name, "Meow")
+        self.indoor = indoor
+
+    def speak(self):
+        # Override parent method
+        base = super().speak()
+        return f"{base} {'(indoor cat)' if self.indoor else '(outdoor cat)'}"
+
+
+rex = Dog("Rex", "Labrador")
+whiskers = Cat("Whiskers", indoor=True)
+
+print(rex.speak())       # "Rex says Woof!"
+print(rex.fetch("ball")) # "Rex fetches the ball!"
+print(whiskers.speak())  # "Whiskers says Meow! (indoor cat)"
+
+print(isinstance(rex, Dog))     # True
+print(isinstance(rex, Animal))  # True
+print(issubclass(Dog, Animal))  # True
+</pre>
+
+  <h2>3. Multiple Inheritance and MRO</h2>
+
+  <pre>
+class A:
+    def method(self):
+        return "A"
+
+class B(A):
+    def method(self):
+        return "B"
+
+class C(A):
+    def method(self):
+        return "C"
+
+class D(B, C):
+    pass
+
+d = D()
+print(d.method())  # "B"
+
+# Method Resolution Order (MRO) - C3 linearization
+print(D.__mro__)
+# (D, B, C, A, object)
+# Python searches: D -> B -> C -> A -> object
+
+# Practical multiple inheritance with super()
+class Loggable:
+    def log(self, message):
+        print(f"[{self.__class__.__name__}] {message}")
+
+class Serializable:
+    def serialize(self):
+        import json
+        return json.dumps(self.__dict__)
+
+class User(Loggable, Serializable):
+    def __init__(self, name, email):
+        self.name = name
+        self.email = email
+
+    def save(self):
+        self.log(f"Saving user {self.name}")
+        data = self.serialize()
+        self.log(f"Serialized: {data}")
+        return data
+
+user = User("Alice", "alice@example.com")
+user.save()
+# [User] Saving user Alice
+# [User] Serialized: {"name": "Alice", "email": "alice@example.com"}
+
+# Cooperative multiple inheritance with super()
+class Base:
+    def __init__(self, **kwargs):
+        pass  # Absorb remaining kwargs
+
+class NameMixin(Base):
+    def __init__(self, name, **kwargs):
+        super().__init__(**kwargs)
+        self.name = name
+
+class AgeMixin(Base):
+    def __init__(self, age, **kwargs):
+        super().__init__(**kwargs)
+        self.age = age
+
+class Person2(NameMixin, AgeMixin):
+    def __init__(self, name, age, **kwargs):
+        super().__init__(name=name, age=age, **kwargs)
+
+p = Person2(name="Alice", age=30)
+print(p.name, p.age)  # Alice 30
+</pre>
+
+  <h2>4. Dunder (Magic) Methods</h2>
+
+  <pre>
+class Vector:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    # String representations
+    def __repr__(self):
+        return f"Vector({self.x}, {self.y})"
+
+    def __str__(self):
+        return f"({self.x}, {self.y})"
+
+    # Arithmetic operators
+    def __add__(self, other):
+        return Vector(self.x + other.x, self.y + other.y)
+
+    def __sub__(self, other):
+        return Vector(self.x - other.x, self.y - other.y)
+
+    def __mul__(self, scalar):
+        return Vector(self.x * scalar, self.y * scalar)
+
+    def __rmul__(self, scalar):
+        return self.__mul__(scalar)
+
+    # Comparison
+    def __eq__(self, other):
+        return self.x == other.x and self.y == other.y
+
+    def __lt__(self, other):
+        return self.magnitude() < other.magnitude()
+
+    # Unary operators
+    def __neg__(self):
+        return Vector(-self.x, -self.y)
+
+    def __abs__(self):
+        return self.magnitude()
+
+    # Container-like behavior
+    def __len__(self):
+        return 2
+
+    def __getitem__(self, index):
+        if index == 0: return self.x
+        if index == 1: return self.y
+        raise IndexError("Vector index out of range")
+
+    def __iter__(self):
+        yield self.x
+        yield self.y
+
+    # Boolean
+    def __bool__(self):
+        return self.x != 0 or self.y != 0
+
+    # Hashable (needed for use in sets/dict keys)
+    def __hash__(self):
+        return hash((self.x, self.y))
+
+    def magnitude(self):
+        return (self.x**2 + self.y**2) ** 0.5
+
+
+v1 = Vector(3, 4)
+v2 = Vector(1, 2)
+
+print(v1 + v2)      # (4, 6)
+print(v1 - v2)      # (2, 2)
+print(v1 * 3)       # (9, 12)
+print(3 * v1)       # (9, 12) (__rmul__)
+print(abs(v1))       # 5.0
+print(list(v1))      # [3, 4]
+print(v1[0])         # 3
+print(v1 == Vector(3, 4))  # True
+</pre>
+
+  <table>
+    <tr><th>Category</th><th>Methods</th></tr>
+    <tr><td>Construction/Destruction</td><td><code>__init__</code>, <code>__new__</code>, <code>__del__</code></td></tr>
+    <tr><td>String</td><td><code>__str__</code>, <code>__repr__</code>, <code>__format__</code></td></tr>
+    <tr><td>Comparison</td><td><code>__eq__</code>, <code>__lt__</code>, <code>__le__</code>, <code>__gt__</code>, <code>__ge__</code>, <code>__ne__</code></td></tr>
+    <tr><td>Arithmetic</td><td><code>__add__</code>, <code>__sub__</code>, <code>__mul__</code>, <code>__truediv__</code>, <code>__mod__</code>, <code>__pow__</code></td></tr>
+    <tr><td>Container</td><td><code>__len__</code>, <code>__getitem__</code>, <code>__setitem__</code>, <code>__delitem__</code>, <code>__contains__</code></td></tr>
+    <tr><td>Iteration</td><td><code>__iter__</code>, <code>__next__</code></td></tr>
+    <tr><td>Context Manager</td><td><code>__enter__</code>, <code>__exit__</code></td></tr>
+    <tr><td>Callable</td><td><code>__call__</code></td></tr>
+    <tr><td>Attribute Access</td><td><code>__getattr__</code>, <code>__setattr__</code>, <code>__delattr__</code></td></tr>
+  </table>
+
+  <h2>5. Property Decorators</h2>
+
+  <pre>
+class Temperature:
+    def __init__(self, celsius=0):
+        self._celsius = celsius  # "private" by convention
+
+    @property
+    def celsius(self):
+        """Getter for celsius"""
+        return self._celsius
+
+    @celsius.setter
+    def celsius(self, value):
+        """Setter with validation"""
+        if value < -273.15:
+            raise ValueError("Temperature below absolute zero!")
+        self._celsius = value
+
+    @property
+    def fahrenheit(self):
+        """Computed property"""
+        return self._celsius * 9/5 + 32
+
+    @fahrenheit.setter
+    def fahrenheit(self, value):
+        self.celsius = (value - 32) * 5/9
+
+    @property
+    def kelvin(self):
+        return self._celsius + 273.15
+
+
+temp = Temperature(100)
+print(temp.celsius)      # 100
+print(temp.fahrenheit)   # 212.0
+print(temp.kelvin)       # 373.15
+
+temp.fahrenheit = 32
+print(temp.celsius)      # 0.0
+
+# temp.celsius = -300   # ValueError: Temperature below absolute zero!
+</pre>
+
+  <h2>6. Abstract Base Classes</h2>
+
+  <pre>
+from abc import ABC, abstractmethod
+
+class Shape(ABC):
+    @abstractmethod
+    def area(self):
+        """Must be implemented by subclasses"""
+        pass
+
+    @abstractmethod
+    def perimeter(self):
+        pass
+
+    def describe(self):
+        """Concrete method (inherited by subclasses)"""
+        return f"{self.__class__.__name__}: area={self.area():.2f}, perimeter={self.perimeter():.2f}"
+
+
+class Circle(Shape):
+    def __init__(self, radius):
+        self.radius = radius
+
+    def area(self):
+        import math
+        return math.pi * self.radius ** 2
+
+    def perimeter(self):
+        import math
+        return 2 * math.pi * self.radius
+
+
+class Rectangle(Shape):
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
+    def area(self):
+        return self.width * self.height
+
+    def perimeter(self):
+        return 2 * (self.width + self.height)
+
+
+# shape = Shape()  # TypeError: Can't instantiate abstract class
+circle = Circle(5)
+rect = Rectangle(4, 6)
+
+print(circle.describe())  # "Circle: area=78.54, perimeter=31.42"
+print(rect.describe())    # "Rectangle: area=24.00, perimeter=20.00"
+
+# Check if something implements an interface
+print(isinstance(circle, Shape))  # True
+</pre>
+
+  <h2>7. Metaclasses</h2>
+
+  <pre>
+# A metaclass is a class whose instances are classes
+# type is the default metaclass
+
+# Creating a class with type()
+MyClass = type("MyClass", (object,), {
+    "x": 42,
+    "greet": lambda self: f"Hello from {self.__class__.__name__}"
+})
+
+obj = MyClass()
+print(obj.x)       # 42
+print(obj.greet())  # "Hello from MyClass"
+
+# Custom metaclass
+class SingletonMeta(type):
+    _instances = {}
+
+    def __call__(cls, *args, **kwargs):
+        if cls not in cls._instances:
+            cls._instances[cls] = super().__call__(*args, **kwargs)
+        return cls._instances[cls]
+
+
+class Database(metaclass=SingletonMeta):
+    def __init__(self, url="localhost"):
+        self.url = url
+        self.connected = False
+
+    def connect(self):
+        self.connected = True
+
+
+db1 = Database("server1")
+db2 = Database("server2")
+print(db1 is db2)  # True (same instance)
+print(db1.url)     # "server1" (first call's args used)
+
+# Metaclass for auto-registering subclasses
+class PluginMeta(type):
+    registry = {}
+
+    def __new__(mcs, name, bases, namespace):
+        cls = super().__new__(mcs, name, bases, namespace)
+        if bases:  # Don't register the base class itself
+            PluginMeta.registry[name] = cls
+        return cls
+
+
+class Plugin(metaclass=PluginMeta):
+    pass
+
+class AuthPlugin(Plugin):
+    def execute(self):
+        return "Authenticating..."
+
+class LogPlugin(Plugin):
+    def execute(self):
+        return "Logging..."
+
+print(PluginMeta.registry)
+# {"AuthPlugin": &lt;class AuthPlugin&gt;, "LogPlugin": &lt;class LogPlugin&gt;}
+
+# Instantiate by name
+plugin = PluginMeta.registry["AuthPlugin"]()
+print(plugin.execute())  # "Authenticating..."
+</pre>
+
+  <h2>8. dataclasses (Python 3.7+)</h2>
+
+  <pre>
+from dataclasses import dataclass, field
+from typing import List
+
+@dataclass
+class Point:
+    x: float
+    y: float
+
+    def distance_to(self, other):
+        return ((self.x - other.x)**2 + (self.y - other.y)**2) ** 0.5
+
+# Auto-generates __init__, __repr__, __eq__
+p1 = Point(3, 4)
+p2 = Point(3, 4)
+print(p1)         # Point(x=3, y=4)
+print(p1 == p2)   # True
+
+@dataclass(order=True)  # Adds comparison methods
+class Student:
+    sort_index: float = field(init=False, repr=False)
+    name: str
+    grade: float
+    courses: List[str] = field(default_factory=list)
+
+    def __post_init__(self):
+        self.sort_index = self.grade  # Sort by grade
+
+s1 = Student("Alice", 3.8)
+s2 = Student("Bob", 3.5)
+print(s1 > s2)  # True (compares by sort_index/grade)
+
+@dataclass(frozen=True)  # Immutable (hashable)
+class Color:
+    r: int
+    g: int
+    b: int
+
+red = Color(255, 0, 0)
+# red.r = 128  # FrozenInstanceError
+colors = {red: "Red"}  # Can be used as dict key
+</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Python OOP Quiz",
+    "questions": [
+      {
+        "id": "pyoop1",
+        "type": "multiple-choice",
+        "question": "What is the MRO for class D(B, C) where B(A) and C(A)?",
+        "options": ["D, A, B, C, object", "D, B, C, A, object", "D, B, A, C, object", "D, C, B, A, object"],
+        "answer": 1,
+        "explanation": "Python uses C3 linearization. For D(B, C) with B(A) and C(A), the MRO is D -> B -> C -> A -> object. It preserves the order specified in the class definition while ensuring each class appears only once."
+      },
+      {
+        "id": "pyoop2",
+        "type": "multiple-choice",
+        "question": "What is the difference between @classmethod and @staticmethod?",
+        "options": [
+          "There is no difference",
+          "@classmethod receives the class as first argument; @staticmethod receives nothing",
+          "@staticmethod receives the instance; @classmethod receives the class",
+          "@classmethod can only be called on the class, not on instances"
+        ],
+        "answer": 1,
+        "explanation": "@classmethod receives 'cls' (the class) as its first argument and can access/modify class state. @staticmethod receives no implicit first argument and is essentially a regular function that lives inside the class namespace."
+      },
+      {
+        "id": "pyoop3",
+        "type": "multiple-choice",
+        "question": "What does the @property decorator do?",
+        "options": [
+          "Makes an attribute read-only",
+          "Turns a method into an attribute-like accessor with optional getter/setter/deleter",
+          "Makes an attribute private",
+          "Prevents attribute modification"
+        ],
+        "answer": 1,
+        "explanation": "@property allows you to define methods that are accessed like attributes. You can define getter, setter, and deleter methods to control how a property is accessed, set, and deleted."
+      },
+      {
+        "id": "pyoop4",
+        "type": "multiple-choice",
+        "question": "What happens if you try to instantiate an abstract class (ABC with abstract methods)?",
+        "options": [
+          "It creates an instance with None for abstract methods",
+          "It raises a TypeError",
+          "It creates an instance but calling abstract methods raises NotImplementedError",
+          "It silently succeeds"
+        ],
+        "answer": 1,
+        "explanation": "Attempting to instantiate an abstract class raises TypeError. All abstract methods must be implemented by a concrete subclass before it can be instantiated."
+      },
+      {
+        "id": "pyoop5",
+        "type": "multiple-choice",
+        "question": "What is __repr__ primarily used for?",
+        "options": [
+          "User-friendly display of an object",
+          "An unambiguous developer-friendly representation, ideally valid Python to recreate the object",
+          "Serializing objects to JSON",
+          "Converting objects to strings for file I/O"
+        ],
+        "answer": 1,
+        "explanation": "__repr__ should return an unambiguous string representation of the object, ideally one that could recreate it (e.g., \"Point(3, 4)\"). __str__ is for human-readable display. If only one is defined, define __repr__."
+      },
+      {
+        "id": "pyoop6",
+        "type": "multiple-choice",
+        "question": "What does @dataclass(frozen=True) do?",
+        "options": [
+          "Makes the class faster by caching attribute access",
+          "Makes instances immutable and hashable",
+          "Prevents subclassing",
+          "Freezes the class so no new methods can be added"
+        ],
+        "answer": 1,
+        "explanation": "frozen=True makes dataclass instances immutable (attempting to set attributes raises FrozenInstanceError). This also makes them hashable, so they can be used as dictionary keys or in sets."
+      }
+    ]
+  }
+  </script>
+</article>

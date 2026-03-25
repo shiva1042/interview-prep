@@ -1,0 +1,440 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>How the Internet Works</h1>
+  <p>This is one of the most classic interview questions in software engineering: <strong>"What happens when you type a URL into your browser and press Enter?"</strong> A thorough answer demonstrates understanding of networking, protocols, security, and browser internals. This guide covers every layer in depth.</p>
+
+  <h2>1. What Happens When You Type a URL</h2>
+  <p>Here is the complete end-to-end flow, from keystroke to rendered page:</p>
+
+  <pre>
+  User types: https://www.example.com/page
+
+  Step 1:  Browser parses the URL (scheme, host, path)
+  Step 2:  Browser checks its local cache (memory cache, disk cache)
+  Step 3:  DNS resolution - translate domain to IP address
+  Step 4:  TCP connection - three-way handshake
+  Step 5:  TLS/SSL handshake (for HTTPS)
+  Step 6:  HTTP request sent to server
+  Step 7:  Server processes request, returns HTTP response
+  Step 8:  Browser receives response, parses HTML
+  Step 9:  Browser fetches sub-resources (CSS, JS, images)
+  Step 10: Browser renders the page (DOM, CSSOM, layout, paint)
+  </pre>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> Interviewers love this question because you can go as deep as you want. Start with the high-level flow, then offer to dive deeper into any layer. The best candidates can talk for 10-15 minutes on this single question.
+  </div>
+
+  <h2>2. DNS Resolution Step-by-Step</h2>
+  <p>The Domain Name System (DNS) translates human-readable domain names (like <code>www.example.com</code>) into IP addresses (like <code>93.184.216.34</code>).</p>
+
+  <h3>DNS Lookup Order</h3>
+  <pre>
+  1. Browser DNS cache
+       |  (miss)
+       v
+  2. OS DNS cache (e.g., /etc/hosts on Linux)
+       |  (miss)
+       v
+  3. Router DNS cache
+       |  (miss)
+       v
+  4. ISP's Recursive DNS Resolver
+       |
+       |--- Queries Root Name Server (.)
+       |       "Who handles .com?"
+       |
+       |--- Queries TLD Name Server (.com)
+       |       "Who handles example.com?"
+       |
+       |--- Queries Authoritative Name Server (example.com)
+       |       "What is the IP for www.example.com?"
+       |
+       v
+  5. IP address returned: 93.184.216.34
+     (cached at each level with TTL)
+  </pre>
+
+  <h3>DNS Record Types</h3>
+  <table>
+    <tr><th>Record Type</th><th>Purpose</th><th>Example</th></tr>
+    <tr><td><code>A</code></td><td>Maps domain to IPv4 address</td><td><code>example.com -&gt; 93.184.216.34</code></td></tr>
+    <tr><td><code>AAAA</code></td><td>Maps domain to IPv6 address</td><td><code>example.com -&gt; 2606:2800:220:1:...</code></td></tr>
+    <tr><td><code>CNAME</code></td><td>Alias to another domain</td><td><code>www.example.com -&gt; example.com</code></td></tr>
+    <tr><td><code>MX</code></td><td>Mail server for the domain</td><td><code>example.com -&gt; mail.example.com</code></td></tr>
+    <tr><td><code>NS</code></td><td>Authoritative name server</td><td><code>example.com -&gt; ns1.example.com</code></td></tr>
+    <tr><td><code>TXT</code></td><td>Arbitrary text (SPF, DKIM, verification)</td><td><code>v=spf1 include:_spf.google.com</code></td></tr>
+    <tr><td><code>SOA</code></td><td>Start of Authority - zone metadata</td><td>Primary NS, admin email, serial</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>Example:</strong> You can inspect DNS records yourself using <code>dig</code> or <code>nslookup</code>:
+    <pre>
+$ dig www.example.com A +short
+93.184.216.34
+
+$ dig example.com MX +short
+10 mail.example.com
+
+$ nslookup www.example.com
+Server:  8.8.8.8
+Address: 8.8.8.8#53
+Name:    www.example.com
+Address: 93.184.216.34
+    </pre>
+  </div>
+
+  <h2>3. TCP/IP Basics</h2>
+  <p>The Internet uses a layered protocol model. Here is the TCP/IP model compared to the OSI model:</p>
+
+  <table>
+    <tr><th>OSI Layer</th><th>TCP/IP Layer</th><th>Protocols</th><th>What It Does</th></tr>
+    <tr><td>7 - Application</td><td rowspan="3">Application</td><td>HTTP, HTTPS, FTP, SMTP, DNS</td><td>User-facing protocols</td></tr>
+    <tr><td>6 - Presentation</td><td>SSL/TLS, JPEG, ASCII</td><td>Data format, encryption</td></tr>
+    <tr><td>5 - Session</td><td>Sockets, Sessions</td><td>Connection management</td></tr>
+    <tr><td>4 - Transport</td><td>Transport</td><td>TCP, UDP</td><td>Reliable delivery, ports</td></tr>
+    <tr><td>3 - Network</td><td>Internet</td><td>IP, ICMP, ARP</td><td>Routing, addressing</td></tr>
+    <tr><td>2 - Data Link</td><td rowspan="2">Network Access</td><td>Ethernet, Wi-Fi (802.11)</td><td>Local network frames</td></tr>
+    <tr><td>1 - Physical</td><td>Cables, Radio waves</td><td>Physical transmission</td></tr>
+  </table>
+
+  <h3>TCP Three-Way Handshake</h3>
+  <pre>
+  Client                          Server
+    |                                |
+    |  ---- SYN (seq=x) ----------&gt; |   Step 1: Client sends SYN
+    |                                |
+    |  &lt;--- SYN-ACK (seq=y,ack=x+1) |   Step 2: Server responds with SYN-ACK
+    |                                |
+    |  ---- ACK (ack=y+1) --------&gt; |   Step 3: Client sends ACK
+    |                                |
+    |   Connection Established!      |
+    |   (data can now flow)          |
+  </pre>
+
+  <h3>TCP vs UDP</h3>
+  <table>
+    <tr><th>Feature</th><th>TCP</th><th>UDP</th></tr>
+    <tr><td>Connection</td><td>Connection-oriented (handshake)</td><td>Connectionless</td></tr>
+    <tr><td>Reliability</td><td>Guaranteed delivery, ordering</td><td>No guarantee</td></tr>
+    <tr><td>Speed</td><td>Slower (overhead)</td><td>Faster (minimal overhead)</td></tr>
+    <tr><td>Use Cases</td><td>HTTP, email, file transfer</td><td>Video streaming, DNS, gaming</td></tr>
+    <tr><td>Flow Control</td><td>Yes (windowing)</td><td>No</td></tr>
+    <tr><td>Header Size</td><td>20-60 bytes</td><td>8 bytes</td></tr>
+  </table>
+
+  <h2>4. The HTTP Request Lifecycle</h2>
+  <h3>HTTP Request Structure</h3>
+  <pre>
+GET /page HTTP/1.1
+Host: www.example.com
+User-Agent: Mozilla/5.0 (...)
+Accept: text/html,application/xhtml+xml
+Accept-Language: en-US,en;q=0.9
+Accept-Encoding: gzip, deflate, br
+Connection: keep-alive
+Cookie: session_id=abc123
+  </pre>
+
+  <h3>HTTP Response Structure</h3>
+  <pre>
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=UTF-8
+Content-Length: 15234
+Cache-Control: max-age=3600
+Set-Cookie: session_id=abc123; HttpOnly; Secure
+X-Content-Type-Options: nosniff
+Content-Encoding: gzip
+
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;...&lt;/html&gt;
+  </pre>
+
+  <h3>HTTP Status Codes</h3>
+  <table>
+    <tr><th>Range</th><th>Category</th><th>Common Codes</th></tr>
+    <tr><td>1xx</td><td>Informational</td><td><code>100 Continue</code>, <code>101 Switching Protocols</code></td></tr>
+    <tr><td>2xx</td><td>Success</td><td><code>200 OK</code>, <code>201 Created</code>, <code>204 No Content</code></td></tr>
+    <tr><td>3xx</td><td>Redirection</td><td><code>301 Moved Permanently</code>, <code>302 Found</code>, <code>304 Not Modified</code></td></tr>
+    <tr><td>4xx</td><td>Client Error</td><td><code>400 Bad Request</code>, <code>401 Unauthorized</code>, <code>403 Forbidden</code>, <code>404 Not Found</code>, <code>429 Too Many Requests</code></td></tr>
+    <tr><td>5xx</td><td>Server Error</td><td><code>500 Internal Server Error</code>, <code>502 Bad Gateway</code>, <code>503 Service Unavailable</code></td></tr>
+  </table>
+
+  <h3>HTTP/1.1 vs HTTP/2 vs HTTP/3</h3>
+  <table>
+    <tr><th>Feature</th><th>HTTP/1.1</th><th>HTTP/2</th><th>HTTP/3</th></tr>
+    <tr><td>Multiplexing</td><td>No (one request per connection)</td><td>Yes (streams over single TCP)</td><td>Yes (streams over QUIC/UDP)</td></tr>
+    <tr><td>Header Compression</td><td>No</td><td>HPACK</td><td>QPACK</td></tr>
+    <tr><td>Server Push</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Transport</td><td>TCP</td><td>TCP</td><td>QUIC (over UDP)</td></tr>
+    <tr><td>Head-of-Line Blocking</td><td>Yes</td><td>Partially (TCP level)</td><td>No</td></tr>
+  </table>
+
+  <h2>5. SSL/TLS Handshake</h2>
+  <p>When you access an HTTPS URL, the TLS handshake happens after the TCP handshake but before any HTTP data is exchanged.</p>
+
+  <pre>
+  Client                                  Server
+    |                                        |
+    | --- ClientHello -----------------&gt;     |  (supported cipher suites, TLS version, random)
+    |                                        |
+    |     &lt;--- ServerHello ----------------  |  (chosen cipher suite, random)
+    |     &lt;--- Certificate ----------------  |  (server's X.509 certificate)
+    |     &lt;--- ServerKeyExchange ----------  |  (DH/ECDH parameters)
+    |     &lt;--- ServerHelloDone -----------   |
+    |                                        |
+    | --- ClientKeyExchange -----------&gt;     |  (pre-master secret, encrypted with server's public key)
+    | --- ChangeCipherSpec ------------&gt;     |  (switching to encrypted communication)
+    | --- Finished (encrypted) --------&gt;     |
+    |                                        |
+    |     &lt;--- ChangeCipherSpec -----------  |
+    |     &lt;--- Finished (encrypted) ------   |
+    |                                        |
+    |   Secure channel established!          |
+    |   (symmetric encryption using          |
+    |    derived session keys)               |
+  </pre>
+
+  <div class="tip">
+    <strong>Key Concept:</strong> TLS uses <strong>asymmetric encryption</strong> (public/private keys) only during the handshake to securely exchange a shared secret. All subsequent communication uses faster <strong>symmetric encryption</strong> (e.g., AES-256-GCM) with the derived session keys.
+  </div>
+
+  <h3>Certificate Chain of Trust</h3>
+  <pre>
+  Root CA (pre-installed in browser/OS)
+      |
+      +-- Intermediate CA (signed by Root CA)
+              |
+              +-- Server Certificate (signed by Intermediate CA)
+                    "www.example.com"
+  </pre>
+  <p>The browser validates: (1) the certificate is not expired, (2) the domain matches, (3) the chain traces back to a trusted Root CA, (4) the certificate has not been revoked (CRL or OCSP check).</p>
+
+  <h2>6. IP Routing</h2>
+  <p>Once the destination IP is known, packets must traverse multiple networks to reach the server.</p>
+
+  <pre>
+  Your Computer (192.168.1.100)
+       |
+  Home Router / Default Gateway (192.168.1.1)
+       |
+  ISP Router (various hops)
+       |
+  Internet Backbone (Tier 1/2 providers)
+       |  (BGP routing between autonomous systems)
+       |
+  Destination Network Edge Router
+       |
+  Load Balancer / Reverse Proxy
+       |
+  Web Server (93.184.216.34)
+  </pre>
+
+  <p>Key routing concepts:</p>
+  <ul>
+    <li><strong>Routing Table:</strong> Each router has a table mapping destination IP ranges to next-hop addresses</li>
+    <li><strong>BGP (Border Gateway Protocol):</strong> The protocol that routes traffic between autonomous systems (large networks)</li>
+    <li><strong>TTL (Time to Live):</strong> Each IP packet has a TTL that decrements at each hop; prevents infinite loops</li>
+    <li><strong>NAT (Network Address Translation):</strong> Your router translates your private IP (192.168.x.x) to its public IP for outbound traffic</li>
+    <li><strong>Traceroute:</strong> Tool that shows each hop along the path (<code>traceroute www.example.com</code>)</li>
+  </ul>
+
+  <h2>7. CDN (Content Delivery Network)</h2>
+  <p>CDNs distribute content to edge servers worldwide, reducing latency by serving content from a geographically closer location.</p>
+
+  <pre>
+  Without CDN:
+  User in Tokyo -------- 200ms --------&gt; Origin in New York
+
+  With CDN:
+  User in Tokyo --- 20ms ---&gt; CDN Edge in Tokyo --- (cached) ---&gt; Response!
+                                    |
+                              (cache miss? fetch from origin,
+                               then cache for future requests)
+  </pre>
+
+  <h3>How CDN Works</h3>
+  <ol>
+    <li>DNS for the domain resolves to the CDN's network (via CNAME)</li>
+    <li>CDN's DNS uses anycast or geolocation to route to the nearest edge server</li>
+    <li>Edge server checks its cache for the requested resource</li>
+    <li>On cache hit: return cached content immediately</li>
+    <li>On cache miss: fetch from origin server, cache it, then return to user</li>
+  </ol>
+
+  <table>
+    <tr><th>CDN Provider</th><th>Notable Features</th></tr>
+    <tr><td>CloudFlare</td><td>DDoS protection, Workers (edge computing), free tier</td></tr>
+    <tr><td>AWS CloudFront</td><td>Deep AWS integration, Lambda@Edge</td></tr>
+    <tr><td>Akamai</td><td>Largest network, enterprise focus</td></tr>
+    <tr><td>Fastly</td><td>Real-time purging, VCL configuration, edge compute</td></tr>
+  </table>
+
+  <h2>8. Browser Rendering Pipeline</h2>
+  <p>Once the browser receives the HTML response, it must parse and render the page. This is a multi-step process:</p>
+
+  <pre>
+  HTML bytes -&gt; Characters -&gt; Tokens -&gt; Nodes -&gt; DOM Tree
+  CSS bytes  -&gt; Characters -&gt; Tokens -&gt; Nodes -&gt; CSSOM Tree
+
+  DOM + CSSOM = Render Tree
+       |
+       v
+  Layout (calculate positions and sizes)
+       |
+       v
+  Paint (fill in pixels - colors, borders, shadows, text)
+       |
+       v
+  Composite (combine layers, handle z-index, transforms)
+       |
+       v
+  Display on screen
+  </pre>
+
+  <h3>Critical Rendering Path Optimizations</h3>
+  <ul>
+    <li><strong>CSS is render-blocking:</strong> The browser won't render until CSSOM is built. Put CSS in <code>&lt;head&gt;</code> and keep it minimal.</li>
+    <li><strong>JavaScript is parser-blocking:</strong> <code>&lt;script&gt;</code> tags block HTML parsing. Use <code>async</code> or <code>defer</code> attributes.</li>
+    <li><strong><code>async</code> vs <code>defer</code>:</strong> <code>async</code> downloads and executes as soon as ready (no order guarantee). <code>defer</code> downloads in parallel but executes after HTML parsing, in order.</li>
+    <li><strong>Preload/Prefetch:</strong> <code>&lt;link rel="preload"&gt;</code> for critical resources, <code>&lt;link rel="prefetch"&gt;</code> for next-page resources.</li>
+    <li><strong>Lazy loading:</strong> <code>&lt;img loading="lazy"&gt;</code> defers off-screen images.</li>
+  </ul>
+
+  <div class="warning">
+    <strong>Common Pitfall:</strong> Placing <code>&lt;script&gt;</code> tags in the <code>&lt;head&gt;</code> without <code>defer</code> or <code>async</code> blocks the entire page rendering until the script downloads and executes. This is one of the most common performance mistakes.
+  </div>
+
+  <h3>Reflow vs Repaint</h3>
+  <table>
+    <tr><th>Reflow (Layout)</th><th>Repaint</th></tr>
+    <tr><td>Triggered when geometry changes (width, height, position)</td><td>Triggered when visual properties change (color, visibility)</td></tr>
+    <tr><td>More expensive - recalculates layout for affected elements and children</td><td>Less expensive - just redraws pixels</td></tr>
+    <tr><td>Examples: adding/removing DOM nodes, changing width, resizing window</td><td>Examples: changing background-color, box-shadow, outline</td></tr>
+  </table>
+
+  <h2>9. Putting It All Together: Complete Flow Diagram</h2>
+  <pre>
+  [User types URL]
+       |
+  [URL Parsing: scheme=https, host=www.example.com, path=/page]
+       |
+  [Check browser cache] --hit--&gt; [Return cached response]
+       |  (miss)
+  [DNS Resolution] --cached--&gt; [Use cached IP]
+       |  (not cached)
+  [Recursive DNS: Root -&gt; TLD -&gt; Authoritative -&gt; IP]
+       |
+  [TCP 3-way Handshake: SYN -&gt; SYN-ACK -&gt; ACK]
+       |
+  [TLS Handshake: ClientHello -&gt; ServerHello -&gt; Certificates -&gt; Keys]
+       |
+  [Send HTTP Request: GET /page HTTP/1.1]
+       |
+  [Server Processing: routing -&gt; middleware -&gt; handler -&gt; DB query -&gt; template]
+       |
+  [HTTP Response: 200 OK + HTML body]
+       |
+  [Parse HTML -&gt; Build DOM]
+       |
+  [Discover sub-resources: CSS, JS, images, fonts]
+       |
+  [Fetch sub-resources (parallel, HTTP/2 multiplexed)]
+       |
+  [Build CSSOM from CSS]
+       |
+  [Execute JavaScript (may modify DOM)]
+       |
+  [Construct Render Tree (DOM + CSSOM)]
+       |
+  [Layout -&gt; Paint -&gt; Composite -&gt; Display]
+  </pre>
+
+  <h2>10. Common Interview Questions</h2>
+
+  <div class="example">
+    <strong>Q: What is the difference between HTTP and HTTPS?</strong><br>
+    HTTPS is HTTP over TLS. The data is encrypted in transit using symmetric encryption after a TLS handshake. HTTPS uses port 443 by default (HTTP uses 80). HTTPS also provides authentication (you know you're talking to the real server) and integrity (data can't be tampered with in transit).
+  </div>
+
+  <div class="example">
+    <strong>Q: What happens if DNS fails?</strong><br>
+    The browser shows an error like "DNS_PROBE_FINISHED_NXDOMAIN" or "Server not found." The user cannot reach the website because the domain cannot be resolved to an IP. This is why DNS is sometimes called a single point of failure for the internet, and why redundant DNS providers and DNS caching are critical.
+  </div>
+
+  <div class="example">
+    <strong>Q: How does a browser know if a cached resource is still valid?</strong><br>
+    Through cache headers: <code>Cache-Control</code> (max-age, no-cache, no-store), <code>ETag</code> (content hash), and <code>Last-Modified</code>. On revalidation, the browser sends <code>If-None-Match</code> (ETag) or <code>If-Modified-Since</code> headers. The server responds with <code>304 Not Modified</code> if the resource hasn't changed, saving bandwidth.
+  </div>
+
+  <div class="example">
+    <strong>Q: Explain the difference between cookies, localStorage, and sessionStorage.</strong><br>
+    <strong>Cookies:</strong> Sent with every HTTP request, limited to ~4KB, can have expiration, accessible server-side.<br>
+    <strong>localStorage:</strong> ~5-10MB, persists until explicitly cleared, only accessible client-side, same-origin policy.<br>
+    <strong>sessionStorage:</strong> Same as localStorage but scoped to the browser tab/window and cleared when the tab is closed.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "How the Internet Works Quiz",
+    "questions": [
+      {
+        "question": "During DNS resolution, which server is queried FIRST by a recursive resolver when the domain is not cached?",
+        "options": ["The authoritative name server", "The TLD name server", "The root name server", "The ISP's DNS cache"],
+        "answer": 2,
+        "explanation": "The recursive resolver first queries a root name server (.), which directs it to the appropriate TLD server (.com), which then directs it to the authoritative name server for the specific domain."
+      },
+      {
+        "question": "In the TCP three-way handshake, what is the correct sequence of messages?",
+        "options": ["ACK, SYN, SYN-ACK", "SYN, ACK, SYN-ACK", "SYN, SYN-ACK, ACK", "SYN-ACK, SYN, ACK"],
+        "answer": 2,
+        "explanation": "The client sends SYN, the server responds with SYN-ACK, and the client confirms with ACK. This establishes a reliable bidirectional connection."
+      },
+      {
+        "question": "What is the primary purpose of the TLS handshake?",
+        "options": ["To compress data for faster transmission", "To establish a shared symmetric encryption key securely", "To verify the client's identity to the server", "To determine the fastest route to the server"],
+        "answer": 1,
+        "explanation": "The TLS handshake uses asymmetric encryption to securely establish a shared secret, which is then used to derive symmetric session keys for encrypting all subsequent communication. Symmetric encryption is much faster than asymmetric."
+      },
+      {
+        "question": "Which HTTP status code indicates the resource has not been modified since last request?",
+        "options": ["200 OK", "204 No Content", "301 Moved Permanently", "304 Not Modified"],
+        "answer": 3,
+        "explanation": "304 Not Modified tells the browser that its cached version is still valid, so no body is sent in the response, saving bandwidth."
+      },
+      {
+        "question": "What is the difference between the 'async' and 'defer' attributes on a script tag?",
+        "options": ["There is no difference", "'async' loads scripts in order; 'defer' does not guarantee order", "'async' downloads and executes immediately when ready (no order guarantee); 'defer' executes after HTML parsing in order", "'defer' downloads scripts in parallel; 'async' downloads them sequentially"],
+        "answer": 2,
+        "explanation": "Both attributes allow parallel downloading, but 'async' scripts execute as soon as they finish downloading (no order guarantee), while 'defer' scripts execute after the HTML document is fully parsed, in the order they appear in the document."
+      },
+      {
+        "question": "In the browser rendering pipeline, what is the Render Tree constructed from?",
+        "options": ["HTML only", "CSS only", "DOM tree + CSSOM tree", "JavaScript AST + DOM tree"],
+        "answer": 2,
+        "explanation": "The Render Tree combines the DOM (document structure) with the CSSOM (computed styles) to determine which elements are visible and how they should appear. Elements with 'display: none' are excluded from the Render Tree."
+      },
+      {
+        "question": "What is the main advantage of HTTP/2 over HTTP/1.1?",
+        "options": ["It uses UDP instead of TCP", "It supports multiplexing multiple requests over a single TCP connection", "It encrypts all traffic by default", "It eliminates the need for DNS resolution"],
+        "answer": 1,
+        "explanation": "HTTP/2's key feature is multiplexing: multiple requests and responses can be in-flight simultaneously over a single TCP connection, eliminating HTTP/1.1's head-of-line blocking at the application layer."
+      }
+    ]
+  }
+  </script>
+</article>

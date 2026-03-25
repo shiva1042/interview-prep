@@ -1,0 +1,244 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Big-O Complexity Cheat Sheet</h1>
+
+  <h2>1. Complexity Hierarchy</h2>
+  <pre>Fastest to Slowest:
+
+O(1) < O(log n) < O(n) < O(n log n) < O(n^2) < O(n^3) < O(2^n) < O(n!)
+
+For n = 1,000,000:
+O(1)        = 1
+O(log n)    = ~20
+O(n)        = 1,000,000
+O(n log n)  = ~20,000,000
+O(n^2)      = 1,000,000,000,000 (1 trillion -- impractical)
+O(2^n)      = impossibly large</pre>
+
+  <h3>Practical Limits (1 second, ~10^8 operations)</h3>
+  <table>
+    <tr><th>Complexity</th><th>Max n (approx)</th><th>Example Algorithms</th></tr>
+    <tr><td>O(1)</td><td>Any</td><td>Hash table lookup, array index access</td></tr>
+    <tr><td>O(log n)</td><td>Any</td><td>Binary search, balanced BST ops</td></tr>
+    <tr><td>O(n)</td><td>~10^8</td><td>Linear scan, single pass</td></tr>
+    <tr><td>O(n log n)</td><td>~10^6 - 10^7</td><td>Merge sort, efficient sorting</td></tr>
+    <tr><td>O(n^2)</td><td>~10^4</td><td>Bubble sort, nested loops</td></tr>
+    <tr><td>O(n^3)</td><td>~500</td><td>Matrix multiplication (naive), Floyd-Warshall</td></tr>
+    <tr><td>O(2^n)</td><td>~20-25</td><td>Subset generation, recursive backtracking</td></tr>
+    <tr><td>O(n!)</td><td>~10-12</td><td>Permutations, brute-force TSP</td></tr>
+  </table>
+
+  <h2>2. Data Structure Operations</h2>
+
+  <h3>Array / Dynamic Array</h3>
+  <table>
+    <tr><th>Operation</th><th>Array</th><th>Dynamic Array (ArrayList)</th></tr>
+    <tr><td>Access by index</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Search (unsorted)</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Search (sorted)</td><td>O(log n)</td><td>O(log n)</td></tr>
+    <tr><td>Insert at end</td><td>N/A (fixed)</td><td>O(1) amortized</td></tr>
+    <tr><td>Insert at beginning</td><td>N/A</td><td>O(n)</td></tr>
+    <tr><td>Insert at middle</td><td>N/A</td><td>O(n)</td></tr>
+    <tr><td>Delete at end</td><td>N/A</td><td>O(1)</td></tr>
+    <tr><td>Delete at middle</td><td>N/A</td><td>O(n)</td></tr>
+    <tr><td>Space</td><td>O(n)</td><td>O(n)</td></tr>
+  </table>
+
+  <h3>Linked List</h3>
+  <table>
+    <tr><th>Operation</th><th>Singly Linked</th><th>Doubly Linked</th></tr>
+    <tr><td>Access by index</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Search</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Insert at head</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Insert at tail</td><td>O(n) / O(1) with tail ptr</td><td>O(1)</td></tr>
+    <tr><td>Insert at position (given node)</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Delete head</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Delete tail</td><td>O(n)</td><td>O(1)</td></tr>
+    <tr><td>Delete given node</td><td>O(n)</td><td>O(1)</td></tr>
+    <tr><td>Space</td><td>O(n)</td><td>O(n)</td></tr>
+  </table>
+
+  <h3>Stack &amp; Queue</h3>
+  <table>
+    <tr><th>Operation</th><th>Stack</th><th>Queue</th><th>Deque</th></tr>
+    <tr><td>Push / Enqueue</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Pop / Dequeue</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Peek / Front</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Search</td><td>O(n)</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Space</td><td>O(n)</td><td>O(n)</td><td>O(n)</td></tr>
+  </table>
+
+  <h3>Hash Table</h3>
+  <table>
+    <tr><th>Operation</th><th>Average</th><th>Worst</th></tr>
+    <tr><td>Insert</td><td>O(1)</td><td>O(n)</td></tr>
+    <tr><td>Delete</td><td>O(1)</td><td>O(n)</td></tr>
+    <tr><td>Search</td><td>O(1)</td><td>O(n)</td></tr>
+    <tr><td>Space</td><td colspan="2">O(n)</td></tr>
+  </table>
+
+  <h3>Binary Search Tree (BST)</h3>
+  <table>
+    <tr><th>Operation</th><th>Average (balanced)</th><th>Worst (degenerate)</th></tr>
+    <tr><td>Search</td><td>O(log n)</td><td>O(n)</td></tr>
+    <tr><td>Insert</td><td>O(log n)</td><td>O(n)</td></tr>
+    <tr><td>Delete</td><td>O(log n)</td><td>O(n)</td></tr>
+    <tr><td>Find min/max</td><td>O(log n)</td><td>O(n)</td></tr>
+    <tr><td>Space</td><td colspan="2">O(n)</td></tr>
+  </table>
+
+  <h3>Balanced BST (AVL / Red-Black Tree)</h3>
+  <table>
+    <tr><th>Operation</th><th>Time</th></tr>
+    <tr><td>Search</td><td>O(log n)</td></tr>
+    <tr><td>Insert</td><td>O(log n)</td></tr>
+    <tr><td>Delete</td><td>O(log n)</td></tr>
+    <tr><td>Space</td><td>O(n)</td></tr>
+  </table>
+
+  <h3>Heap / Priority Queue</h3>
+  <table>
+    <tr><th>Operation</th><th>Binary Heap</th></tr>
+    <tr><td>Insert (push)</td><td>O(log n)</td></tr>
+    <tr><td>Extract min/max (pop)</td><td>O(log n)</td></tr>
+    <tr><td>Peek min/max</td><td>O(1)</td></tr>
+    <tr><td>Build heap</td><td>O(n)</td></tr>
+    <tr><td>Search</td><td>O(n)</td></tr>
+    <tr><td>Space</td><td>O(n)</td></tr>
+  </table>
+
+  <h3>Graph</h3>
+  <table>
+    <tr><th>Operation</th><th>Adjacency List</th><th>Adjacency Matrix</th></tr>
+    <tr><td>Add vertex</td><td>O(1)</td><td>O(V^2)</td></tr>
+    <tr><td>Add edge</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Remove edge</td><td>O(E)</td><td>O(1)</td></tr>
+    <tr><td>Check edge exists</td><td>O(degree)</td><td>O(1)</td></tr>
+    <tr><td>BFS / DFS</td><td>O(V + E)</td><td>O(V^2)</td></tr>
+    <tr><td>Space</td><td>O(V + E)</td><td>O(V^2)</td></tr>
+  </table>
+
+  <h3>Trie</h3>
+  <table>
+    <tr><th>Operation</th><th>Time (k = key length)</th></tr>
+    <tr><td>Insert</td><td>O(k)</td></tr>
+    <tr><td>Search</td><td>O(k)</td></tr>
+    <tr><td>Delete</td><td>O(k)</td></tr>
+    <tr><td>Prefix search</td><td>O(k + matches)</td></tr>
+    <tr><td>Space</td><td>O(n * k) worst case</td></tr>
+  </table>
+
+  <h2>3. Sorting Algorithms</h2>
+  <table>
+    <tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th><th>Stable</th></tr>
+    <tr><td>Bubble Sort</td><td>O(n)</td><td>O(n^2)</td><td>O(n^2)</td><td>O(1)</td><td>Yes</td></tr>
+    <tr><td>Selection Sort</td><td>O(n^2)</td><td>O(n^2)</td><td>O(n^2)</td><td>O(1)</td><td>No</td></tr>
+    <tr><td>Insertion Sort</td><td>O(n)</td><td>O(n^2)</td><td>O(n^2)</td><td>O(1)</td><td>Yes</td></tr>
+    <tr><td>Merge Sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Yes</td></tr>
+    <tr><td>Quick Sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n^2)</td><td>O(log n)</td><td>No</td></tr>
+    <tr><td>Heap Sort</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(1)</td><td>No</td></tr>
+    <tr><td>Counting Sort</td><td>O(n + k)</td><td>O(n + k)</td><td>O(n + k)</td><td>O(k)</td><td>Yes</td></tr>
+    <tr><td>Radix Sort</td><td>O(nk)</td><td>O(nk)</td><td>O(nk)</td><td>O(n + k)</td><td>Yes</td></tr>
+    <tr><td>Tim Sort</td><td>O(n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Yes</td></tr>
+  </table>
+
+  <h2>4. Common Patterns and Their Complexities</h2>
+  <table>
+    <tr><th>Pattern</th><th>Time</th><th>Example</th></tr>
+    <tr><td>Single loop</td><td>O(n)</td><td>Finding max element</td></tr>
+    <tr><td>Two nested loops (same array)</td><td>O(n^2)</td><td>Bubble sort, brute-force pairs</td></tr>
+    <tr><td>Two pointers (sorted)</td><td>O(n)</td><td>Two Sum on sorted array</td></tr>
+    <tr><td>Sliding window</td><td>O(n)</td><td>Max subarray of size k</td></tr>
+    <tr><td>Binary search</td><td>O(log n)</td><td>Finding element in sorted array</td></tr>
+    <tr><td>Sort then scan</td><td>O(n log n)</td><td>Finding duplicates</td></tr>
+    <tr><td>Hash map lookup</td><td>O(1) avg</td><td>Two Sum (unsorted)</td></tr>
+    <tr><td>BFS / DFS on graph</td><td>O(V + E)</td><td>Shortest path, connectivity</td></tr>
+    <tr><td>BFS / DFS on tree</td><td>O(n)</td><td>Tree traversal</td></tr>
+    <tr><td>Dijkstra's (min-heap)</td><td>O((V+E) log V)</td><td>Shortest path (weighted)</td></tr>
+    <tr><td>Dynamic programming</td><td>O(n * subproblem)</td><td>Varies (knapsack: O(nW))</td></tr>
+    <tr><td>Backtracking</td><td>O(2^n) or O(n!)</td><td>Subsets, permutations</td></tr>
+    <tr><td>Divide and conquer</td><td>O(n log n)</td><td>Merge sort, closest pair</td></tr>
+  </table>
+
+  <h2>5. Space Complexity Quick Reference</h2>
+  <table>
+    <tr><th>Scenario</th><th>Space</th></tr>
+    <tr><td>Fixed number of variables</td><td>O(1)</td></tr>
+    <tr><td>Hash map of n elements</td><td>O(n)</td></tr>
+    <tr><td>2D matrix (n x m)</td><td>O(n * m)</td></tr>
+    <tr><td>Recursive call stack (depth d)</td><td>O(d)</td></tr>
+    <tr><td>BFS queue</td><td>O(width of tree/graph)</td></tr>
+    <tr><td>DFS stack</td><td>O(height of tree/graph)</td></tr>
+    <tr><td>All subsets of n elements</td><td>O(2^n)</td></tr>
+  </table>
+
+  <h2>6. Amortized Analysis</h2>
+  <div class="tip">
+    <strong>Amortized O(1)</strong> means that while individual operations might be expensive, the average cost over a sequence of operations is O(1).
+    <br><br>
+    <strong>Example: Dynamic Array (ArrayList)</strong><br>
+    Most append operations are O(1). Occasionally, the array is full and must be resized (copy all elements = O(n)). But since resizing doubles the capacity, the next n appends are O(1). Averaged out: O(1) amortized per append.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "What is the time complexity of searching in a balanced BST?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+        "answer": 1,
+        "explanation": "A balanced BST (AVL, Red-Black) has height O(log n), and search follows a path from root to leaf, so it's O(log n). An unbalanced BST can degrade to O(n)."
+      },
+      {
+        "question": "What is the worst-case time complexity of Quick Sort?",
+        "options": ["O(n)", "O(n log n)", "O(n^2)", "O(2^n)"],
+        "answer": 2,
+        "explanation": "Quick Sort's worst case is O(n^2), occurring when the pivot is always the smallest or largest element (already sorted array with bad pivot). Randomized pivot selection avoids this in practice."
+      },
+      {
+        "question": "If n = 10,000, which algorithm is likely too slow (> 1 second)?",
+        "options": ["O(n log n)", "O(n^2)", "O(n^3)", "O(n)"],
+        "answer": 2,
+        "explanation": "O(n^3) with n = 10,000 gives 10^12 operations, which is way beyond the ~10^8 operations/second limit. O(n^2) = 10^8 is borderline. O(n^3) is definitely too slow."
+      },
+      {
+        "question": "What does 'amortized O(1)' mean for dynamic array append?",
+        "options": [
+          "Every single append is O(1)",
+          "Appends are O(1) on average over a sequence, even though resizing is occasionally O(n)",
+          "The first append is O(1), rest are O(n)",
+          "It's the same as worst-case O(1)"
+        ],
+        "answer": 1,
+        "explanation": "Amortized O(1) means that while individual resizing operations cost O(n), they happen so infrequently (exponential growth) that when averaged over all operations, each costs O(1)."
+      },
+      {
+        "question": "What is the space complexity of BFS on a tree?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+        "answer": 2,
+        "explanation": "BFS uses a queue that can hold up to the widest level of the tree. In the worst case (complete binary tree), the last level has ~n/2 nodes, so space is O(n)."
+      },
+      {
+        "question": "Which data structure gives O(1) average time for insert, delete, and search?",
+        "options": ["Balanced BST", "Sorted Array", "Hash Table", "Heap"],
+        "answer": 2,
+        "explanation": "Hash tables provide O(1) average time for insert, delete, and search. BSTs give O(log n). Sorted arrays give O(log n) search but O(n) insert/delete."
+      }
+    ]
+  }
+  </script>
+</article>

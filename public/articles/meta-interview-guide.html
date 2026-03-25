@@ -1,0 +1,234 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Meta (Facebook) Interview Guide</h1>
+
+  <h2>1. Interview Process</h2>
+
+  <table>
+    <tr><th>Stage</th><th>Format</th><th>Duration</th><th>Details</th></tr>
+    <tr><td>Recruiter Call</td><td>Phone</td><td>30 min</td><td>Background, interest, logistics</td></tr>
+    <tr><td>Technical Screen</td><td>Video (CoderPad)</td><td>45 min</td><td>1-2 coding problems</td></tr>
+    <tr><td>On-site (Virtual)</td><td>4-5 interviews</td><td>45 min each</td><td>Full loop</td></tr>
+    <tr><td>Decision</td><td>Debrief</td><td>1-2 weeks</td><td>Hiring committee + team match</td></tr>
+  </table>
+
+  <h3>On-site Loop</h3>
+  <table>
+    <tr><th>Round</th><th>Type</th><th>What's Tested</th></tr>
+    <tr><td>1</td><td>Coding (Ninja)</td><td>2 algorithm problems, 45 min</td></tr>
+    <tr><td>2</td><td>Coding (Ninja)</td><td>2 algorithm problems, 45 min</td></tr>
+    <tr><td>3</td><td>System Design (Pirate)</td><td>Design a large-scale system (E5+)</td></tr>
+    <tr><td>4</td><td>Behavioral</td><td>Past experience, collaboration, conflict</td></tr>
+    <tr><td>5 (optional)</td><td>Product Design / Coding</td><td>Depends on role and level</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Ninja vs Pirate:</strong> Meta internally categorizes interview skills as "Ninja" (coding/algorithm ability) and "Pirate" (system design / product thinking). The ideal candidate scores well on both. "Jedi" refers to behavioral/leadership. At E3-E4, Ninja is weighted more heavily. At E5+, Pirate becomes equally important.
+  </div>
+
+  <h2>2. Meta's Core Values</h2>
+
+  <h3>What Meta Looks For</h3>
+  <table>
+    <tr><th>Value</th><th>What It Means</th><th>How to Demonstrate</th></tr>
+    <tr><td><strong>Move Fast</strong></td><td>Ship quickly, iterate, be decisive</td><td>Stories about rapid delivery, MVP approach</td></tr>
+    <tr><td><strong>Be Bold</strong></td><td>Take risks, think big, challenge status quo</td><td>Stories about proposing unconventional solutions</td></tr>
+    <tr><td><strong>Focus on Impact</strong></td><td>Solve the most important problems first</td><td>Stories about prioritization, measurable impact</td></tr>
+    <tr><td><strong>Be Open</strong></td><td>Transparent communication, feedback culture</td><td>Stories about giving/receiving feedback, sharing knowledge</td></tr>
+    <tr><td><strong>Build Social Value</strong></td><td>Work that's good for people and the world</td><td>Awareness of product impact on users</td></tr>
+  </table>
+
+  <h2>3. Coding Expectations</h2>
+
+  <h3>Key Differences from Other Companies</h3>
+  <ul>
+    <li><strong>Speed matters:</strong> You're expected to solve 2 problems in 45 minutes (about 20 min each)</li>
+    <li><strong>Clean code:</strong> Production-quality code with good naming and structure</li>
+    <li><strong>Optimal solutions expected:</strong> Brute force alone is usually not enough</li>
+    <li><strong>CoderPad:</strong> Real IDE with syntax highlighting and ability to run code</li>
+    <li><strong>Follow-ups are common:</strong> After solving, expect "what if the input is 10x larger?"</li>
+  </ul>
+
+  <h3>Problem Difficulty by Level</h3>
+  <table>
+    <tr><th>Level</th><th>Expected</th></tr>
+    <tr><td>E3 (Entry)</td><td>Solve 2 easy-medium problems cleanly</td></tr>
+    <tr><td>E4 (Mid)</td><td>Solve 2 medium problems with optimal solutions</td></tr>
+    <tr><td>E5 (Senior)</td><td>Solve 1 medium + 1 hard, discuss trade-offs</td></tr>
+    <tr><td>E6 (Staff)</td><td>Solve hard problems, propose alternative approaches</td></tr>
+  </table>
+
+  <h3>Top Interview Topics at Meta</h3>
+  <table>
+    <tr><th>Topic</th><th>Frequency</th><th>Example Patterns</th></tr>
+    <tr><td>Arrays &amp; Strings</td><td>Very High</td><td>Two pointers, sliding window, intervals</td></tr>
+    <tr><td>Trees &amp; Graphs</td><td>Very High</td><td>BFS/DFS, binary tree problems, graph traversal</td></tr>
+    <tr><td>Hash Maps</td><td>High</td><td>Frequency counting, grouping, lookup optimization</td></tr>
+    <tr><td>Dynamic Programming</td><td>High</td><td>1D/2D DP, string DP, decision-making</td></tr>
+    <tr><td>Recursion / Backtracking</td><td>Medium-High</td><td>Permutations, subsets, word search</td></tr>
+    <tr><td>Stack / Queue</td><td>Medium</td><td>Calculator, valid parentheses, monotonic stack</td></tr>
+    <tr><td>Linked Lists</td><td>Medium</td><td>Reverse, merge, cycle detection</td></tr>
+    <tr><td>Binary Search</td><td>Medium</td><td>Search in rotated array, find peak</td></tr>
+  </table>
+
+  <h3>Coding Interview Strategy</h3>
+  <pre>Time management for 2 problems in 45 minutes:
+
+Problem 1 (20 minutes):
+  - Clarify: 2 min
+  - Approach: 3 min
+  - Code: 12 min
+  - Test: 3 min
+
+Problem 2 (20 minutes):
+  - Same structure
+  - If harder, spend more time on approach
+
+Buffer: 5 minutes for discussion and questions
+
+CRITICAL: Don't get stuck on Problem 1 for too long.
+If you're stuck after 10 minutes, communicate your thought process
+and ask if the interviewer has hints. Solving 1.5 problems well is
+better than spending 35 minutes on 1 problem.</pre>
+
+  <h2>4. System Design at Meta</h2>
+
+  <h3>E5+ System Design Focus Areas</h3>
+  <ul>
+    <li><strong>Scale of Meta:</strong> Think billions of users, petabytes of data</li>
+    <li><strong>Social graph:</strong> Friend connections, recommendations, news feed</li>
+    <li><strong>Real-time systems:</strong> Chat (Messenger), live video, notifications</li>
+    <li><strong>Content delivery:</strong> Serving billions of photos/videos efficiently</li>
+  </ul>
+
+  <h3>Common System Design Questions</h3>
+  <table>
+    <tr><th>Question</th><th>Key Components</th></tr>
+    <tr><td>Design Facebook News Feed</td><td>Fan-out, ranking, caching, real-time updates</td></tr>
+    <tr><td>Design Instagram</td><td>Photo storage, feed generation, CDN, stories</td></tr>
+    <tr><td>Design Facebook Messenger</td><td>WebSockets, message storage, delivery guarantees, group chat</td></tr>
+    <tr><td>Design a Live Video Streaming System</td><td>Encoding, CDN, low latency, chat</td></tr>
+    <tr><td>Design a Search Typeahead</td><td>Trie, ranking, caching, personalization</td></tr>
+    <tr><td>Design a Web Crawler</td><td>Distributed crawling, politeness, deduplication</td></tr>
+  </table>
+
+  <h3>Meta System Design Tips</h3>
+  <div class="tip">
+    <ul>
+      <li>Meta is known for its <strong>TAO</strong> (graph-aware cache) and <strong>Memcache</strong> at scale</li>
+      <li>Discuss <strong>ranking and recommendation</strong> -- Meta cares about ML-powered systems</li>
+      <li>Consider <strong>privacy and data handling</strong> -- it's relevant given Meta's products</li>
+      <li>Think about <strong>global distribution</strong> -- Meta serves every continent</li>
+      <li>Show understanding of <strong>eventual consistency</strong> trade-offs in social systems</li>
+    </ul>
+  </div>
+
+  <h2>5. Behavioral Interview</h2>
+  <p>Meta's behavioral round evaluates culture fit, collaboration ability, and past impact.</p>
+
+  <h3>Common Behavioral Questions</h3>
+  <table>
+    <tr><th>Question</th><th>What They're Testing</th></tr>
+    <tr><td>Tell me about your most impactful project</td><td>Impact orientation, technical depth</td></tr>
+    <tr><td>Describe a time you had a conflict with a coworker</td><td>Conflict resolution, openness</td></tr>
+    <tr><td>Tell me about a time you moved fast and broke something</td><td>Speed vs. quality trade-offs, learning</td></tr>
+    <tr><td>How do you decide what to work on?</td><td>Prioritization, impact focus</td></tr>
+    <tr><td>Tell me about a time you received tough feedback</td><td>Growth mindset, openness to feedback</td></tr>
+    <tr><td>Why Meta?</td><td>Genuine interest, understanding of mission</td></tr>
+  </table>
+
+  <h2>6. Product Sense (PM-adjacent roles / E6+)</h2>
+  <p>At higher levels or for certain teams, you may be asked product design questions:</p>
+  <ul>
+    <li>"How would you improve Facebook Groups?"</li>
+    <li>"Design a new feature for Instagram Stories"</li>
+    <li>"How would you measure the success of Messenger's video calling?"</li>
+  </ul>
+
+  <div class="tip">
+    <strong>Framework for product questions:</strong>
+    <ol>
+      <li>Clarify the goal and users</li>
+      <li>Identify user pain points (what problem are we solving?)</li>
+      <li>Propose 2-3 solutions</li>
+      <li>Evaluate trade-offs and pick one</li>
+      <li>Define success metrics (DAU, engagement, retention)</li>
+    </ol>
+  </div>
+
+  <h2>7. Leveling Guide</h2>
+  <table>
+    <tr><th>Level</th><th>Title</th><th>Years Exp (typical)</th><th>Expectations</th></tr>
+    <tr><td>E3</td><td>SWE</td><td>0-2</td><td>Strong coding, learning ability</td></tr>
+    <tr><td>E4</td><td>SWE</td><td>2-5</td><td>Independent contributor, clean optimal code</td></tr>
+    <tr><td>E5</td><td>Senior SWE</td><td>5-10</td><td>System design, mentoring, cross-team impact</td></tr>
+    <tr><td>E6</td><td>Staff SWE</td><td>8-15</td><td>Org-wide impact, technical leadership</td></tr>
+    <tr><td>E7</td><td>Senior Staff</td><td>12+</td><td>Company-wide technical direction</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "How many coding problems are typically given in a single Meta coding interview?",
+        "options": ["1", "2", "3", "It varies"],
+        "answer": 1,
+        "explanation": "Meta typically gives 2 coding problems per 45-minute session, requiring efficient time management. You have roughly 20 minutes per problem."
+      },
+      {
+        "question": "What does 'Ninja' refer to in Meta's internal interview terminology?",
+        "options": [
+          "System design ability",
+          "Coding and algorithm skills",
+          "Behavioral competency",
+          "Product sense"
+        ],
+        "answer": 1,
+        "explanation": "At Meta, 'Ninja' refers to coding/algorithm ability, 'Pirate' refers to system design/product thinking, and 'Jedi' refers to behavioral/leadership skills."
+      },
+      {
+        "question": "At what level does system design become a formal interview round at Meta?",
+        "options": ["E3", "E4", "E5", "E6"],
+        "answer": 2,
+        "explanation": "System design (Pirate) becomes a formal interview round at E5 (Senior SWE) and above. E3-E4 candidates are primarily evaluated on coding ability."
+      },
+      {
+        "question": "What is Meta's most emphasized cultural value?",
+        "options": [
+          "Work-life balance",
+          "Move Fast",
+          "Minimize risk",
+          "Follow processes"
+        ],
+        "answer": 1,
+        "explanation": "'Move Fast' is Meta's most iconic value. They prioritize shipping quickly, iterating, and being decisive. This is reflected in their coding interviews, which emphasize speed and efficiency."
+      },
+      {
+        "question": "If you're stuck on Problem 1 after 10 minutes, what should you do?",
+        "options": [
+          "Keep working silently until you solve it",
+          "Give up and move to Problem 2",
+          "Communicate your thought process and ask if the interviewer has hints",
+          "Start over with a different approach"
+        ],
+        "answer": 2,
+        "explanation": "Communication is valued. Share your thought process and ask for hints. Solving 1.5 problems well (with some hints) is better than spending all your time on 1 problem. Interviewers give partial credit for approach."
+      }
+    ]
+  }
+  </script>
+</article>

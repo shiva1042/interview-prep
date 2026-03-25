@@ -1,0 +1,535 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Linux &amp; Command Line for Interviews</h1>
+  <p>Linux command-line proficiency is expected for backend, DevOps, and many full-stack roles. Interviewers often ask you to write commands on a whiteboard or solve real-time problems in a terminal. This guide covers the essential commands and common interview challenges.</p>
+
+  <h2>1. Essential File &amp; Directory Commands</h2>
+  <table>
+    <tr><th>Command</th><th>Purpose</th><th>Common Flags</th></tr>
+    <tr><td><code>ls</code></td><td>List directory contents</td><td><code>-la</code> (long format, hidden files), <code>-lh</code> (human-readable sizes), <code>-ltr</code> (sort by time, reversed)</td></tr>
+    <tr><td><code>cd</code></td><td>Change directory</td><td><code>cd -</code> (previous dir), <code>cd ~</code> (home), <code>cd ..</code> (parent)</td></tr>
+    <tr><td><code>pwd</code></td><td>Print working directory</td><td></td></tr>
+    <tr><td><code>mkdir</code></td><td>Create directory</td><td><code>-p</code> (create parents), e.g., <code>mkdir -p a/b/c</code></td></tr>
+    <tr><td><code>cp</code></td><td>Copy files/directories</td><td><code>-r</code> (recursive), <code>-p</code> (preserve permissions)</td></tr>
+    <tr><td><code>mv</code></td><td>Move/rename files</td><td>Also used for renaming: <code>mv old.txt new.txt</code></td></tr>
+    <tr><td><code>rm</code></td><td>Remove files/directories</td><td><code>-r</code> (recursive), <code>-f</code> (force), <code>-i</code> (interactive/confirm)</td></tr>
+    <tr><td><code>touch</code></td><td>Create empty file or update timestamp</td><td></td></tr>
+    <tr><td><code>cat</code></td><td>Display file contents</td><td><code>-n</code> (line numbers)</td></tr>
+    <tr><td><code>less</code> / <code>more</code></td><td>Page through file contents</td><td><code>/pattern</code> to search, <code>q</code> to quit</td></tr>
+    <tr><td><code>head</code> / <code>tail</code></td><td>View beginning/end of file</td><td><code>-n 20</code> (20 lines), <code>tail -f</code> (follow live updates)</td></tr>
+    <tr><td><code>ln</code></td><td>Create links</td><td><code>-s</code> (symbolic/soft link): <code>ln -s target link_name</code></td></tr>
+  </table>
+
+  <h2>2. Text Searching &amp; Processing</h2>
+
+  <h3>grep - Search Text</h3>
+  <pre>
+# Basic search
+grep "error" logfile.txt
+
+# Case-insensitive
+grep -i "error" logfile.txt
+
+# Recursive search in directory
+grep -r "TODO" ./src/
+
+# Show line numbers
+grep -n "function" app.js
+
+# Count matches
+grep -c "error" logfile.txt
+
+# Invert match (lines NOT containing pattern)
+grep -v "debug" logfile.txt
+
+# Extended regex
+grep -E "error|warning|fatal" logfile.txt
+
+# Show context (3 lines before and after)
+grep -C 3 "NullPointerException" app.log
+
+# Only filenames containing match
+grep -rl "deprecated" ./src/
+  </pre>
+
+  <h3>find - Search for Files</h3>
+  <pre>
+# Find by name
+find /var/log -name "*.log"
+
+# Find by name (case-insensitive)
+find . -iname "readme*"
+
+# Find by type (f=file, d=directory, l=symlink)
+find . -type f -name "*.js"
+
+# Find by size
+find / -type f -size +100M          # Files larger than 100MB
+find . -type f -size -1k            # Files smaller than 1KB
+
+# Find by modification time
+find . -type f -mtime -7            # Modified in last 7 days
+find . -type f -mtime +30           # Modified more than 30 days ago
+find . -type f -mmin -60            # Modified in last 60 minutes
+
+# Find and execute
+find . -name "*.tmp" -exec rm {} \;          # Delete .tmp files
+find . -name "*.js" -exec grep -l "TODO" {} \;  # Find JS files with TODOs
+
+# Find by permissions
+find . -perm 777                     # Exact match
+find . -perm -644                    # At least these permissions
+
+# Combine conditions
+find . -type f -name "*.log" -size +10M -mtime +30
+  </pre>
+
+  <h3>awk - Pattern Scanning &amp; Processing</h3>
+  <pre>
+# Print specific columns (space-separated by default)
+awk '{print $1, $3}' file.txt
+
+# Print with custom separator
+awk -F',' '{print $1, $2}' data.csv     # CSV fields
+
+# Filter rows
+awk '$3 > 100 {print $0}' data.txt      # Rows where column 3 > 100
+
+# Sum a column
+awk '{sum += $2} END {print "Total:", sum}' sales.txt
+
+# Count lines matching pattern
+awk '/error/ {count++} END {print count}' logfile.txt
+
+# Print lines between patterns
+awk '/START/,/END/' logfile.txt
+
+# Format output
+awk '{printf "%-20s %10.2f\n", $1, $2}' data.txt
+  </pre>
+
+  <h3>sed - Stream Editor</h3>
+  <pre>
+# Replace first occurrence per line
+sed 's/old/new/' file.txt
+
+# Replace ALL occurrences (global)
+sed 's/old/new/g' file.txt
+
+# Replace in-place (modify file)
+sed -i 's/old/new/g' file.txt
+
+# Delete lines matching pattern
+sed '/^#/d' config.txt                   # Delete comment lines
+
+# Delete empty lines
+sed '/^$/d' file.txt
+
+# Print specific line range
+sed -n '10,20p' file.txt                 # Lines 10-20
+
+# Insert line before match
+sed '/pattern/i\New line above' file.txt
+
+# Append line after match
+sed '/pattern/a\New line below' file.txt
+
+# Multiple operations
+sed -e 's/foo/bar/g' -e 's/baz/qux/g' file.txt
+  </pre>
+
+  <h2>3. File Permissions</h2>
+  <pre>
+  Permission format: -rwxrwxrwx
+                     |  |  |  |
+                     |  |  |  +-- Others (everyone else)
+                     |  |  +----- Group
+                     |  +-------- Owner (user)
+                     +----------- File type (- file, d dir, l link)
+
+  r = read (4)    w = write (2)    x = execute (1)
+
+  Examples:
+  -rw-r--r--  = 644 (owner: read+write, group: read, others: read)
+  -rwxr-xr-x  = 755 (owner: all, group: read+exec, others: read+exec)
+  drwx------  = 700 (owner: all, directory, no group/other access)
+  </pre>
+
+  <pre>
+# Change permissions (numeric)
+chmod 755 script.sh       # rwxr-xr-x
+chmod 644 config.txt      # rw-r--r--
+chmod 600 secrets.txt     # rw------- (owner only)
+
+# Change permissions (symbolic)
+chmod u+x script.sh       # Add execute for owner
+chmod g-w file.txt         # Remove write for group
+chmod o-rwx private.txt    # Remove all for others
+chmod a+r public.txt       # Add read for all
+
+# Change ownership
+chown user:group file.txt
+chown -R www-data:www-data /var/www/   # Recursive
+
+# Special permissions
+chmod +s script.sh         # SetUID (runs as file owner)
+chmod +t /tmp/             # Sticky bit (only owner can delete)
+  </pre>
+
+  <h2>4. Process Management</h2>
+  <pre>
+# View running processes
+ps aux                      # All processes, detailed
+ps aux | grep nginx         # Find specific process
+
+# Real-time process monitor
+top                         # Interactive process viewer
+htop                        # Better interactive viewer (if installed)
+
+# Process tree
+pstree -p                   # Show parent-child relationships with PIDs
+
+# Kill processes
+kill PID                    # Send SIGTERM (graceful shutdown)
+kill -9 PID                 # Send SIGKILL (force kill, last resort)
+killall nginx               # Kill by name
+pkill -f "python app.py"   # Kill by full command match
+
+# Background and foreground
+command &amp;                   # Run in background
+Ctrl+Z                     # Suspend current process
+bg                          # Resume suspended process in background
+fg                          # Bring background process to foreground
+jobs                        # List background jobs
+
+# System resource usage
+free -h                     # Memory usage (human-readable)
+df -h                       # Disk space usage
+du -sh /var/log/            # Directory size
+du -sh * | sort -rh | head  # Top 10 largest items in current dir
+
+# System info
+uname -a                    # System information
+uptime                      # How long system has been running
+  </pre>
+
+  <h2>5. Piping &amp; Redirection</h2>
+  <pre>
+  Piping: Send output of one command as input to another
+
+  command1 | command2 | command3
+
+  Redirection:
+  command > file     # Redirect stdout to file (overwrite)
+  command >> file    # Redirect stdout to file (append)
+  command 2> file    # Redirect stderr to file
+  command &> file    # Redirect both stdout and stderr
+  command < file     # Use file as stdin
+  command 2>&1       # Redirect stderr to stdout
+  </pre>
+
+  <h3>Practical Piping Examples</h3>
+  <pre>
+# Count lines in a file
+cat file.txt | wc -l
+# Better: wc -l < file.txt
+
+# Sort and remove duplicates
+sort data.txt | uniq
+
+# Count unique values
+sort data.txt | uniq -c | sort -rn
+
+# Find the 10 most common words in a file
+cat book.txt | tr ' ' '\n' | sort | uniq -c | sort -rn | head -10
+
+# Get top 10 IP addresses from access log
+awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -10
+
+# Monitor log file in real-time, filtering for errors
+tail -f /var/log/app.log | grep --line-buffered "ERROR"
+
+# Process CSV: extract column 2, sort, unique count
+cut -d',' -f2 data.csv | sort | uniq -c | sort -rn
+  </pre>
+
+  <h2>6. Networking Commands</h2>
+  <table>
+    <tr><th>Command</th><th>Purpose</th><th>Example</th></tr>
+    <tr><td><code>curl</code></td><td>HTTP requests</td><td><code>curl -X POST -H "Content-Type: application/json" -d '{"key":"val"}' URL</code></td></tr>
+    <tr><td><code>wget</code></td><td>Download files</td><td><code>wget https://example.com/file.tar.gz</code></td></tr>
+    <tr><td><code>ping</code></td><td>Test connectivity</td><td><code>ping -c 4 google.com</code></td></tr>
+    <tr><td><code>traceroute</code></td><td>Show route to host</td><td><code>traceroute google.com</code></td></tr>
+    <tr><td><code>netstat</code> / <code>ss</code></td><td>Network connections</td><td><code>ss -tulnp</code> (listening ports with PIDs)</td></tr>
+    <tr><td><code>nslookup</code> / <code>dig</code></td><td>DNS queries</td><td><code>dig example.com A +short</code></td></tr>
+    <tr><td><code>ifconfig</code> / <code>ip</code></td><td>Network interfaces</td><td><code>ip addr show</code></td></tr>
+    <tr><td><code>nc</code> (netcat)</td><td>TCP/UDP connections</td><td><code>nc -zv host 80</code> (port scan)</td></tr>
+    <tr><td><code>scp</code></td><td>Secure file copy</td><td><code>scp file.txt user@host:/path/</code></td></tr>
+    <tr><td><code>rsync</code></td><td>Efficient file sync</td><td><code>rsync -avz src/ user@host:dest/</code></td></tr>
+  </table>
+
+  <h3>curl Examples</h3>
+  <pre>
+# GET request
+curl https://api.example.com/users
+
+# GET with headers
+curl -H "Authorization: Bearer TOKEN" https://api.example.com/users
+
+# POST with JSON body
+curl -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Alice", "email": "alice@test.com"}' \
+  https://api.example.com/users
+
+# Download file with progress
+curl -O https://example.com/large-file.tar.gz
+
+# Follow redirects, show response headers
+curl -L -i https://example.com
+
+# Verbose output (for debugging)
+curl -v https://api.example.com/health
+
+# Send form data
+curl -X POST -F "file=@photo.jpg" -F "name=test" https://api.example.com/upload
+  </pre>
+
+  <h2>7. SSH (Secure Shell)</h2>
+  <pre>
+# Basic SSH connection
+ssh user@hostname
+
+# SSH with specific port
+ssh -p 2222 user@hostname
+
+# SSH with key file
+ssh -i ~/.ssh/my_key.pem user@hostname
+
+# SSH key generation
+ssh-keygen -t ed25519 -C "your_email@example.com"
+# Creates ~/.ssh/id_ed25519 (private) and ~/.ssh/id_ed25519.pub (public)
+
+# Copy public key to server
+ssh-copy-id user@hostname
+
+# SSH tunneling (local port forwarding)
+ssh -L 8080:localhost:3000 user@remote
+# Access remote:3000 via localhost:8080
+
+# SSH config file (~/.ssh/config)
+Host myserver
+    HostName 192.168.1.100
+    User deploy
+    Port 22
+    IdentityFile ~/.ssh/deploy_key
+# Then just: ssh myserver
+  </pre>
+
+  <h2>8. Shell Scripting Basics</h2>
+  <pre>
+#!/bin/bash
+# Script header (shebang) - tells OS to use bash
+
+# Variables
+NAME="World"
+echo "Hello, $NAME"
+
+# Command substitution
+CURRENT_DATE=$(date +%Y-%m-%d)
+FILE_COUNT=$(ls -1 | wc -l)
+
+# Conditionals
+if [ -f "config.txt" ]; then
+    echo "Config file exists"
+elif [ -d "config/" ]; then
+    echo "Config directory exists"
+else
+    echo "No config found"
+fi
+
+# Comparison operators
+# -eq, -ne, -lt, -gt, -le, -ge (numeric)
+# =, != (string)
+# -f (file exists), -d (dir exists), -z (string is empty)
+
+# Loops
+for file in *.log; do
+    echo "Processing: $file"
+    gzip "$file"
+done
+
+for i in {1..10}; do
+    echo "Number: $i"
+done
+
+# While loop
+while read -r line; do
+    echo "Line: $line"
+done < input.txt
+
+# Functions
+backup_file() {
+    local file=$1
+    cp "$file" "${file}.bak"
+    echo "Backed up: $file"
+}
+backup_file "important.conf"
+
+# Error handling
+set -e          # Exit on any error
+set -u          # Exit on undefined variable
+set -o pipefail # Exit on pipe failure
+  </pre>
+
+  <h2>9. Cron Jobs</h2>
+  <pre>
+# Crontab format:
+# MIN  HOUR  DAY  MONTH  DOW  COMMAND
+# (0-59)(0-23)(1-31)(1-12)(0-7, 0 and 7 = Sunday)
+
+# Edit crontab
+crontab -e
+
+# List crontab
+crontab -l
+
+# Examples:
+# Every minute
+* * * * * /path/to/script.sh
+
+# Every day at 2:30 AM
+30 2 * * * /path/to/backup.sh
+
+# Every Monday at 9 AM
+0 9 * * 1 /path/to/weekly-report.sh
+
+# Every 15 minutes
+*/15 * * * * /path/to/check-health.sh
+
+# First day of every month at midnight
+0 0 1 * * /path/to/monthly-cleanup.sh
+
+# Weekdays at 6 PM
+0 18 * * 1-5 /path/to/end-of-day.sh
+
+# Redirect output to log
+0 3 * * * /path/to/job.sh >> /var/log/job.log 2>&1
+  </pre>
+
+  <h2>10. Common Interview Challenges</h2>
+
+  <div class="example">
+    <strong>Q: Find all files larger than 100MB on the system.</strong>
+    <pre>find / -type f -size +100M -exec ls -lh {} \; 2>/dev/null</pre>
+    The <code>2>/dev/null</code> suppresses permission denied errors.
+  </div>
+
+  <div class="example">
+    <strong>Q: Find the top 10 memory-consuming processes.</strong>
+    <pre>ps aux --sort=-%mem | head -11</pre>
+    Line 1 is the header, lines 2-11 are the top 10 processes sorted by memory usage (descending).
+  </div>
+
+  <div class="example">
+    <strong>Q: Find all lines in a log file containing "error" (case-insensitive) from the last hour.</strong>
+    <pre>find /var/log -name "*.log" -mmin -60 -exec grep -il "error" {} \;</pre>
+    Or if the log has timestamps: <code>grep -i "error" app.log | awk -v d="$(date -d '1 hour ago' '+%Y-%m-%d %H')" '$0 >= d'</code>
+  </div>
+
+  <div class="example">
+    <strong>Q: Count the number of unique IP addresses in an access log.</strong>
+    <pre>awk '{print $1}' access.log | sort -u | wc -l</pre>
+  </div>
+
+  <div class="example">
+    <strong>Q: Replace all occurrences of "http://" with "https://" in all HTML files recursively.</strong>
+    <pre>find . -name "*.html" -exec sed -i 's|http://|https://|g' {} \;</pre>
+  </div>
+
+  <div class="example">
+    <strong>Q: Find which process is listening on port 8080.</strong>
+    <pre>ss -tulnp | grep :8080
+# or
+lsof -i :8080</pre>
+  </div>
+
+  <div class="example">
+    <strong>Q: Display disk usage of all subdirectories, sorted by size.</strong>
+    <pre>du -sh */ 2>/dev/null | sort -rh</pre>
+  </div>
+
+  <div class="example">
+    <strong>Q: Extract the 5th column from a CSV file, sort it, and show unique values with counts.</strong>
+    <pre>cut -d',' -f5 data.csv | sort | uniq -c | sort -rn</pre>
+  </div>
+
+  <div class="warning">
+    <strong>Common Mistakes in Interviews:</strong>
+    <ul>
+      <li>Forgetting to quote variables in scripts: always use <code>"$var"</code> not <code>$var</code></li>
+      <li>Using <code>rm -rf</code> without double-checking the path (especially with variables)</li>
+      <li>Confusing <code>></code> (overwrite) with <code>>></code> (append) in redirection</li>
+      <li>Not knowing the difference between hard and soft links</li>
+      <li>Forgetting <code>-r</code> flag for recursive operations on directories</li>
+    </ul>
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Linux & Command Line Quiz",
+    "questions": [
+      {
+        "question": "What does the command 'chmod 755 script.sh' set the permissions to?",
+        "options": ["rwx------", "rwxr-xr-x", "rw-r--r--", "rwxrwxrwx"],
+        "answer": 1,
+        "explanation": "755 breaks down as: owner=7 (4+2+1=rwx), group=5 (4+0+1=r-x), others=5 (4+0+1=r-x). So the permissions are rwxr-xr-x."
+      },
+      {
+        "question": "What is the difference between '>' and '>>' in shell redirection?",
+        "options": ["No difference", "'>' appends, '>>' overwrites", "'>' overwrites the file, '>>' appends to it", "'>' is for stdout, '>>' is for stderr"],
+        "answer": 2,
+        "explanation": "'>' redirects output to a file, overwriting its contents. '>>' appends to the file without overwriting existing content. Use '>>' for log files and '>' when you want a fresh file."
+      },
+      {
+        "question": "Which command finds all .log files modified in the last 7 days?",
+        "options": ["find . -name '*.log' -mtime 7", "find . -name '*.log' -mtime -7", "grep -r '*.log' --age 7d", "ls -la *.log --recent 7"],
+        "answer": 1,
+        "explanation": "find . -name '*.log' -mtime -7 finds files with modification time less than 7 days ago. Note: -mtime -7 means less than 7 days, -mtime +7 means more than 7 days, -mtime 7 means exactly 7 days."
+      },
+      {
+        "question": "What does 'ps aux | grep nginx | grep -v grep' do?",
+        "options": ["Finds and kills nginx processes", "Lists nginx processes, excluding the grep command itself from results", "Starts nginx in the background", "Shows nginx configuration"],
+        "answer": 1,
+        "explanation": "ps aux lists all processes. The first grep finds lines containing 'nginx'. The second grep -v grep removes the grep command itself from the output (since 'grep nginx' also contains 'nginx' in its command line)."
+      },
+      {
+        "question": "In a cron expression '0 2 * * 1-5 /path/script.sh', when does the script run?",
+        "options": ["Every 2 hours on weekdays", "At 2:00 AM, Monday through Friday", "Every 2 minutes, Monday through Friday", "At 2:00 PM daily"],
+        "answer": 1,
+        "explanation": "The cron format is: minute(0) hour(2) day(*) month(*) day-of-week(1-5). So this runs at minute 0 of hour 2 (2:00 AM), on any day of any month, but only on days 1-5 (Monday-Friday)."
+      },
+      {
+        "question": "What does 'kill -9' do differently from 'kill'?",
+        "options": ["kill -9 is gentler and allows cleanup", "kill sends SIGTERM (graceful); kill -9 sends SIGKILL (forceful, cannot be caught)", "kill -9 only works on zombie processes", "No difference, -9 is just a PID"],
+        "answer": 1,
+        "explanation": "Plain 'kill' sends SIGTERM (signal 15), which asks the process to terminate gracefully (it can catch the signal and clean up). 'kill -9' sends SIGKILL, which cannot be caught or ignored - the kernel immediately terminates the process. Always try SIGTERM first."
+      }
+    ]
+  }
+  </script>
+</article>

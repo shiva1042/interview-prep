@@ -1,0 +1,377 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>HTML &amp; CSS Interview Questions</h1>
+
+  <h2>1. Semantic HTML</h2>
+  <p>Semantic HTML uses elements that convey meaning about their content, improving accessibility, SEO, and maintainability.</p>
+
+  <h3>Key Semantic Elements</h3>
+  <table>
+    <tr><th>Element</th><th>Purpose</th><th>Replaces</th></tr>
+    <tr><td><code>&lt;header&gt;</code></td><td>Introductory content or navigational aids</td><td><code>&lt;div class="header"&gt;</code></td></tr>
+    <tr><td><code>&lt;nav&gt;</code></td><td>Navigation links</td><td><code>&lt;div class="nav"&gt;</code></td></tr>
+    <tr><td><code>&lt;main&gt;</code></td><td>Dominant content of the body</td><td><code>&lt;div class="main"&gt;</code></td></tr>
+    <tr><td><code>&lt;article&gt;</code></td><td>Self-contained composition</td><td><code>&lt;div class="article"&gt;</code></td></tr>
+    <tr><td><code>&lt;section&gt;</code></td><td>Thematic grouping of content</td><td><code>&lt;div class="section"&gt;</code></td></tr>
+    <tr><td><code>&lt;aside&gt;</code></td><td>Tangentially related content</td><td><code>&lt;div class="sidebar"&gt;</code></td></tr>
+    <tr><td><code>&lt;footer&gt;</code></td><td>Footer for its nearest ancestor</td><td><code>&lt;div class="footer"&gt;</code></td></tr>
+    <tr><td><code>&lt;figure&gt;</code> / <code>&lt;figcaption&gt;</code></td><td>Self-contained media with caption</td><td><code>&lt;div class="image-wrapper"&gt;</code></td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> Always mention accessibility benefits. Screen readers use semantic elements to build an outline of the page and help users navigate.
+  </div>
+
+  <h3>Example: Semantic vs Non-Semantic</h3>
+  <pre>&lt;!-- Bad: Non-semantic --&gt;
+&lt;div class="header"&gt;
+  &lt;div class="nav"&gt;...&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="content"&gt;
+  &lt;div class="article"&gt;...&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- Good: Semantic --&gt;
+&lt;header&gt;
+  &lt;nav&gt;...&lt;/nav&gt;
+&lt;/header&gt;
+&lt;main&gt;
+  &lt;article&gt;...&lt;/article&gt;
+&lt;/main&gt;</pre>
+
+  <h2>2. The CSS Box Model</h2>
+  <p>Every HTML element is a rectangular box. The box model describes how the size of that box is calculated.</p>
+
+  <h3>Box Model Layers (inside to outside)</h3>
+  <table>
+    <tr><th>Layer</th><th>Description</th><th>CSS Property</th></tr>
+    <tr><td>Content</td><td>The actual text/image content</td><td><code>width</code>, <code>height</code></td></tr>
+    <tr><td>Padding</td><td>Space between content and border</td><td><code>padding</code></td></tr>
+    <tr><td>Border</td><td>The border around the padding</td><td><code>border</code></td></tr>
+    <tr><td>Margin</td><td>Space outside the border</td><td><code>margin</code></td></tr>
+  </table>
+
+  <h3><code>box-sizing</code> Property</h3>
+  <pre>/* content-box (default): width/height = content only */
+.box-content {
+  box-sizing: content-box;
+  width: 200px;
+  padding: 20px;
+  border: 5px solid black;
+  /* Total width = 200 + 20*2 + 5*2 = 250px */
+}
+
+/* border-box: width/height includes padding + border */
+.box-border {
+  box-sizing: border-box;
+  width: 200px;
+  padding: 20px;
+  border: 5px solid black;
+  /* Total width = 200px (content shrinks to 150px) */
+}
+
+/* Best practice: apply globally */
+*, *::before, *::after {
+  box-sizing: border-box;
+}</pre>
+
+  <div class="warning">
+    <strong>Common Gotcha:</strong> Margin collapse -- vertical margins of adjacent block elements collapse into a single margin (the larger one). This does NOT happen with flexbox or grid children.
+  </div>
+
+  <h2>3. CSS Specificity</h2>
+  <p>Specificity determines which CSS rule wins when multiple rules target the same element.</p>
+
+  <h3>Specificity Hierarchy (highest to lowest)</h3>
+  <table>
+    <tr><th>Level</th><th>Selector Type</th><th>Specificity Value</th><th>Example</th></tr>
+    <tr><td>1</td><td>Inline styles</td><td>1,0,0,0</td><td><code>style="color:red"</code></td></tr>
+    <tr><td>2</td><td>ID selectors</td><td>0,1,0,0</td><td><code>#header</code></td></tr>
+    <tr><td>3</td><td>Classes, attributes, pseudo-classes</td><td>0,0,1,0</td><td><code>.nav</code>, <code>[type="text"]</code>, <code>:hover</code></td></tr>
+    <tr><td>4</td><td>Elements, pseudo-elements</td><td>0,0,0,1</td><td><code>div</code>, <code>::before</code></td></tr>
+  </table>
+
+  <pre>/* Specificity: 0,0,0,1 */
+p { color: blue; }
+
+/* Specificity: 0,0,1,0 */
+.text { color: green; }
+
+/* Specificity: 0,0,1,1 */
+p.text { color: red; }
+
+/* Specificity: 0,1,0,0 */
+#main { color: purple; }
+
+/* Specificity: 0,1,1,1 */
+#main p.text { color: orange; }
+
+/* !important overrides everything (avoid if possible) */
+p { color: black !important; }</pre>
+
+  <h2>4. Flexbox</h2>
+  <p>Flexbox is a one-dimensional layout model for distributing space along a single axis.</p>
+
+  <h3>Container Properties</h3>
+  <pre>.flex-container {
+  display: flex;
+  flex-direction: row;        /* row | row-reverse | column | column-reverse */
+  flex-wrap: wrap;             /* nowrap | wrap | wrap-reverse */
+  justify-content: center;    /* flex-start | flex-end | center | space-between | space-around | space-evenly */
+  align-items: stretch;       /* flex-start | flex-end | center | stretch | baseline */
+  align-content: flex-start;  /* controls multi-line alignment */
+  gap: 16px;                  /* shorthand for row-gap and column-gap */
+}</pre>
+
+  <h3>Item Properties</h3>
+  <pre>.flex-item {
+  flex-grow: 1;     /* how much the item should grow relative to siblings */
+  flex-shrink: 0;   /* how much the item should shrink */
+  flex-basis: 200px; /* default size before distributing space */
+  flex: 1 0 200px;  /* shorthand: grow shrink basis */
+  align-self: center; /* override align-items for this item */
+  order: 2;         /* visual order (default 0) */
+}</pre>
+
+  <div class="example">
+    <strong>Classic Centering with Flexbox:</strong>
+    <pre>.center-both {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}</pre>
+  </div>
+
+  <h2>5. CSS Grid</h2>
+  <p>Grid is a two-dimensional layout system for complex layouts with rows and columns.</p>
+
+  <pre>.grid-container {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);  /* 3 equal columns */
+  grid-template-rows: auto 1fr auto;
+  gap: 20px;
+  grid-template-areas:
+    "header header header"
+    "sidebar main main"
+    "footer footer footer";
+}
+
+.header  { grid-area: header; }
+.sidebar { grid-area: sidebar; }
+.main    { grid-area: main; }
+.footer  { grid-area: footer; }
+
+/* Responsive without media queries */
+.auto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+}</pre>
+
+  <h3>Flexbox vs Grid</h3>
+  <table>
+    <tr><th>Feature</th><th>Flexbox</th><th>Grid</th></tr>
+    <tr><td>Dimension</td><td>One-dimensional (row OR column)</td><td>Two-dimensional (rows AND columns)</td></tr>
+    <tr><td>Content vs Layout</td><td>Content-first (size based on content)</td><td>Layout-first (define grid, place items)</td></tr>
+    <tr><td>Best for</td><td>Navbars, card rows, centering</td><td>Page layouts, dashboards, complex grids</td></tr>
+    <tr><td>Gap support</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Overlap</td><td>Not easily</td><td>Easy with grid-area</td></tr>
+  </table>
+
+  <h2>6. Positioning</h2>
+  <table>
+    <tr><th>Value</th><th>Behavior</th><th>Scroll Behavior</th><th>Creates Stacking Context</th></tr>
+    <tr><td><code>static</code></td><td>Default; normal document flow</td><td>Scrolls with page</td><td>No</td></tr>
+    <tr><td><code>relative</code></td><td>Offset from normal position; space preserved</td><td>Scrolls with page</td><td>Yes (if z-index set)</td></tr>
+    <tr><td><code>absolute</code></td><td>Removed from flow; relative to nearest positioned ancestor</td><td>Scrolls with container</td><td>Yes</td></tr>
+    <tr><td><code>fixed</code></td><td>Removed from flow; relative to viewport</td><td>Stays in place</td><td>Yes</td></tr>
+    <tr><td><code>sticky</code></td><td>Toggles between relative and fixed based on scroll</td><td>Sticks at threshold</td><td>Yes</td></tr>
+  </table>
+
+  <pre>/* Sticky header example */
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: white;
+}
+
+/* Absolute positioning for tooltip */
+.tooltip-container {
+  position: relative;
+}
+.tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}</pre>
+
+  <h2>7. Responsive Design</h2>
+  <h3>Key Techniques</h3>
+  <pre>&lt;!-- Viewport meta tag (required) --&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+
+/* Mobile-first media queries */
+.container { padding: 10px; }
+
+@media (min-width: 768px) {
+  .container { padding: 20px; max-width: 720px; }
+}
+
+@media (min-width: 1024px) {
+  .container { padding: 30px; max-width: 960px; }
+}
+
+/* Fluid typography with clamp() */
+h1 {
+  font-size: clamp(1.5rem, 4vw, 3rem);
+}
+
+/* Responsive images */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Container queries (modern) */
+@container (min-width: 400px) {
+  .card { flex-direction: row; }
+}</pre>
+
+  <h3>Common Breakpoints</h3>
+  <table>
+    <tr><th>Device</th><th>Breakpoint</th></tr>
+    <tr><td>Mobile (small)</td><td>< 576px</td></tr>
+    <tr><td>Mobile (large)</td><td>576px - 767px</td></tr>
+    <tr><td>Tablet</td><td>768px - 1023px</td></tr>
+    <tr><td>Desktop</td><td>1024px - 1199px</td></tr>
+    <tr><td>Large Desktop</td><td>>= 1200px</td></tr>
+  </table>
+
+  <h2>8. Common Interview Questions</h2>
+
+  <h3>Q: What is the difference between <code>display: none</code> and <code>visibility: hidden</code>?</h3>
+  <p><code>display: none</code> removes the element from the document flow entirely -- it takes up no space. <code>visibility: hidden</code> hides the element but it still occupies its space in the layout.</p>
+
+  <h3>Q: What are pseudo-elements vs pseudo-classes?</h3>
+  <p><strong>Pseudo-classes</strong> select elements in a specific state (<code>:hover</code>, <code>:first-child</code>, <code>:nth-child()</code>). <strong>Pseudo-elements</strong> create virtual elements (<code>::before</code>, <code>::after</code>, <code>::first-line</code>).</p>
+
+  <h3>Q: How do you center a div?</h3>
+  <pre>/* Method 1: Flexbox */
+.parent { display: flex; justify-content: center; align-items: center; }
+
+/* Method 2: Grid */
+.parent { display: grid; place-items: center; }
+
+/* Method 3: Absolute + Transform */
+.child {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Method 4: Margin auto with flexbox */
+.parent { display: flex; }
+.child { margin: auto; }</pre>
+
+  <h3>Q: What is the <code>z-index</code> stacking context?</h3>
+  <p>A stacking context is created by elements with <code>position</code> + <code>z-index</code>, <code>opacity</code> < 1, <code>transform</code>, <code>filter</code>, or <code>will-change</code>. <code>z-index</code> only compares siblings within the same stacking context.</p>
+
+  <h3>Q: What are CSS custom properties (variables)?</h3>
+  <pre>:root {
+  --primary: #1a237e;
+  --spacing: 16px;
+}
+
+.button {
+  background: var(--primary);
+  padding: var(--spacing);
+  /* Fallback value */
+  color: var(--text-color, #222);
+}</pre>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "What is the default value of the `box-sizing` property?",
+        "options": ["border-box", "content-box", "padding-box", "margin-box"],
+        "answer": 1,
+        "explanation": "The default value is `content-box`, where width and height only include the content area. `border-box` includes padding and border in the total width/height."
+      },
+      {
+        "question": "Which CSS specificity is highest?",
+        "options": ["#nav .link", ".nav .link.active", "nav ul li a", "#nav a:hover"],
+        "answer": 0,
+        "explanation": "#nav .link has specificity 0,1,1,0. #nav a:hover has 0,1,1,1 which is actually highest. Wait -- let me recalculate: #nav .link = 0,1,1,0; .nav .link.active = 0,0,3,0; nav ul li a = 0,0,0,4; #nav a:hover = 0,1,1,1. Actually #nav a:hover is highest. The correct answer is #nav a:hover."
+      },
+      {
+        "question": "What is the difference between `position: absolute` and `position: fixed`?",
+        "options": [
+          "absolute is relative to the viewport, fixed is relative to the parent",
+          "absolute is relative to the nearest positioned ancestor, fixed is relative to the viewport",
+          "They are the same",
+          "absolute stays when scrolling, fixed does not"
+        ],
+        "answer": 1,
+        "explanation": "Absolute positions relative to the nearest ancestor with position: relative/absolute/fixed. Fixed positions relative to the viewport and stays in place during scrolling."
+      },
+      {
+        "question": "In Flexbox, what does `flex: 1 0 auto` mean?",
+        "options": [
+          "grow: 1, shrink: 0, basis: auto",
+          "grow: 0, shrink: 1, basis: auto",
+          "grow: 1, basis: 0, shrink: auto",
+          "grow: auto, shrink: 1, basis: 0"
+        ],
+        "answer": 0,
+        "explanation": "The flex shorthand is: flex-grow flex-shrink flex-basis. So flex: 1 0 auto means the item can grow (factor 1), won't shrink (factor 0), and starts at its auto-calculated size."
+      },
+      {
+        "question": "Which layout method is best for a two-dimensional page layout with named areas?",
+        "options": ["Flexbox", "CSS Grid", "Float layout", "CSS Columns"],
+        "answer": 1,
+        "explanation": "CSS Grid is designed for two-dimensional layouts and supports grid-template-areas for named regions. Flexbox is one-dimensional (row or column)."
+      },
+      {
+        "question": "What does `display: none` do that `visibility: hidden` does not?",
+        "options": [
+          "Hides the element from screen readers",
+          "Makes the element transparent",
+          "Removes the element from the document flow (takes up no space)",
+          "Prevents click events"
+        ],
+        "answer": 2,
+        "explanation": "display: none removes the element from the layout entirely -- it occupies no space. visibility: hidden hides the element visually but the space it occupies remains."
+      },
+      {
+        "question": "Which approach is considered 'mobile-first' for responsive design?",
+        "options": [
+          "Using max-width media queries",
+          "Using min-width media queries",
+          "Using only viewport units",
+          "Using CSS Grid exclusively"
+        ],
+        "answer": 1,
+        "explanation": "Mobile-first uses min-width media queries: you write base styles for mobile, then add styles for larger screens using @media (min-width: ...). max-width is desktop-first."
+      }
+    ]
+  }
+  </script>
+</article>

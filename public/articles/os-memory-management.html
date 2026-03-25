@@ -1,0 +1,313 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Memory Management</h1>
+
+  <h2>1. Virtual Memory</h2>
+  <p>Virtual memory creates an illusion that each process has its own large, contiguous address space. The OS and hardware (MMU) translate virtual addresses to physical addresses.</p>
+
+  <h3>Why Virtual Memory?</h3>
+  <ul>
+    <li><strong>Isolation:</strong> Each process has its own address space; cannot access another process's memory</li>
+    <li><strong>Abstraction:</strong> Programs don't need to know physical memory layout</li>
+    <li><strong>Overcommitment:</strong> Total virtual memory can exceed physical RAM (uses disk as backing store)</li>
+    <li><strong>Sharing:</strong> Multiple processes can map the same physical page (shared libraries)</li>
+  </ul>
+
+  <h3>Address Translation</h3>
+  <pre>Virtual Address:  [Page Number | Offset]
+                       |
+                  Page Table
+                       |
+                       v
+Physical Address: [Frame Number | Offset]
+
+Example (32-bit address, 4KB pages):
+Virtual address: 0x00003A7F
+Page number:  0x00003  (top 20 bits)
+Offset:       0xA7F    (bottom 12 bits, 2^12 = 4096 = 4KB)
+
+Page table entry for page 0x00003 -> frame 0x0005B
+Physical address: 0x0005BA7F</pre>
+
+  <h2>2. Paging</h2>
+  <p>Paging divides virtual memory into fixed-size <strong>pages</strong> and physical memory into same-size <strong>frames</strong>. A page table maps pages to frames.</p>
+
+  <h3>Page Table Entry (PTE) Contents</h3>
+  <table>
+    <tr><th>Field</th><th>Purpose</th></tr>
+    <tr><td>Frame number</td><td>Physical frame the page maps to</td></tr>
+    <tr><td>Valid/Present bit</td><td>Is the page currently in physical memory?</td></tr>
+    <tr><td>Dirty bit</td><td>Has the page been modified (needs write-back)?</td></tr>
+    <tr><td>Referenced bit</td><td>Has the page been accessed recently?</td></tr>
+    <tr><td>Protection bits</td><td>Read, write, execute permissions</td></tr>
+  </table>
+
+  <h3>Multi-Level Page Tables</h3>
+  <p>A single-level page table for a 32-bit address space with 4KB pages needs 2^20 entries = 4MB per process. Multi-level page tables save space by only allocating tables for used regions.</p>
+  <pre>// Two-level page table (x86 32-bit)
+Virtual Address: [Directory Index (10 bits) | Table Index (10 bits) | Offset (12 bits)]
+
+Step 1: Page Directory[Directory Index] -> Page Table base address
+Step 2: Page Table[Table Index] -> Physical Frame
+Step 3: Physical Address = Frame + Offset
+
+// x86-64 uses 4-level page tables (PML4)
+Virtual Address (48-bit):
+[PML4 (9) | PDPT (9) | PD (9) | PT (9) | Offset (12)]</pre>
+
+  <h2>3. Segmentation</h2>
+  <p>Segmentation divides memory into variable-size segments based on logical divisions (code, data, stack, heap).</p>
+
+  <table>
+    <tr><th>Feature</th><th>Paging</th><th>Segmentation</th></tr>
+    <tr><td>Size</td><td>Fixed (e.g., 4KB)</td><td>Variable</td></tr>
+    <tr><td>Fragmentation</td><td>Internal (wasted space within page)</td><td>External (gaps between segments)</td></tr>
+    <tr><td>Programmer visible?</td><td>No (transparent)</td><td>Yes (logical divisions)</td></tr>
+    <tr><td>Address format</td><td>[Page number, Offset]</td><td>[Segment number, Offset]</td></tr>
+    <tr><td>Used today?</td><td>Yes (primary mechanism)</td><td>Mostly legacy (x86 has vestigial support)</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Modern Systems:</strong> Most modern OS use paging as the primary mechanism. Linux uses a flat memory model with paging. Segmentation is largely historical but understanding it helps for interviews.
+  </div>
+
+  <h2>4. Page Replacement Algorithms</h2>
+  <p>When physical memory is full and a new page is needed, the OS must choose a page to evict. The goal is to minimize page faults.</p>
+
+  <h3>FIFO (First-In, First-Out)</h3>
+  <pre>// Evict the oldest page in memory
+// Reference string: 7, 0, 1, 2, 0, 3, 0, 4
+// 3 frames:
+
+Access: 7  -> [7, -, -]     FAULT (load 7)
+Access: 0  -> [7, 0, -]     FAULT (load 0)
+Access: 1  -> [7, 0, 1]     FAULT (load 1)
+Access: 2  -> [2, 0, 1]     FAULT (evict 7, oldest)
+Access: 0  -> [2, 0, 1]     HIT
+Access: 3  -> [2, 3, 1]     FAULT (evict 0, oldest)
+Access: 0  -> [2, 3, 0]     FAULT (evict 1, oldest)
+Access: 4  -> [4, 3, 0]     FAULT (evict 2, oldest)
+
+Total faults: 7</pre>
+
+  <div class="warning">
+    <strong>Belady's Anomaly:</strong> With FIFO, increasing the number of frames can actually INCREASE page faults! This counterintuitive behavior is called Belady's anomaly. Neither LRU nor Optimal suffer from this.
+  </div>
+
+  <h3>LRU (Least Recently Used)</h3>
+  <pre>// Evict the page that hasn't been used for the longest time
+// Reference string: 7, 0, 1, 2, 0, 3, 0, 4
+// 3 frames:
+
+Access: 7  -> [7, -, -]     FAULT
+Access: 0  -> [7, 0, -]     FAULT
+Access: 1  -> [7, 0, 1]     FAULT
+Access: 2  -> [2, 0, 1]     FAULT (evict 7, least recently used)
+Access: 0  -> [2, 0, 1]     HIT   (0 is now most recent)
+Access: 3  -> [2, 0, 3]     FAULT (evict 1, least recently used)
+Access: 0  -> [2, 0, 3]     HIT
+Access: 4  -> [4, 0, 3]     FAULT (evict 2, least recently used)
+
+Total faults: 6</pre>
+
+  <h3>Optimal (Belady's Algorithm)</h3>
+  <pre>// Evict the page that won't be used for the longest time in the future
+// Reference string: 7, 0, 1, 2, 0, 3, 0, 4
+// 3 frames:
+
+Access: 7  -> [7, -, -]     FAULT
+Access: 0  -> [7, 0, -]     FAULT
+Access: 1  -> [7, 0, 1]     FAULT
+Access: 2  -> [2, 0, 1]     FAULT (evict 7, not used again)
+Access: 0  -> [2, 0, 1]     HIT
+Access: 3  -> [2, 0, 3]     FAULT (evict 1, used furthest in future)
+Access: 0  -> [2, 0, 3]     HIT
+Access: 4  -> [4, 0, 3]     FAULT (evict 2, not used again)
+
+Total faults: 6
+// Optimal is theoretical (requires future knowledge) but useful as benchmark</pre>
+
+  <h3>Algorithm Comparison</h3>
+  <table>
+    <tr><th>Algorithm</th><th>Eviction Rule</th><th>Belady's Anomaly?</th><th>Practical?</th><th>Complexity</th></tr>
+    <tr><td>FIFO</td><td>Oldest page</td><td>Yes</td><td>Yes (simple)</td><td>O(1)</td></tr>
+    <tr><td>LRU</td><td>Least recently used</td><td>No</td><td>Approximated (expensive exact)</td><td>O(1) with doubly-linked list + hash</td></tr>
+    <tr><td>Optimal</td><td>Furthest future use</td><td>No</td><td>No (requires future knowledge)</td><td>N/A</td></tr>
+    <tr><td>Clock (Second Chance)</td><td>FIFO with reference bit check</td><td>Yes</td><td>Yes (common approximation of LRU)</td><td>O(1) amortized</td></tr>
+    <tr><td>LFU</td><td>Least frequently used</td><td>No</td><td>Yes</td><td>O(log n) or O(1)</td></tr>
+  </table>
+
+  <h3>Clock Algorithm (Second Chance)</h3>
+  <pre>// Approximation of LRU used in real systems
+// Each page has a reference bit (set to 1 on access by hardware)
+
+// Eviction:
+// 1. Check page at clock hand
+// 2. If reference bit = 1: clear it to 0, move hand forward (second chance)
+// 3. If reference bit = 0: evict this page
+// 4. Repeat until a victim is found
+
+// Circular list of pages:
+//   [A:1] -> [B:0] -> [C:1] -> [D:1] -> ...
+//    ^hand
+// Check A: ref=1, clear to 0, advance
+// Check B: ref=0, EVICT B</pre>
+
+  <h2>5. TLB (Translation Lookaside Buffer)</h2>
+  <p>The TLB is a hardware cache for page table entries. It speeds up address translation by avoiding page table walks for recently accessed pages.</p>
+
+  <h3>TLB Lookup Process</h3>
+  <pre>CPU generates virtual address
+  -> Check TLB for page mapping
+     |
+     +-> TLB HIT: Get frame number directly (~1 cycle)
+     |
+     +-> TLB MISS: Walk page table in memory (~100 cycles)
+         -> Load entry into TLB
+         -> If page not in memory: PAGE FAULT (~10ms disk access)
+            -> OS loads page from disk
+            -> Update page table
+            -> Restart instruction</pre>
+
+  <h3>TLB Performance</h3>
+  <table>
+    <tr><th>Metric</th><th>Typical Value</th></tr>
+    <tr><td>TLB size</td><td>64-1024 entries</td></tr>
+    <tr><td>TLB hit time</td><td>1-2 clock cycles</td></tr>
+    <tr><td>TLB miss (page table walk)</td><td>10-100 cycles</td></tr>
+    <tr><td>Page fault (disk access)</td><td>~10 milliseconds</td></tr>
+    <tr><td>Typical TLB hit rate</td><td>95-99%</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>Effective Memory Access Time (EAT):</strong>
+    <pre>Given: TLB hit rate = 98%, TLB access = 1ns, Memory access = 100ns
+
+EAT = hit_rate * (TLB + Memory) + miss_rate * (TLB + 2*Memory)
+    = 0.98 * (1 + 100) + 0.02 * (1 + 200)
+    = 0.98 * 101 + 0.02 * 201
+    = 98.98 + 4.02
+    = 103ns
+
+Without TLB: 200ns (two memory accesses for every reference)
+With TLB: 103ns (nearly halved)</pre>
+  </div>
+
+  <h2>6. Memory Allocation</h2>
+
+  <h3>Contiguous Allocation Strategies</h3>
+  <table>
+    <tr><th>Strategy</th><th>Description</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td>First Fit</td><td>Allocate in first hole big enough</td><td>Fast</td><td>Fragmentation at start</td></tr>
+    <tr><td>Best Fit</td><td>Allocate in smallest hole big enough</td><td>Least waste per allocation</td><td>Slow (search all), tiny fragments</td></tr>
+    <tr><td>Worst Fit</td><td>Allocate in largest hole</td><td>Avoids tiny fragments</td><td>Slow, wastes large blocks</td></tr>
+  </table>
+
+  <h3>Memory Layout of a Process</h3>
+  <pre>High Address
++------------------+
+|      Stack       |  <- grows downward (local variables, return addresses)
+|        |         |
+|        v         |
+|                  |
+|        ^         |
+|        |         |
+|       Heap       |  <- grows upward (malloc, new)
++------------------+
+|       BSS        |  <- uninitialized global/static variables
++------------------+
+|       Data       |  <- initialized global/static variables
++------------------+
+|       Text       |  <- program code (read-only)
++------------------+
+Low Address</pre>
+
+  <h3>Fragmentation</h3>
+  <table>
+    <tr><th>Type</th><th>Description</th><th>Caused By</th><th>Solution</th></tr>
+    <tr><td>Internal</td><td>Wasted space within allocated block</td><td>Fixed-size allocation (paging)</td><td>Smaller page size (tradeoff: more entries)</td></tr>
+    <tr><td>External</td><td>Enough total free memory but not contiguous</td><td>Variable-size allocation (segmentation)</td><td>Compaction, paging</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "What is Belady's Anomaly?",
+        "options": [
+          "TLB misses increase with more entries",
+          "More physical frames can cause more page faults with FIFO",
+          "Virtual memory always slower than physical",
+          "Segmentation causes more faults than paging"
+        ],
+        "answer": 1,
+        "explanation": "Belady's Anomaly is the counterintuitive situation where increasing the number of page frames can increase the number of page faults when using FIFO replacement. LRU and Optimal don't suffer from this."
+      },
+      {
+        "question": "What does the TLB cache?",
+        "options": [
+          "Disk blocks",
+          "Page table entries (virtual-to-physical mappings)",
+          "CPU instructions",
+          "Process control blocks"
+        ],
+        "answer": 1,
+        "explanation": "The TLB (Translation Lookaside Buffer) caches recent virtual-to-physical page mappings to avoid the expensive page table walk on every memory access."
+      },
+      {
+        "question": "In a 32-bit system with 4KB pages, how many bits are used for the page offset?",
+        "options": ["8", "10", "12", "20"],
+        "answer": 2,
+        "explanation": "4KB = 2^12 bytes, so 12 bits are needed for the offset within a page. The remaining 20 bits (32 - 12) are used for the page number."
+      },
+      {
+        "question": "Which page replacement algorithm is theoretically optimal but impractical?",
+        "options": [
+          "FIFO",
+          "LRU",
+          "Belady's Optimal Algorithm",
+          "Clock Algorithm"
+        ],
+        "answer": 2,
+        "explanation": "Belady's Optimal Algorithm evicts the page that won't be used for the longest time in the future. It requires knowledge of future accesses, making it impractical but useful as a benchmark."
+      },
+      {
+        "question": "Which type of fragmentation does paging suffer from?",
+        "options": [
+          "External fragmentation",
+          "Internal fragmentation",
+          "Both",
+          "Neither"
+        ],
+        "answer": 1,
+        "explanation": "Paging suffers from internal fragmentation -- the last page of a process may not be fully utilized. Paging eliminates external fragmentation because any free frame can be used."
+      },
+      {
+        "question": "What happens during a TLB miss?",
+        "options": [
+          "The CPU halts",
+          "A page table walk is performed to find the mapping",
+          "The page is loaded from disk",
+          "The process is terminated"
+        ],
+        "answer": 1,
+        "explanation": "On a TLB miss, the hardware (or OS on some architectures) walks the page table in memory to find the virtual-to-physical mapping, then loads it into the TLB. A page fault (disk access) only occurs if the page isn't in physical memory at all."
+      }
+    ]
+  }
+  </script>
+</article>

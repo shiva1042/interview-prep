@@ -1,0 +1,398 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>The JavaScript Event Loop</h1>
+
+  <h2>1. How JavaScript Executes Code</h2>
+
+  <p>JavaScript is <strong>single-threaded</strong>, meaning it can only execute one piece of code at a time. The event loop is the mechanism that allows JavaScript to perform non-blocking operations despite being single-threaded.</p>
+
+  <table>
+    <tr><th>Component</th><th>Description</th><th>Example</th></tr>
+    <tr><td>Call Stack</td><td>LIFO stack where function execution happens</td><td>Function calls, synchronous operations</td></tr>
+    <tr><td>Web APIs / Node APIs</td><td>Browser/Node provided async APIs</td><td>setTimeout, fetch, DOM events</td></tr>
+    <tr><td>Microtask Queue</td><td>High-priority async callbacks</td><td>Promise.then, queueMicrotask, MutationObserver</td></tr>
+    <tr><td>Macrotask Queue (Task Queue)</td><td>Lower-priority async callbacks</td><td>setTimeout, setInterval, I/O, UI rendering</td></tr>
+  </table>
+
+  <h2>2. The Event Loop Algorithm</h2>
+
+  <div class="example">
+    <strong>Event Loop Steps (simplified):</strong>
+    <ol>
+      <li>Execute all synchronous code in the call stack</li>
+      <li>When the call stack is empty, drain the entire microtask queue</li>
+      <li>Execute ONE macrotask from the macrotask queue</li>
+      <li>Drain the microtask queue again</li>
+      <li>Render (if needed, approximately every 16ms)</li>
+      <li>Go to step 3</li>
+    </ol>
+  </div>
+
+  <pre>
+// Demonstrating the event loop order
+console.log("1 - Synchronous");
+
+setTimeout(() => {
+  console.log("2 - Macrotask (setTimeout)");
+}, 0);
+
+Promise.resolve().then(() => {
+  console.log("3 - Microtask (Promise)");
+});
+
+queueMicrotask(() => {
+  console.log("4 - Microtask (queueMicrotask)");
+});
+
+console.log("5 - Synchronous");
+
+// Output:
+// 1 - Synchronous
+// 5 - Synchronous
+// 3 - Microtask (Promise)
+// 4 - Microtask (queueMicrotask)
+// 2 - Macrotask (setTimeout)
+</pre>
+
+  <h2>3. Call Stack in Action</h2>
+
+  <pre>
+function multiply(a, b) {
+  return a * b;
+}
+
+function square(n) {
+  return multiply(n, n);  // multiply gets pushed on top
+}
+
+function printSquare(n) {
+  const result = square(n); // square gets pushed on top
+  console.log(result);
+}
+
+printSquare(4);
+
+// Call stack progression:
+// 1. [printSquare(4)]
+// 2. [printSquare(4), square(4)]
+// 3. [printSquare(4), square(4), multiply(4, 4)]
+// 4. [printSquare(4), square(4)]  -- multiply returns 16
+// 5. [printSquare(4)]             -- square returns 16
+// 6. [printSquare(4), console.log(16)]
+// 7. [printSquare(4)]             -- console.log done
+// 8. []                           -- printSquare done
+
+// Stack overflow example
+function recurse() {
+  recurse(); // never returns, stack keeps growing
+}
+// recurse(); // RangeError: Maximum call stack size exceeded
+</pre>
+
+  <h2>4. Microtasks vs Macrotasks</h2>
+
+  <table>
+    <tr><th>Microtasks</th><th>Macrotasks</th></tr>
+    <tr><td>Promise callbacks (.then, .catch, .finally)</td><td>setTimeout / setInterval</td></tr>
+    <tr><td>queueMicrotask()</td><td>setImmediate (Node.js)</td></tr>
+    <tr><td>MutationObserver</td><td>I/O operations</td></tr>
+    <tr><td>process.nextTick (Node.js)</td><td>UI rendering</td></tr>
+    <tr><td></td><td>requestAnimationFrame*</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Important:</strong> The entire microtask queue is drained before the next macrotask runs. This means if a microtask adds more microtasks, they will all run before any macrotask. This can potentially starve macrotasks!
+  </div>
+
+  <pre>
+// Microtasks can starve macrotasks
+function blockWithMicrotasks() {
+  let count = 0;
+  function addMicrotask() {
+    if (count < 1000000) {
+      count++;
+      Promise.resolve().then(addMicrotask);
+    }
+  }
+  addMicrotask();
+  // setTimeout callbacks won't run until all 1M microtasks complete!
+}
+</pre>
+
+  <h2>5. setTimeout and setInterval Deep Dive</h2>
+
+  <pre>
+// setTimeout(fn, 0) does NOT mean "run immediately"
+// It means "run as soon as possible after current tasks and microtasks"
+console.log("Start");
+setTimeout(() => console.log("Timeout"), 0);
+console.log("End");
+// Output: Start, End, Timeout
+
+// Minimum delay is ~4ms in browsers (after 5+ nested calls)
+// setTimeout is not a guarantee - it's a minimum delay
+
+// setInterval pitfall: if callback takes longer than interval
+let count = 0;
+const id = setInterval(() => {
+  count++;
+  console.log(`Tick ${count}`);
+  if (count >= 5) clearInterval(id);
+
+  // Simulating slow operation - if this takes > 100ms,
+  // intervals will queue up and fire back-to-back
+}, 100);
+
+// Better pattern: use recursive setTimeout for consistent gaps
+function betterInterval(fn, delay) {
+  let timerId;
+  function tick() {
+    fn();
+    timerId = setTimeout(tick, delay);
+  }
+  timerId = setTimeout(tick, delay);
+  return () => clearTimeout(timerId); // return cleanup function
+}
+
+const cancel = betterInterval(() => console.log("tick"), 1000);
+// cancel(); // to stop
+</pre>
+
+  <h2>6. Promise Execution Order</h2>
+
+  <pre>
+// Classic interview question
+console.log("script start");
+
+setTimeout(function() {
+  console.log("setTimeout");
+}, 0);
+
+Promise.resolve()
+  .then(function() {
+    console.log("promise1");
+  })
+  .then(function() {
+    console.log("promise2");
+  });
+
+console.log("script end");
+
+// Output:
+// script start
+// script end
+// promise1
+// promise2
+// setTimeout
+
+// Explanation:
+// 1. "script start" - synchronous
+// 2. setTimeout callback queued as macrotask
+// 3. Promise.then queued as microtask
+// 4. "script end" - synchronous
+// 5. Call stack empty -> drain microtask queue
+// 6. "promise1" - first .then runs
+// 7. "promise2" - second .then queued and immediately runs (microtask)
+// 8. Microtask queue empty -> process next macrotask
+// 9. "setTimeout"
+</pre>
+
+  <h2>7. requestAnimationFrame</h2>
+
+  <pre>
+// requestAnimationFrame runs before the next paint (~60fps = every ~16ms)
+// It's neither a microtask nor a macrotask - it has its own queue
+
+function animate(element) {
+  let start = null;
+
+  function step(timestamp) {
+    if (!start) start = timestamp;
+    const progress = timestamp - start;
+
+    // Move element from 0 to 300px over 2 seconds
+    const position = Math.min(progress / 2000, 1) * 300;
+    element.style.transform = `translateX(${position}px)`;
+
+    if (progress < 2000) {
+      requestAnimationFrame(step);
+    }
+  }
+
+  requestAnimationFrame(step);
+}
+
+// Execution order example
+console.log("sync");
+requestAnimationFrame(() => console.log("rAF"));
+setTimeout(() => console.log("timeout"), 0);
+Promise.resolve().then(() => console.log("promise"));
+// Output: sync, promise, rAF*, timeout*
+// *rAF and timeout order can vary - rAF runs before next paint
+</pre>
+
+  <h2>8. Predict the Output Challenges</h2>
+
+  <pre>
+// Challenge 1
+async function async1() {
+  console.log("async1 start");
+  await async2();
+  console.log("async1 end");
+}
+
+async function async2() {
+  console.log("async2");
+}
+
+console.log("script start");
+setTimeout(() => console.log("setTimeout"), 0);
+async1();
+new Promise(resolve => {
+  console.log("promise1");
+  resolve();
+}).then(() => {
+  console.log("promise2");
+});
+console.log("script end");
+
+// Output:
+// script start
+// async1 start
+// async2
+// promise1
+// script end
+// async1 end
+// promise2
+// setTimeout
+</pre>
+
+  <pre>
+// Challenge 2
+setTimeout(() => console.log("timeout1"), 0);
+setTimeout(() => {
+  console.log("timeout2");
+  Promise.resolve().then(() => console.log("promise inside timeout"));
+}, 0);
+setTimeout(() => console.log("timeout3"), 0);
+Promise.resolve().then(() => console.log("promise1"));
+
+// Output:
+// promise1          (microtask, runs first)
+// timeout1          (first macrotask)
+// timeout2          (second macrotask)
+// promise inside timeout  (microtask created during timeout2, runs before timeout3)
+// timeout3          (third macrotask)
+</pre>
+
+  <pre>
+// Challenge 3
+console.log("1");
+
+setTimeout(() => console.log("2"), 10);
+setTimeout(() => console.log("3"), 0);
+
+new Promise((resolve) => {
+  console.log("4");
+  resolve();
+})
+  .then(() => console.log("5"))
+  .then(() => console.log("6"));
+
+console.log("7");
+
+// Output: 1, 4, 7, 5, 6, 3, 2
+</pre>
+
+  <div class="tip">
+    <strong>Interview Strategy:</strong> When solving event loop questions, process in this order:
+    (1) All synchronous code including Promise constructors,
+    (2) All microtasks (draining the queue completely),
+    (3) One macrotask, then back to (2).
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Event Loop Quiz",
+    "questions": [
+      {
+        "id": "evloop1",
+        "type": "multiple-choice",
+        "question": "What is the correct output order?\nconsole.log('A');\nsetTimeout(() => console.log('B'), 0);\nPromise.resolve().then(() => console.log('C'));\nconsole.log('D');",
+        "options": ["A, B, C, D", "A, D, C, B", "A, D, B, C", "A, C, D, B"],
+        "answer": 1,
+        "explanation": "Synchronous code runs first (A, D), then microtasks (C from Promise.then), then macrotasks (B from setTimeout)."
+      },
+      {
+        "id": "evloop2",
+        "type": "multiple-choice",
+        "question": "Which of the following creates a microtask?",
+        "options": ["setTimeout(fn, 0)", "setInterval(fn, 0)", "Promise.resolve().then(fn)", "requestAnimationFrame(fn)"],
+        "answer": 2,
+        "explanation": "Promise .then() callbacks are microtasks. setTimeout and setInterval create macrotasks. requestAnimationFrame has its own queue that runs before rendering."
+      },
+      {
+        "id": "evloop3",
+        "type": "multiple-choice",
+        "question": "What happens when the microtask queue keeps getting new microtasks added?",
+        "options": [
+          "The event loop moves on after a fixed number",
+          "All microtasks are processed before any macrotask, potentially blocking",
+          "New microtasks are pushed to the macrotask queue",
+          "A RangeError is thrown"
+        ],
+        "answer": 1,
+        "explanation": "The event loop drains the entire microtask queue before moving to the next macrotask. If microtasks keep adding more microtasks, macrotasks (and rendering) are starved."
+      },
+      {
+        "id": "evloop4",
+        "type": "multiple-choice",
+        "question": "Why does setTimeout(fn, 0) not execute the callback immediately?",
+        "options": [
+          "The minimum timeout is always 1 second",
+          "The callback is placed in the macrotask queue and waits for the stack and microtasks to clear",
+          "0 is automatically converted to 1000",
+          "It executes immediately, there is no delay"
+        ],
+        "answer": 1,
+        "explanation": "Even with a delay of 0, the callback goes to the macrotask queue. It won't execute until the call stack is empty and all microtasks have been processed."
+      },
+      {
+        "id": "evloop5",
+        "type": "multiple-choice",
+        "question": "In the code:\nnew Promise(resolve => {\n  console.log('A');\n  resolve();\n}).then(() => console.log('B'));\nconsole.log('C');\n\nWhat is the output?",
+        "options": ["A, B, C", "A, C, B", "C, A, B", "B, A, C"],
+        "answer": 1,
+        "explanation": "The Promise constructor executor runs synchronously (printing A). The .then() callback is queued as a microtask. Then C prints synchronously. Then the microtask runs, printing B."
+      },
+      {
+        "id": "evloop6",
+        "type": "multiple-choice",
+        "question": "What is JavaScript's concurrency model based on?",
+        "options": [
+          "Multi-threading with shared memory",
+          "An event loop with a single thread",
+          "Green threads managed by the runtime",
+          "Fork/join parallelism"
+        ],
+        "answer": 1,
+        "explanation": "JavaScript uses a single-threaded event loop model. It achieves concurrency through non-blocking I/O and the event loop, not through multiple threads of execution."
+      }
+    ]
+  }
+  </script>
+</article>

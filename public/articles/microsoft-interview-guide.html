@@ -1,0 +1,237 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Microsoft Interview Guide</h1>
+
+  <h2>1. Interview Process</h2>
+
+  <table>
+    <tr><th>Stage</th><th>Format</th><th>Duration</th><th>Details</th></tr>
+    <tr><td>Recruiter Screen</td><td>Phone</td><td>30 min</td><td>Background, interest, logistics</td></tr>
+    <tr><td>Phone Screen</td><td>1 technical interview</td><td>45-60 min</td><td>Coding problem + behavioral</td></tr>
+    <tr><td>On-site Loop</td><td>4-5 interviews</td><td>45-60 min each</td><td>Coding, design, behavioral</td></tr>
+    <tr><td>As-Appropriate (AA)</td><td>Final interview</td><td>45-60 min</td><td>Senior hire/manager who makes the call</td></tr>
+    <tr><td>Decision</td><td>Debrief</td><td>1-5 days</td><td>Team discusses and decides</td></tr>
+  </table>
+
+  <h3>On-site Loop Breakdown</h3>
+  <table>
+    <tr><th>Interview</th><th>Focus</th><th>Style</th></tr>
+    <tr><td>Coding 1</td><td>Data structures &amp; algorithms</td><td>Whiteboard or code editor, 1-2 problems</td></tr>
+    <tr><td>Coding 2</td><td>Problem solving + code quality</td><td>May include design elements</td></tr>
+    <tr><td>System Design</td><td>Architecture (SDE2+)</td><td>Whiteboard/diagram + discussion</td></tr>
+    <tr><td>Behavioral / Hire Manager</td><td>Culture fit, past experience</td><td>Growth mindset questions</td></tr>
+    <tr><td>As-Appropriate (AA)</td><td>Final assessment</td><td>Senior leader; can be any format</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>The "As-Appropriate" Interview:</strong> This is typically the last interview and is conducted by a senior hire or manager. They make the final hire/no-hire decision. If you're not sent to the AA interview, it may mean the team has already decided not to move forward. The AA interviewer has seen feedback from previous rounds and may probe areas where you were weak.
+  </div>
+
+  <h2>2. Growth Mindset Culture</h2>
+  <p>Under Satya Nadella's leadership, Microsoft strongly values a <strong>growth mindset</strong> -- the belief that abilities can be developed through dedication and hard work.</p>
+
+  <h3>What Microsoft Evaluates</h3>
+  <table>
+    <tr><th>Quality</th><th>Description</th><th>How to Demonstrate</th></tr>
+    <tr><td><strong>Growth Mindset</strong></td><td>Learn from failures, embrace challenges, persist</td><td>Stories about learning from mistakes, tackling new tech</td></tr>
+    <tr><td><strong>Customer Obsession</strong></td><td>Deeply understand and serve customers</td><td>Stories about user research, customer feedback</td></tr>
+    <tr><td><strong>Diversity &amp; Inclusion</strong></td><td>Value diverse perspectives, inclusive behavior</td><td>Stories about collaboration, mentoring, accessibility</td></tr>
+    <tr><td><strong>One Microsoft</strong></td><td>Cross-team collaboration, not siloed thinking</td><td>Stories about working across teams, shared goals</td></tr>
+    <tr><td><strong>Making a Difference</strong></td><td>Have meaningful impact</td><td>Stories about significant project outcomes</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Growth Mindset Questions to Expect:</strong>
+    <ul>
+      <li>"Tell me about a time you failed and what you learned"</li>
+      <li>"How do you handle feedback that's hard to hear?"</li>
+      <li>"Describe a situation where you had to learn something completely new"</li>
+      <li>"Tell me about a time you changed your mind about something important"</li>
+      <li>"How do you stay current with technology?"</li>
+    </ul>
+  </div>
+
+  <h2>3. Coding Interviews</h2>
+
+  <h3>Style</h3>
+  <ul>
+    <li>Microsoft interviews are generally <strong>collaborative</strong> -- interviewers guide you and give hints</li>
+    <li>Focus on <strong>problem-solving process</strong>, not just the final answer</li>
+    <li>Code quality and readability matter (use good variable names, handle edge cases)</li>
+    <li>You may code on a <strong>whiteboard</strong> (on-site) or <strong>shared code editor</strong> (virtual)</li>
+    <li>Difficulty is typically <strong>medium</strong> (slightly easier than Google/Meta on average)</li>
+  </ul>
+
+  <h3>Common Topics</h3>
+  <table>
+    <tr><th>Topic</th><th>Frequency</th><th>Notes</th></tr>
+    <tr><td>Arrays &amp; Strings</td><td>Very High</td><td>Standard patterns</td></tr>
+    <tr><td>Linked Lists</td><td>High</td><td>Microsoft asks more linked list questions than most</td></tr>
+    <tr><td>Trees (Binary Trees, BST)</td><td>High</td><td>Traversals, validation, LCA</td></tr>
+    <tr><td>Graphs</td><td>Medium</td><td>BFS, DFS, shortest path</td></tr>
+    <tr><td>Dynamic Programming</td><td>Medium</td><td>Less emphasis than Google/Meta</td></tr>
+    <tr><td>OOP / Design</td><td>Medium</td><td>Class design, design patterns more emphasized here</td></tr>
+    <tr><td>Sorting / Searching</td><td>Medium</td><td>Binary search, merge sort</td></tr>
+    <tr><td>Stack / Queue</td><td>Medium</td><td>Calculator, parentheses</td></tr>
+  </table>
+
+  <h3>Coding Approach</h3>
+  <pre>Microsoft's preferred approach:
+
+1. CLARIFY (3-5 min)
+   - Restate the problem
+   - Ask about input constraints, edge cases
+   - Confirm expected output format
+
+2. EXAMPLES (2-3 min)
+   - Work through 1-2 examples on the whiteboard
+   - Include an edge case example
+
+3. APPROACH (5 min)
+   - Discuss brute force
+   - Optimize with data structures/algorithms
+   - Microsoft interviewers often hint if you're going the wrong direction
+
+4. CODE (15-20 min)
+   - Write clean, structured code
+   - Microsoft values OOP principles even in algorithm questions
+   - Handle null/empty inputs
+
+5. TEST (5 min)
+   - Trace through your code with an example
+   - Discuss what you'd test if this were production code</pre>
+
+  <h2>4. System Design Expectations</h2>
+
+  <h3>SDE2+ (Senior+) Design Topics</h3>
+  <table>
+    <tr><th>Question</th><th>Microsoft Angle</th></tr>
+    <tr><td>Design a cloud storage system (OneDrive)</td><td>File sync, conflict resolution, sharing</td></tr>
+    <tr><td>Design a video conferencing system (Teams)</td><td>Real-time communication, scalability, reliability</td></tr>
+    <tr><td>Design an email system (Outlook)</td><td>Message delivery, search, calendaring</td></tr>
+    <tr><td>Design a distributed cache</td><td>Azure Redis Cache, consistency models</td></tr>
+    <tr><td>Design a CI/CD pipeline</td><td>Azure DevOps, build orchestration, deployment</td></tr>
+  </table>
+
+  <h3>Microsoft-Specific Design Tips</h3>
+  <ul>
+    <li>Mentioning <strong>Azure services</strong> (Azure Functions, Cosmos DB, Service Bus, App Service) shows familiarity</li>
+    <li>Microsoft values <strong>reliability and security</strong> -- always discuss failure handling</li>
+    <li>Consider <strong>enterprise customers</strong> -- Microsoft's products serve businesses heavily</li>
+    <li>Think about <strong>cross-platform</strong> compatibility (Windows, Mac, iOS, Android, Web)</li>
+    <li>Discuss <strong>accessibility</strong> -- Microsoft is a leader in inclusive design</li>
+  </ul>
+
+  <h2>5. Leveling</h2>
+  <table>
+    <tr><th>Level</th><th>Title</th><th>Years (typical)</th><th>Interview Focus</th></tr>
+    <tr><td>59</td><td>SDE</td><td>0-2</td><td>Coding fundamentals, learning ability</td></tr>
+    <tr><td>60</td><td>SDE</td><td>1-4</td><td>Solid coding, some design thinking</td></tr>
+    <tr><td>61</td><td>SDE II</td><td>3-7</td><td>Strong coding + basic system design</td></tr>
+    <tr><td>62</td><td>Senior SDE</td><td>5-10</td><td>System design emphasis, technical leadership</td></tr>
+    <tr><td>63</td><td>Principal SDE</td><td>8-15</td><td>Architecture, org-level impact, cross-team</td></tr>
+    <tr><td>64+</td><td>Partner / Distinguished</td><td>12+</td><td>Company-wide technical vision</td></tr>
+  </table>
+
+  <h2>6. What Makes Microsoft Different</h2>
+
+  <table>
+    <tr><th>Aspect</th><th>Microsoft</th><th>vs. Others</th></tr>
+    <tr><td>Interview difficulty</td><td>Medium</td><td>Slightly easier coding than Google/Meta</td></tr>
+    <tr><td>Culture emphasis</td><td>Growth mindset, collaboration</td><td>Less competitive than Amazon's LP-driven culture</td></tr>
+    <tr><td>Design style</td><td>OOP and design patterns valued</td><td>More emphasis on clean code architecture</td></tr>
+    <tr><td>Team matching</td><td>You interview with a specific team</td><td>Unlike Google (hire then match)</td></tr>
+    <tr><td>Behavioral weight</td><td>Moderate</td><td>Less than Amazon, comparable to Google</td></tr>
+    <tr><td>Decision process</td><td>AA interviewer makes final call</td><td>Unlike Google's committee process</td></tr>
+  </table>
+
+  <h2>7. Preparation Tips</h2>
+
+  <div class="tip">
+    <strong>Specific to Microsoft:</strong>
+    <ul>
+      <li>Practice coding on a whiteboard / without autocomplete</li>
+      <li>Review OOP principles: SOLID, common design patterns</li>
+      <li>Prepare growth mindset stories (learning, failure, adaptation)</li>
+      <li>Know the product area you're interviewing for (Azure, Office, Windows, etc.)</li>
+      <li>Be ready to discuss why Microsoft specifically (not just "big tech")</li>
+      <li>Practice explaining your thought process aloud -- Microsoft values collaboration</li>
+    </ul>
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "What is the 'As-Appropriate' (AA) interview at Microsoft?",
+        "options": [
+          "An optional interview you can skip",
+          "A final interview by a senior leader who makes the hire/no-hire decision",
+          "A behavioral-only interview",
+          "A take-home coding assignment"
+        ],
+        "answer": 1,
+        "explanation": "The AA interview is the final round, conducted by a senior hire or manager. They have the authority to make the final hiring decision and may probe areas where previous interviewers had concerns."
+      },
+      {
+        "question": "What cultural value does Microsoft emphasize most under Satya Nadella?",
+        "options": [
+          "Move fast and break things",
+          "Growth mindset",
+          "Customer obsession",
+          "Radical candor"
+        ],
+        "answer": 1,
+        "explanation": "Growth mindset -- the belief that abilities can be developed through dedication and learning -- is the defining cultural value of Nadella-era Microsoft. Expect behavioral questions around learning from failures and embracing challenges."
+      },
+      {
+        "question": "How does Microsoft's team matching differ from Google's?",
+        "options": [
+          "Microsoft matches you after hiring, Google matches before",
+          "Microsoft interviews you for a specific team, Google hires then matches to a team",
+          "There is no difference",
+          "Both match before the interview"
+        ],
+        "answer": 1,
+        "explanation": "At Microsoft, you typically interview with a specific team and the team makes the hiring decision. At Google, you're evaluated by a hiring committee first, then matched to a team separately."
+      },
+      {
+        "question": "Which coding topic does Microsoft emphasize more than other FAANG companies?",
+        "options": [
+          "Dynamic Programming",
+          "Graph algorithms",
+          "Linked Lists and OOP/Design Patterns",
+          "Bit manipulation"
+        ],
+        "answer": 2,
+        "explanation": "Microsoft tends to ask more linked list questions and values OOP principles and design patterns more than other FAANG companies, reflecting their strong C#/.NET heritage."
+      },
+      {
+        "question": "What makes Microsoft's interview style different from Meta's?",
+        "options": [
+          "Microsoft gives more problems per session",
+          "Microsoft interviews are more collaborative with more hints",
+          "Microsoft only does whiteboard interviews",
+          "Microsoft doesn't have system design rounds"
+        ],
+        "answer": 1,
+        "explanation": "Microsoft interviews tend to be more collaborative and conversational. Interviewers often guide candidates and provide hints, whereas Meta's coding rounds emphasize speed (2 problems in 45 min) with less guidance."
+      }
+    ]
+  }
+  </script>
+</article>

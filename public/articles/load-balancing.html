@@ -1,0 +1,283 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>Load Balancing</h1>
+
+  <p>A load balancer distributes incoming network traffic across multiple servers to ensure no single server is overwhelmed, improving both performance and reliability. It is one of the most fundamental building blocks in system design.</p>
+
+  <h2>Where Load Balancers Sit</h2>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  Users["Users"] --> DNS["DNS<br/>(first level LB)"]
+  DNS --> CDN["CDN<br/>(edge caching)"]
+  CDN --> LB1["Load Balancer<br/>(L7 - HTTP)"]
+  LB1 --> WS1["Web Server 1"]
+  LB1 --> WS2["Web Server 2"]
+  LB1 --> WS3["Web Server 3"]
+  WS1 --> LB2["Internal LB<br/>(L4 - TCP)"]
+  WS2 --> LB2
+  WS3 --> LB2
+  LB2 --> AS1["App Server 1"]
+  LB2 --> AS2["App Server 2"]
+  AS1 --> DBLB["DB Load Balancer"]
+  AS2 --> DBLB
+  DBLB --> DB1["DB Primary"]
+  DBLB --> DB2["DB Replica 1"]
+  DBLB --> DB3["DB Replica 2"]
+    </pre>
+  </div>
+
+  <p>Load balancers can be placed at every tier:</p>
+  <ul>
+    <li><strong>Between clients and web servers</strong> (most common)</li>
+    <li><strong>Between web servers and application servers</strong></li>
+    <li><strong>Between application servers and databases</strong></li>
+    <li><strong>DNS level</strong> -- return different IP addresses for the same domain</li>
+  </ul>
+
+  <h2>Load Balancing Algorithms</h2>
+
+  <h3>Static Algorithms</h3>
+
+  <table>
+    <tr><th>Algorithm</th><th>How It Works</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>Round Robin</strong></td><td>Requests are distributed sequentially: Server 1, Server 2, Server 3, Server 1, ...</td><td>Simple, no state needed, even distribution</td><td>Ignores server capacity and current load</td></tr>
+    <tr><td><strong>Weighted Round Robin</strong></td><td>Like round robin, but servers with higher weights get more requests</td><td>Accounts for different server capacities</td><td>Doesn't react to real-time load changes</td></tr>
+    <tr><td><strong>IP Hash</strong></td><td>Hash the client IP to determine which server handles the request</td><td>Same client always reaches same server (sticky)</td><td>Uneven if client IPs cluster; can't handle server additions well</td></tr>
+    <tr><td><strong>URL Hash</strong></td><td>Hash the request URL to route to a server</td><td>Same URL always hits same server (great for caching)</td><td>Uneven distribution for skewed URL popularity</td></tr>
+  </table>
+
+  <h3>Dynamic Algorithms</h3>
+
+  <table>
+    <tr><th>Algorithm</th><th>How It Works</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>Least Connections</strong></td><td>Route to the server with fewest active connections</td><td>Adapts to real-time load; handles slow requests well</td><td>Requires tracking connection counts</td></tr>
+    <tr><td><strong>Weighted Least Connections</strong></td><td>Least connections considering server weights/capacity</td><td>Best of both: capacity-aware + load-aware</td><td>More complex to implement</td></tr>
+    <tr><td><strong>Least Response Time</strong></td><td>Route to the server with the lowest current response time</td><td>Optimizes for user experience directly</td><td>Requires monitoring response times; can oscillate</td></tr>
+    <tr><td><strong>Random</strong></td><td>Pick a server randomly</td><td>Zero state, simple, statistically fair</td><td>Can be unlucky; not deterministic</td></tr>
+    <tr><td><strong>Power of Two Choices</strong></td><td>Randomly pick two servers, route to the one with fewer connections</td><td>Near-optimal distribution with minimal state</td><td>Slightly more complex than pure random</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> "Least Connections" is often the best default answer in interviews because it adapts to real-time conditions. "Round Robin" is the simplest and works well when all servers are identical and requests are uniform.
+  </div>
+
+  <h2>Layer 4 vs. Layer 7 Load Balancing</h2>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  subgraph "OSI Model (Relevant Layers)"
+    L7["Layer 7: Application<br/>(HTTP, HTTPS, WebSocket)"]
+    L4["Layer 4: Transport<br/>(TCP, UDP)"]
+    L3["Layer 3: Network<br/>(IP)"]
+  end
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Aspect</th><th>L4 Load Balancer</th><th>L7 Load Balancer</th></tr>
+    <tr><td><strong>Operates At</strong></td><td>TCP/UDP level (transport layer)</td><td>HTTP/HTTPS level (application layer)</td></tr>
+    <tr><td><strong>Sees</strong></td><td>Source/dest IP, port, protocol</td><td>Full HTTP: URL, headers, cookies, body</td></tr>
+    <tr><td><strong>Routing Decisions</strong></td><td>Based on IP and port only</td><td>Based on URL path, headers, cookies, content type</td></tr>
+    <tr><td><strong>Performance</strong></td><td>Very fast -- minimal packet inspection</td><td>Slower -- must parse HTTP content</td></tr>
+    <tr><td><strong>SSL Termination</strong></td><td>Usually passes through (no decryption)</td><td>Can terminate SSL and inspect content</td></tr>
+    <tr><td><strong>Use Case</strong></td><td>High-throughput TCP services, database connections</td><td>Web applications, API routing, content-based routing</td></tr>
+    <tr><td><strong>Examples</strong></td><td>AWS NLB, HAProxy (TCP mode)</td><td>AWS ALB, Nginx, HAProxy (HTTP mode), Envoy</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>L7 Content-Based Routing Example:</strong><br/>
+    <code>/api/users/*</code> → User Service cluster<br/>
+    <code>/api/orders/*</code> → Order Service cluster<br/>
+    <code>/static/*</code> → CDN or static file server<br/>
+    <code>Header: X-Version: v2</code> → Canary deployment cluster
+  </div>
+
+  <h2>Health Checks</h2>
+
+  <p>Load balancers must detect unhealthy servers and stop sending traffic to them.</p>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  LB["Load Balancer"] -->|"GET /health<br/>every 10s"| S1["Server 1<br/>✓ Healthy"]
+  LB -->|"GET /health<br/>every 10s"| S2["Server 2<br/>✗ Unhealthy"]
+  LB -->|"GET /health<br/>every 10s"| S3["Server 3<br/>✓ Healthy"]
+  LB -.->|"No traffic"| S2
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Health Check Type</th><th>How</th><th>Detects</th></tr>
+    <tr><td><strong>TCP Check</strong></td><td>Attempt TCP connection to port</td><td>Server is up and accepting connections</td></tr>
+    <tr><td><strong>HTTP Check</strong></td><td>Send HTTP GET to <code>/health</code> endpoint</td><td>Application is running and responsive</td></tr>
+    <tr><td><strong>Deep Health Check</strong></td><td>Check DB connectivity, cache, dependencies</td><td>Application and all its dependencies are healthy</td></tr>
+  </table>
+
+  <p>Common configuration parameters:</p>
+  <ul>
+    <li><strong>Interval:</strong> Time between health checks (e.g., 10 seconds)</li>
+    <li><strong>Timeout:</strong> How long to wait for response (e.g., 5 seconds)</li>
+    <li><strong>Unhealthy threshold:</strong> Number of consecutive failures before marking unhealthy (e.g., 3)</li>
+    <li><strong>Healthy threshold:</strong> Number of consecutive successes before marking healthy again (e.g., 2)</li>
+  </ul>
+
+  <h2>Sticky Sessions (Session Affinity)</h2>
+
+  <p>Sticky sessions ensure that all requests from a specific client go to the same server. This is needed when servers hold session state in memory.</p>
+
+  <table>
+    <tr><th>Implementation</th><th>How</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><strong>Cookie-based</strong></td><td>LB sets a cookie with server ID</td><td>Works through NATs and proxies</td><td>Cookie overhead; doesn't work if cookies disabled</td></tr>
+    <tr><td><strong>IP-based</strong></td><td>Hash client IP to assign server</td><td>No cookie needed</td><td>Multiple users behind same NAT go to same server</td></tr>
+    <tr><td><strong>Application-level</strong></td><td>App generates session ID, LB routes by it</td><td>Most flexible</td><td>More complex setup</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Warning:</strong> Sticky sessions undermine the benefits of load balancing. Prefer <strong>stateless servers</strong> with external session storage (Redis) so any server can handle any request. This is the standard recommendation in interviews.
+  </div>
+
+  <h2>CDN (Content Delivery Network)</h2>
+
+  <p>A CDN is a globally distributed network of proxy servers that cache content close to end users, reducing latency and offloading traffic from origin servers.</p>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  User1["User (Tokyo)"] --> Edge1["CDN Edge<br/>(Tokyo)"]
+  User2["User (London)"] --> Edge2["CDN Edge<br/>(London)"]
+  User3["User (New York)"] --> Edge3["CDN Edge<br/>(New York)"]
+  Edge1 -->|"Cache MISS"| Origin["Origin Server<br/>(US-East)"]
+  Edge2 -->|"Cache MISS"| Origin
+  Edge3 -->|"Cache MISS"| Origin
+  Edge1 -->|"Cache HIT"| User1
+    </pre>
+  </div>
+
+  <h3>Push vs. Pull CDN</h3>
+
+  <table>
+    <tr><th>Type</th><th>How</th><th>Best For</th></tr>
+    <tr><td><strong>Pull CDN</strong></td><td>Content is fetched from origin on first request, then cached</td><td>Dynamic content, sites with lots of content but uneven access patterns</td></tr>
+    <tr><td><strong>Push CDN</strong></td><td>Content is uploaded to CDN proactively by the origin</td><td>Static content, predictable access patterns, large files</td></tr>
+  </table>
+
+  <h2>High Availability for Load Balancers</h2>
+
+  <p>The load balancer itself must not be a single point of failure. Use active-passive or active-active pairs:</p>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  Traffic["Incoming Traffic"] --> VIP["Virtual IP<br/>(Floating IP)"]
+  VIP --> Active["Active LB"]
+  VIP -.->|"Failover"| Passive["Passive LB<br/>(Standby)"]
+  Active -->|"Heartbeat"| Passive
+  Active --> Servers["Server Pool"]
+  Passive -.-> Servers
+    </pre>
+  </div>
+
+  <h2>Real-World Configuration Example</h2>
+
+  <pre>
+# Nginx load balancer configuration example
+
+upstream backend_servers {
+    # Least connections algorithm
+    least_conn;
+
+    # Server pool with weights and health parameters
+    server 10.0.1.10:8080 weight=5 max_fails=3 fail_timeout=30s;
+    server 10.0.1.11:8080 weight=3 max_fails=3 fail_timeout=30s;
+    server 10.0.1.12:8080 weight=2 max_fails=3 fail_timeout=30s;
+
+    # Backup server (used only when all others are down)
+    server 10.0.1.99:8080 backup;
+
+    # Keep connections alive to backend
+    keepalive 32;
+}
+
+server {
+    listen 443 ssl;
+    server_name api.example.com;
+
+    # SSL termination at LB
+    ssl_certificate     /etc/ssl/certs/api.crt;
+    ssl_certificate_key /etc/ssl/private/api.key;
+
+    location / {
+        proxy_pass http://backend_servers;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+        # Health check endpoint
+        health_check interval=10 fails=3 passes=2 uri=/health;
+    }
+
+    # Content-based routing
+    location /api/v2/ {
+        proxy_pass http://backend_v2_servers;
+    }
+}
+  </pre>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "Which load balancing algorithm is best when servers have different processing capacities?",
+      "options": ["Round Robin", "Weighted Least Connections", "Random", "IP Hash"],
+      "answer": 1,
+      "explanation": "Weighted Least Connections combines awareness of server capacity (through weights) with real-time load awareness (fewest connections). This makes it ideal when servers have different specs -- a powerful server gets a higher weight and receives more connections."
+    },
+    {
+      "question": "What is the key advantage of L7 load balancing over L4?",
+      "options": ["Higher throughput", "Can route based on HTTP content (URL, headers, cookies)", "Lower latency", "Simpler configuration"],
+      "answer": 1,
+      "explanation": "L7 load balancers parse the full HTTP request and can make routing decisions based on URL paths, headers, cookies, and even request body content. L4 only sees IP addresses and ports, so it cannot do content-based routing."
+    },
+    {
+      "question": "Why are sticky sessions generally discouraged in system design interviews?",
+      "options": ["They are too complex to implement", "They undermine even load distribution and make horizontal scaling harder", "They don't work with HTTPS", "They increase network latency"],
+      "answer": 1,
+      "explanation": "Sticky sessions create uneven load (popular users' servers get overloaded) and make it hard to add/remove servers. If a server fails, all its sticky sessions are lost. The preferred approach is stateless servers with external session storage (like Redis)."
+    },
+    {
+      "question": "In a health check configuration, what does 'unhealthy threshold = 3' mean?",
+      "options": ["The server must fail 3% of requests to be marked unhealthy", "The server must fail 3 consecutive health checks before being removed from the pool", "The health check runs every 3 seconds", "The server is checked by 3 different load balancers"],
+      "answer": 1,
+      "explanation": "An unhealthy threshold of 3 means the server must fail 3 consecutive health checks before the load balancer marks it as unhealthy and stops routing traffic to it. This prevents a single transient error from removing a server from the pool."
+    },
+    {
+      "question": "What is the difference between a Pull CDN and a Push CDN?",
+      "options": ["Pull CDNs are faster than Push CDNs", "Pull CDNs fetch content on demand from the origin; Push CDNs have content uploaded proactively", "Pull CDNs only work with static content; Push CDNs work with dynamic content", "There is no practical difference"],
+      "answer": 1,
+      "explanation": "Pull CDNs lazily fetch content from the origin when a user first requests it (cache miss), then cache it for subsequent requests. Push CDNs require the origin to upload content proactively. Pull is more common for web applications; Push is used for known, large static assets."
+    },
+    {
+      "question": "How is high availability for the load balancer itself typically achieved?",
+      "options": ["By using a faster server for the load balancer", "By using active-passive pairs with a floating virtual IP and heartbeat monitoring", "By running the load balancer on the same servers as the application", "By using DNS round robin only"],
+      "answer": 1,
+      "explanation": "Active-passive (or active-active) load balancer pairs share a virtual IP address. The active LB handles traffic while the passive monitors via heartbeats. If the active LB fails, the passive takes over the virtual IP, ensuring no single point of failure."
+    }
+  ]
+  </script>
+</article>

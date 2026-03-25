@@ -1,0 +1,276 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>System Design Cheat Sheet</h1>
+
+  <h2>1. Numbers Every Developer Should Know</h2>
+
+  <h3>Latency Numbers</h3>
+  <table>
+    <tr><th>Operation</th><th>Time</th><th>Notes</th></tr>
+    <tr><td>L1 cache reference</td><td>~1 ns</td><td></td></tr>
+    <tr><td>L2 cache reference</td><td>~4 ns</td><td></td></tr>
+    <tr><td>Main memory (RAM) reference</td><td>~100 ns</td><td></td></tr>
+    <tr><td>SSD random read</td><td>~16 us</td><td></td></tr>
+    <tr><td>HDD seek</td><td>~2-10 ms</td><td></td></tr>
+    <tr><td>Round trip within same datacenter</td><td>~0.5 ms</td><td></td></tr>
+    <tr><td>Send 1 MB over 1 Gbps network</td><td>~10 ms</td><td></td></tr>
+    <tr><td>Read 1 MB from SSD</td><td>~0.25 ms</td><td></td></tr>
+    <tr><td>Read 1 MB from HDD</td><td>~2-5 ms</td><td></td></tr>
+    <tr><td>Round trip CA to Netherlands</td><td>~150 ms</td><td></td></tr>
+  </table>
+
+  <h3>Throughput / Scale Numbers</h3>
+  <table>
+    <tr><th>Metric</th><th>Typical Value</th></tr>
+    <tr><td>QPS a single web server handles</td><td>1,000 - 10,000</td></tr>
+    <tr><td>QPS a single DB server handles</td><td>1,000 - 5,000 (SQL), 10,000 - 100,000 (NoSQL)</td></tr>
+    <tr><td>QPS a Redis/Memcached handles</td><td>100,000+</td></tr>
+    <tr><td>Requests per second (well-tuned API)</td><td>10,000 - 50,000 per server</td></tr>
+  </table>
+
+  <h3>Data Size Reference</h3>
+  <table>
+    <tr><th>Data Type</th><th>Size</th></tr>
+    <tr><td>1 character (ASCII)</td><td>1 byte</td></tr>
+    <tr><td>1 character (UTF-8)</td><td>1-4 bytes</td></tr>
+    <tr><td>UUID</td><td>16 bytes (128 bits)</td></tr>
+    <tr><td>Integer (32-bit)</td><td>4 bytes</td></tr>
+    <tr><td>Long (64-bit)</td><td>8 bytes</td></tr>
+    <tr><td>Average tweet</td><td>~300 bytes</td></tr>
+    <tr><td>Average web page</td><td>~2 MB</td></tr>
+    <tr><td>Average photo (compressed)</td><td>200 KB - 2 MB</td></tr>
+    <tr><td>Average video (1 min, HD)</td><td>~100 MB</td></tr>
+  </table>
+
+  <h3>Quick Math Powers of 2</h3>
+  <pre>2^10 = 1,024           ~ 1 Thousand (1 KB)
+2^20 = 1,048,576       ~ 1 Million  (1 MB)
+2^30 = 1,073,741,824   ~ 1 Billion  (1 GB)
+2^40 = ~1 Trillion     (1 TB)
+
+1 day  = 86,400 seconds ~ 10^5
+1 year = ~3.15 x 10^7 seconds ~ 30 million seconds</pre>
+
+  <h2>2. Back-of-Envelope Estimation</h2>
+
+  <div class="example">
+    <strong>Example: Estimate Twitter's daily storage needs</strong>
+    <pre>Assumptions:
+- 500M daily active users
+- 10% post a tweet = 50M tweets/day
+- Average tweet: 300 bytes text + metadata = ~500 bytes
+- 20% include a photo (~200KB each)
+- 5% include a video (~5MB each)
+
+Daily storage:
+- Text:   50M * 500B = 25 GB/day
+- Photos: 10M * 200KB = 2 TB/day
+- Videos: 2.5M * 5MB = 12.5 TB/day
+- Total:  ~15 TB/day
+
+QPS:
+- Write QPS: 50M / 86400 = ~580 tweets/sec (peak: ~2000/sec)
+- Read QPS: 500M users * 100 reads/day / 86400 = ~580,000 reads/sec</pre>
+  </div>
+
+  <h2>3. Common Components</h2>
+
+  <h3>Load Balancer</h3>
+  <table>
+    <tr><th>Algorithm</th><th>How It Works</th><th>Best For</th></tr>
+    <tr><td>Round Robin</td><td>Distribute requests in order</td><td>Equal capacity servers</td></tr>
+    <tr><td>Weighted Round Robin</td><td>More requests to higher-weight servers</td><td>Mixed capacity servers</td></tr>
+    <tr><td>Least Connections</td><td>Send to server with fewest active connections</td><td>Varying request durations</td></tr>
+    <tr><td>IP Hash</td><td>Hash client IP to determine server</td><td>Session persistence</td></tr>
+    <tr><td>Consistent Hashing</td><td>Hash ring minimizes redistribution on changes</td><td>Cache servers, distributed systems</td></tr>
+  </table>
+
+  <h3>Caching</h3>
+  <table>
+    <tr><th>Strategy</th><th>Read/Write Pattern</th><th>Consistency</th></tr>
+    <tr><td><strong>Cache-Aside</strong></td><td>App reads cache; on miss, reads DB, writes cache</td><td>Eventually consistent</td></tr>
+    <tr><td><strong>Read-Through</strong></td><td>Cache reads from DB on miss automatically</td><td>Eventually consistent</td></tr>
+    <tr><td><strong>Write-Through</strong></td><td>Write to cache and DB simultaneously</td><td>Strong</td></tr>
+    <tr><td><strong>Write-Behind</strong></td><td>Write to cache, async write to DB</td><td>Eventual (risk of data loss)</td></tr>
+    <tr><td><strong>Write-Around</strong></td><td>Write directly to DB, invalidate cache</td><td>Eventually consistent</td></tr>
+  </table>
+
+  <h3>Cache Eviction Policies</h3>
+  <table>
+    <tr><th>Policy</th><th>Evicts</th></tr>
+    <tr><td>LRU (Least Recently Used)</td><td>Least recently accessed item</td></tr>
+    <tr><td>LFU (Least Frequently Used)</td><td>Least frequently accessed item</td></tr>
+    <tr><td>FIFO</td><td>Oldest item</td></tr>
+    <tr><td>TTL (Time-to-Live)</td><td>Expired items</td></tr>
+  </table>
+
+  <h3>Database Choices</h3>
+  <table>
+    <tr><th>Type</th><th>Examples</th><th>Best For</th></tr>
+    <tr><td>Relational (SQL)</td><td>PostgreSQL, MySQL</td><td>ACID transactions, complex queries, structured data</td></tr>
+    <tr><td>Document</td><td>MongoDB, CouchDB</td><td>Flexible schemas, hierarchical data</td></tr>
+    <tr><td>Key-Value</td><td>Redis, DynamoDB</td><td>Caching, sessions, simple lookups</td></tr>
+    <tr><td>Wide-Column</td><td>Cassandra, HBase</td><td>Time-series, write-heavy, massive scale</td></tr>
+    <tr><td>Graph</td><td>Neo4j, Amazon Neptune</td><td>Relationships, social networks</td></tr>
+    <tr><td>Search Engine</td><td>Elasticsearch, Solr</td><td>Full-text search, log analysis</td></tr>
+    <tr><td>Message Queue</td><td>Kafka, RabbitMQ, SQS</td><td>Async processing, event streaming</td></tr>
+  </table>
+
+  <h2>4. Scaling Patterns</h2>
+
+  <h3>Database Scaling</h3>
+  <table>
+    <tr><th>Strategy</th><th>Description</th><th>Trade-offs</th></tr>
+    <tr><td><strong>Vertical scaling</strong></td><td>Bigger machine (more CPU/RAM)</td><td>Simple but limited ceiling</td></tr>
+    <tr><td><strong>Read replicas</strong></td><td>Replicate to read-only copies</td><td>Replication lag, eventual consistency</td></tr>
+    <tr><td><strong>Sharding (horizontal)</strong></td><td>Split data across multiple databases</td><td>Complex queries, rebalancing difficulty</td></tr>
+    <tr><td><strong>Denormalization</strong></td><td>Duplicate data to avoid joins</td><td>Storage increase, data consistency</td></tr>
+  </table>
+
+  <h3>Sharding Strategies</h3>
+  <pre>// Hash-based: shard = hash(key) % num_shards
+// Pro: Even distribution
+// Con: Hard to add shards (rehashing)
+
+// Range-based: shard by ID range (1-1M = shard1, 1M-2M = shard2)
+// Pro: Easy range queries
+// Con: Hot spots possible
+
+// Consistent Hashing: hash ring with virtual nodes
+// Pro: Minimal redistribution on shard add/remove
+// Con: Complexity</pre>
+
+  <h2>5. CAP Theorem</h2>
+  <p>In a distributed system experiencing a network partition, you must choose between:</p>
+  <table>
+    <tr><th>Property</th><th>Description</th></tr>
+    <tr><td><strong>Consistency (C)</strong></td><td>All nodes see the same data at the same time</td></tr>
+    <tr><td><strong>Availability (A)</strong></td><td>Every request receives a response (not an error)</td></tr>
+    <tr><td><strong>Partition Tolerance (P)</strong></td><td>System continues despite network partitions</td></tr>
+  </table>
+  <p>Since network partitions are inevitable, you choose between <strong>CP</strong> (consistent but may be unavailable) or <strong>AP</strong> (available but may be inconsistent).</p>
+  <table>
+    <tr><th>Choice</th><th>Systems</th><th>Use Case</th></tr>
+    <tr><td>CP</td><td>MongoDB, HBase, Redis, Zookeeper</td><td>Banking, inventory (need correct data)</td></tr>
+    <tr><td>AP</td><td>Cassandra, DynamoDB, CouchDB</td><td>Social media, DNS (prefer availability)</td></tr>
+  </table>
+
+  <h2>6. System Design Framework</h2>
+  <pre>Step 1: Requirements Clarification (3-5 min)
+  - Functional requirements (what does it do?)
+  - Non-functional requirements (scale, latency, availability)
+  - Who are the users? How many?
+  - What are the key features?
+
+Step 2: Back-of-Envelope Estimation (3-5 min)
+  - DAU, QPS (read/write ratio)
+  - Storage needs (per day, per year)
+  - Bandwidth needs
+
+Step 3: High-Level Design (10-15 min)
+  - Draw key components
+  - Client -> Load Balancer -> Web Servers -> DB
+  - Identify main APIs
+
+Step 4: Detailed Design (10-15 min)
+  - Database schema
+  - Dive deep into 2-3 key components
+  - Caching strategy
+  - Handle edge cases
+
+Step 5: Scaling &amp; Bottlenecks (5-10 min)
+  - Identify bottlenecks
+  - Horizontal scaling, sharding
+  - CDN, caching layers
+  - Monitoring and alerting</pre>
+
+  <h2>7. Common System Design Building Blocks</h2>
+  <pre>Client/CDN -> Load Balancer -> API Gateway -> Microservices
+                                    |
+                             +------+------+
+                             |             |
+                          Cache          Queue
+                         (Redis)       (Kafka/SQS)
+                             |             |
+                          Database     Workers
+                        (Primary +   (Async processing)
+                         Replicas)
+                             |
+                        Object Storage
+                         (S3/GCS)</pre>
+
+  <h3>Component Quick Reference</h3>
+  <table>
+    <tr><th>Component</th><th>Purpose</th><th>Examples</th></tr>
+    <tr><td>CDN</td><td>Serve static content from edge</td><td>CloudFront, Cloudflare</td></tr>
+    <tr><td>Load Balancer</td><td>Distribute traffic</td><td>Nginx, ALB, HAProxy</td></tr>
+    <tr><td>API Gateway</td><td>Auth, rate limiting, routing</td><td>Kong, AWS API Gateway</td></tr>
+    <tr><td>Cache</td><td>Fast data access</td><td>Redis, Memcached</td></tr>
+    <tr><td>Message Queue</td><td>Async, decoupling</td><td>Kafka, RabbitMQ, SQS</td></tr>
+    <tr><td>Object Storage</td><td>Files, images, videos</td><td>S3, GCS, Azure Blob</td></tr>
+    <tr><td>Search</td><td>Full-text search</td><td>Elasticsearch, Algolia</td></tr>
+    <tr><td>Monitoring</td><td>Metrics, alerts, logs</td><td>Prometheus, Grafana, DataDog</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "Approximately how many seconds are in a day?",
+        "options": ["8,640", "86,400", "864,000", "8,640,000"],
+        "answer": 1,
+        "explanation": "24 hours * 60 minutes * 60 seconds = 86,400 seconds per day. This is a critical number for back-of-envelope calculations (QPS = daily requests / 86,400)."
+      },
+      {
+        "question": "In the CAP theorem, what does a system choose between during a network partition?",
+        "options": [
+          "Consistency and Availability",
+          "Consistency and Partition Tolerance",
+          "Availability and Performance",
+          "Speed and Reliability"
+        ],
+        "answer": 0,
+        "explanation": "During a network partition (P is unavoidable), you must choose between Consistency (all nodes see the same data) and Availability (every request gets a response). This gives CP or AP systems."
+      },
+      {
+        "question": "Which caching strategy writes to the database asynchronously?",
+        "options": ["Cache-Aside", "Write-Through", "Write-Behind (Write-Back)", "Read-Through"],
+        "answer": 2,
+        "explanation": "Write-Behind (Write-Back) writes to cache immediately and asynchronously updates the database later. It's fast but risks data loss if the cache fails before the DB write."
+      },
+      {
+        "question": "What is the typical QPS a single Redis server can handle?",
+        "options": ["1,000", "10,000", "100,000+", "1,000,000+"],
+        "answer": 2,
+        "explanation": "Redis can typically handle 100,000+ operations per second on a single server due to its in-memory, single-threaded design. This makes it excellent for caching."
+      },
+      {
+        "question": "Which database type is best for modeling social network relationships?",
+        "options": ["Relational (SQL)", "Document (MongoDB)", "Graph (Neo4j)", "Key-Value (Redis)"],
+        "answer": 2,
+        "explanation": "Graph databases are optimized for traversing relationships between entities (friends, followers, connections), which would require expensive JOINs in relational databases."
+      },
+      {
+        "question": "Which sharding strategy minimizes data redistribution when adding or removing nodes?",
+        "options": ["Hash-based", "Range-based", "Consistent Hashing", "Round Robin"],
+        "answer": 2,
+        "explanation": "Consistent hashing uses a hash ring where adding/removing a node only affects adjacent nodes, minimizing data movement. Simple hash-based sharding requires rehashing all data."
+      }
+    ]
+  }
+  </script>
+</article>

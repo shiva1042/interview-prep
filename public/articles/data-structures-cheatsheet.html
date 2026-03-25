@@ -1,0 +1,323 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Data Structures Cheat Sheet</h1>
+
+  <h2>1. Array</h2>
+  <p>Contiguous block of memory storing elements of the same type. Fixed size (static) or resizable (dynamic).</p>
+  <table>
+    <tr><th>Operation</th><th>Time</th></tr>
+    <tr><td>Access by index</td><td>O(1)</td></tr>
+    <tr><td>Search (unsorted)</td><td>O(n)</td></tr>
+    <tr><td>Search (sorted, binary search)</td><td>O(log n)</td></tr>
+    <tr><td>Insert/Delete at end</td><td>O(1) amortized</td></tr>
+    <tr><td>Insert/Delete at beginning/middle</td><td>O(n)</td></tr>
+  </table>
+  <pre>// When to use:
+// - Need random access by index
+// - Mostly read operations
+// - Known or predictable size
+
+// Python
+arr = [1, 2, 3]
+arr.append(4)      # O(1) amortized
+arr[0]             # O(1) access
+arr.insert(0, 0)   # O(n) shift elements
+
+// JavaScript
+const arr = [1, 2, 3];
+arr.push(4);       // O(1) amortized
+arr.unshift(0);    // O(n)</pre>
+
+  <h2>2. Linked List</h2>
+  <p>Chain of nodes where each node contains data and a pointer to the next (and possibly previous) node.</p>
+  <table>
+    <tr><th>Operation</th><th>Singly</th><th>Doubly</th></tr>
+    <tr><td>Access by index</td><td>O(n)</td><td>O(n)</td></tr>
+    <tr><td>Insert/Delete at head</td><td>O(1)</td><td>O(1)</td></tr>
+    <tr><td>Insert/Delete at tail</td><td>O(n)</td><td>O(1)</td></tr>
+    <tr><td>Insert/Delete at given node</td><td>O(1)*</td><td>O(1)</td></tr>
+    <tr><td>Search</td><td>O(n)</td><td>O(n)</td></tr>
+  </table>
+  <pre>// Node structure
+class ListNode {
+  constructor(val) {
+    this.val = val;
+    this.next = null;
+  }
+}
+
+// When to use:
+// - Frequent insertions/deletions at beginning
+// - Don't need random access
+// - Implementing stacks, queues, or LRU caches
+
+// Common interview patterns:
+// - Fast and slow pointers (cycle detection, find middle)
+// - Reverse a linked list
+// - Merge two sorted lists
+// - Remove Nth node from end</pre>
+
+  <h2>3. Stack (LIFO)</h2>
+  <p>Last-In, First-Out. Think of a stack of plates.</p>
+  <table>
+    <tr><th>Operation</th><th>Time</th></tr>
+    <tr><td>Push</td><td>O(1)</td></tr>
+    <tr><td>Pop</td><td>O(1)</td></tr>
+    <tr><td>Peek (top)</td><td>O(1)</td></tr>
+    <tr><td>Search</td><td>O(n)</td></tr>
+  </table>
+  <pre>// Implementations: array-based or linked list
+// Use cases:
+// - Function call stack
+// - Undo/redo operations
+// - Expression evaluation (infix to postfix)
+// - Parentheses matching
+// - DFS (iterative)
+// - Monotonic stack (next greater/smaller element)
+
+// Monotonic stack example: next greater element
+function nextGreater(nums) {
+  const result = new Array(nums.length).fill(-1);
+  const stack = []; // indices
+  for (let i = 0; i &lt; nums.length; i++) {
+    while (stack.length &amp;&amp; nums[stack[stack.length-1]] &lt; nums[i]) {
+      result[stack.pop()] = nums[i];
+    }
+    stack.push(i);
+  }
+  return result;
+}</pre>
+
+  <h2>4. Queue (FIFO)</h2>
+  <p>First-In, First-Out. Think of a line at a store.</p>
+  <table>
+    <tr><th>Operation</th><th>Time</th></tr>
+    <tr><td>Enqueue (add to back)</td><td>O(1)</td></tr>
+    <tr><td>Dequeue (remove from front)</td><td>O(1)</td></tr>
+    <tr><td>Peek (front)</td><td>O(1)</td></tr>
+    <tr><td>Search</td><td>O(n)</td></tr>
+  </table>
+  <pre>// Implementations: array (circular), linked list, two stacks
+// Use cases:
+// - BFS traversal
+// - Task scheduling
+// - Message queues
+// - Sliding window problems (deque)
+
+// Priority Queue: dequeue by priority, not order
+// Usually implemented with a heap
+// Use cases: Dijkstra's, K closest points, merge K sorted lists</pre>
+
+  <h2>5. Hash Table (Hash Map)</h2>
+  <p>Key-value store using a hash function to map keys to array indices. The most versatile data structure.</p>
+  <table>
+    <tr><th>Operation</th><th>Average</th><th>Worst</th></tr>
+    <tr><td>Insert</td><td>O(1)</td><td>O(n)</td></tr>
+    <tr><td>Delete</td><td>O(1)</td><td>O(n)</td></tr>
+    <tr><td>Search / Lookup</td><td>O(1)</td><td>O(n)</td></tr>
+  </table>
+  <pre>// Collision resolution:
+// 1. Chaining: each bucket holds a linked list
+// 2. Open addressing: probe for next empty slot
+//    - Linear probing: check next slot
+//    - Quadratic probing: check i^2 slots away
+//    - Double hashing: use second hash function
+
+// When to use:
+// - Need fast lookups, inserts, deletes
+// - Counting frequency
+// - Two Sum (store complement)
+// - Checking duplicates
+// - Caching (memoization)
+
+// Load factor = entries / capacity
+// Resize when load factor exceeds threshold (~0.75)
+
+// Hash Set: like HashMap but only keys (no values)
+// Use for: membership testing, deduplication</pre>
+
+  <h2>6. Trees</h2>
+
+  <h3>Binary Tree</h3>
+  <pre>// Each node has at most 2 children
+class TreeNode {
+  constructor(val) {
+    this.val = val;
+    this.left = null;
+    this.right = null;
+  }
+}
+
+// Traversals:
+// Inorder   (Left, Root, Right) - BST gives sorted order
+// Preorder  (Root, Left, Right) - copy tree, serialize
+// Postorder (Left, Right, Root) - delete tree, evaluate expression
+// Level order (BFS) - level by level</pre>
+
+  <h3>Binary Search Tree (BST)</h3>
+  <table>
+    <tr><th>Operation</th><th>Balanced</th><th>Worst (skewed)</th></tr>
+    <tr><td>Search</td><td>O(log n)</td><td>O(n)</td></tr>
+    <tr><td>Insert</td><td>O(log n)</td><td>O(n)</td></tr>
+    <tr><td>Delete</td><td>O(log n)</td><td>O(n)</td></tr>
+    <tr><td>Find min/max</td><td>O(log n)</td><td>O(n)</td></tr>
+    <tr><td>In-order traversal</td><td>O(n)</td><td>O(n)</td></tr>
+  </table>
+  <p><strong>BST Property:</strong> left subtree values &lt; root &lt; right subtree values</p>
+  <p><strong>Self-balancing BSTs:</strong> AVL (strict balance), Red-Black (relaxed), used in TreeMap/TreeSet</p>
+
+  <h3>Trie (Prefix Tree)</h3>
+  <pre>// Optimized for string operations
+class TrieNode {
+  constructor() {
+    this.children = {};  // or array of 26 for lowercase
+    this.isEnd = false;
+  }
+}
+
+// Operations: O(k) where k = key length
+// Use cases:
+// - Autocomplete / typeahead
+// - Spell checking
+// - IP routing (longest prefix match)
+// - Word search problems</pre>
+
+  <h2>7. Heaps</h2>
+  <p>A complete binary tree where parent is always greater (max-heap) or smaller (min-heap) than children.</p>
+  <table>
+    <tr><th>Operation</th><th>Time</th></tr>
+    <tr><td>Insert</td><td>O(log n)</td></tr>
+    <tr><td>Extract min/max</td><td>O(log n)</td></tr>
+    <tr><td>Peek min/max</td><td>O(1)</td></tr>
+    <tr><td>Build heap from array</td><td>O(n)</td></tr>
+  </table>
+  <pre>// Array representation (0-indexed):
+// Parent of i: Math.floor((i-1) / 2)
+// Left child of i: 2*i + 1
+// Right child of i: 2*i + 2
+
+// Use cases:
+// - Priority queue
+// - K-th largest/smallest element
+// - Merge K sorted lists
+// - Median of a stream (two heaps)
+// - Heap sort
+// - Dijkstra's algorithm
+
+// Python: heapq (min-heap by default)
+import heapq
+heap = []
+heapq.heappush(heap, 3)
+heapq.heappush(heap, 1)
+min_val = heapq.heappop(heap)  # 1</pre>
+
+  <h2>8. Graphs</h2>
+  <h3>Representations</h3>
+  <table>
+    <tr><th>Representation</th><th>Space</th><th>Check Edge</th><th>Find Neighbors</th><th>Best For</th></tr>
+    <tr><td>Adjacency List</td><td>O(V + E)</td><td>O(degree)</td><td>O(degree)</td><td>Sparse graphs</td></tr>
+    <tr><td>Adjacency Matrix</td><td>O(V^2)</td><td>O(1)</td><td>O(V)</td><td>Dense graphs</td></tr>
+    <tr><td>Edge List</td><td>O(E)</td><td>O(E)</td><td>O(E)</td><td>Simple algorithms</td></tr>
+  </table>
+
+  <pre>// Adjacency list (most common)
+const graph = {
+  'A': ['B', 'C'],
+  'B': ['A', 'D'],
+  'C': ['A', 'D'],
+  'D': ['B', 'C']
+};
+
+// Key algorithms and their complexity:
+// BFS:            O(V + E) - shortest path (unweighted), level-order
+// DFS:            O(V + E) - cycle detection, topological sort, connected components
+// Dijkstra's:     O((V+E) log V) - shortest path (weighted, non-negative)
+// Bellman-Ford:   O(V * E) - shortest path (handles negative weights)
+// Floyd-Warshall: O(V^3) - all-pairs shortest path
+// Kruskal's:      O(E log E) - minimum spanning tree
+// Prim's:         O((V+E) log V) - minimum spanning tree
+// Topological:    O(V + E) - ordering of DAG</pre>
+
+  <h2>9. When to Use What</h2>
+  <table>
+    <tr><th>Need</th><th>Data Structure</th><th>Why</th></tr>
+    <tr><td>Fast random access</td><td>Array</td><td>O(1) index access</td></tr>
+    <tr><td>Fast insert/delete at ends</td><td>Linked List / Deque</td><td>O(1) at head/tail</td></tr>
+    <tr><td>Fast lookup by key</td><td>Hash Map</td><td>O(1) average</td></tr>
+    <tr><td>Ordered data + fast search</td><td>Balanced BST / TreeMap</td><td>O(log n) + sorted iteration</td></tr>
+    <tr><td>Fast min/max extraction</td><td>Heap / Priority Queue</td><td>O(1) peek, O(log n) extract</td></tr>
+    <tr><td>LIFO access pattern</td><td>Stack</td><td>O(1) push/pop</td></tr>
+    <tr><td>FIFO access pattern</td><td>Queue</td><td>O(1) enqueue/dequeue</td></tr>
+    <tr><td>String prefix operations</td><td>Trie</td><td>O(k) for prefix matching</td></tr>
+    <tr><td>Relationships / connections</td><td>Graph</td><td>Models networks, dependencies</td></tr>
+    <tr><td>Range queries</td><td>Segment Tree / BIT</td><td>O(log n) update and query</td></tr>
+    <tr><td>Disjoint sets</td><td>Union-Find</td><td>Near O(1) union/find with path compression</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "questions": [
+      {
+        "question": "Which data structure is best for implementing an LRU Cache?",
+        "options": [
+          "Array",
+          "Hash Map + Doubly Linked List",
+          "Binary Search Tree",
+          "Stack"
+        ],
+        "answer": 1,
+        "explanation": "An LRU Cache needs O(1) lookup (hash map) and O(1) move-to-front/eviction (doubly linked list). The hash map stores key -> node references, and the linked list maintains access order."
+      },
+      {
+        "question": "What traversal of a BST gives elements in sorted order?",
+        "options": ["Preorder", "Postorder", "Inorder", "Level order"],
+        "answer": 2,
+        "explanation": "Inorder traversal (Left, Root, Right) of a BST visits nodes in ascending sorted order, because all left subtree values are smaller and all right subtree values are larger."
+      },
+      {
+        "question": "What is the time complexity of building a heap from an unsorted array?",
+        "options": ["O(n log n)", "O(n)", "O(log n)", "O(n^2)"],
+        "answer": 1,
+        "explanation": "Using the bottom-up heapify approach (sift-down from the last non-leaf), building a heap is O(n). This is faster than inserting n elements one by one (O(n log n))."
+      },
+      {
+        "question": "When should you use an adjacency matrix over an adjacency list?",
+        "options": [
+          "When the graph is sparse",
+          "When you need O(1) edge existence checking on a dense graph",
+          "When memory is limited",
+          "When doing BFS"
+        ],
+        "answer": 1,
+        "explanation": "Adjacency matrices provide O(1) edge lookup but use O(V^2) space. They're efficient for dense graphs where E approaches V^2. Sparse graphs should use adjacency lists to save space."
+      },
+      {
+        "question": "Which data structure provides O(k) prefix search where k is the prefix length?",
+        "options": ["Hash Map", "BST", "Trie", "Array"],
+        "answer": 2,
+        "explanation": "A Trie (prefix tree) stores strings character by character, allowing O(k) prefix lookup where k is the length of the prefix, regardless of how many strings are stored."
+      },
+      {
+        "question": "What is the worst-case time complexity of hash table operations?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+        "answer": 2,
+        "explanation": "In the worst case (all keys hash to the same bucket), hash table operations degrade to O(n) because you must traverse the entire chain. This is rare with a good hash function."
+      }
+    ]
+  }
+  </script>
+</article>

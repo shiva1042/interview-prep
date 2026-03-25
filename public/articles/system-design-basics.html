@@ -1,0 +1,264 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+  .mermaid { text-align: center; margin: 1.5em 0; }
+</style>
+<article>
+  <h1>System Design Interview Basics</h1>
+
+  <p>System design interviews evaluate your ability to design large-scale distributed systems. Unlike coding interviews, there are no single correct answers -- the goal is to demonstrate structured thinking, trade-off analysis, and breadth of knowledge about real-world architectures.</p>
+
+  <h2>The 4-Step Framework</h2>
+
+  <p>Every system design interview should follow a structured approach. The most widely-used framework consists of four phases, each roughly taking the following portion of a typical 45-minute interview:</p>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  A["1. Requirements<br/>~5 min"] --> B["2. Estimation<br/>~5 min"]
+  B --> C["3. High-Level Design<br/>~20 min"]
+  C --> D["4. Deep Dive<br/>~15 min"]
+    </pre>
+  </div>
+
+  <h3>Step 1: Requirements Gathering (5 minutes)</h3>
+
+  <p>Never jump straight into design. Clarify both <strong>functional</strong> and <strong>non-functional</strong> requirements first.</p>
+
+  <table>
+    <tr><th>Functional Requirements</th><th>Non-Functional Requirements</th></tr>
+    <tr><td>What does the system do?</td><td>How well does it do it?</td></tr>
+    <tr><td>Core features and user flows</td><td>Scalability (users, data volume)</td></tr>
+    <tr><td>APIs and interfaces</td><td>Availability &amp; reliability</td></tr>
+    <tr><td>Input/output formats</td><td>Latency requirements</td></tr>
+    <tr><td>User roles and permissions</td><td>Consistency model</td></tr>
+    <tr><td>Edge cases</td><td>Security, compliance</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Tip:</strong> Write down requirements as bullet points. This shows the interviewer you're organized and gives you a reference throughout the discussion.
+  </div>
+
+  <h3>Step 2: Back-of-the-Envelope Estimation (5 minutes)</h3>
+
+  <p>Estimation demonstrates your ability to reason about scale. Key numbers to estimate:</p>
+
+  <ul>
+    <li><strong>DAU</strong> (Daily Active Users)</li>
+    <li><strong>QPS</strong> (Queries Per Second) -- both average and peak</li>
+    <li><strong>Storage</strong> requirements over time (e.g., 5 years)</li>
+    <li><strong>Bandwidth</strong> needs</li>
+    <li><strong>Memory</strong> for caching</li>
+  </ul>
+
+  <div class="example">
+    <strong>Example: Twitter-like system</strong><br/>
+    DAU: 300M users<br/>
+    Each user reads ~100 tweets/day: 300M x 100 = 30B reads/day<br/>
+    QPS (read): 30B / 86400 &asymp; 350K QPS<br/>
+    Peak QPS: 2x average &asymp; 700K QPS<br/>
+    Write QPS: If 1% of users post 2 tweets/day = 3M x 2 / 86400 &asymp; 70 QPS<br/>
+    Storage per tweet: ~300 bytes text + 1KB metadata = 1.3KB<br/>
+    Daily storage: 6M tweets x 1.3KB &asymp; 7.8GB/day
+  </div>
+
+  <p>Useful powers of two for quick estimation:</p>
+
+  <table>
+    <tr><th>Power</th><th>Approximate Value</th><th>Common Use</th></tr>
+    <tr><td>2^10</td><td>~1 Thousand (1KB)</td><td>Small text</td></tr>
+    <tr><td>2^20</td><td>~1 Million (1MB)</td><td>Image</td></tr>
+    <tr><td>2^30</td><td>~1 Billion (1GB)</td><td>Video</td></tr>
+    <tr><td>2^40</td><td>~1 Trillion (1TB)</td><td>Database</td></tr>
+    <tr><td>2^50</td><td>~1 Quadrillion (1PB)</td><td>Data warehouse</td></tr>
+  </table>
+
+  <h3>Step 3: High-Level Design (20 minutes)</h3>
+
+  <p>Draw the architecture using common building blocks. Start with the most basic flow and incrementally add components.</p>
+
+  <div class="mermaid">
+    <pre>
+graph TB
+  Client["Client<br/>(Web/Mobile)"] --> LB["Load Balancer"]
+  LB --> API["API Servers"]
+  API --> Cache["Cache<br/>(Redis)"]
+  API --> DB["Database<br/>(Primary)"]
+  DB --> Replica["Read Replicas"]
+  API --> MQ["Message Queue"]
+  MQ --> Workers["Background Workers"]
+  API --> Storage["Object Storage<br/>(S3)"]
+  CDN["CDN"] --> Client
+    </pre>
+  </div>
+
+  <h3>Step 4: Deep Dive (15 minutes)</h3>
+
+  <p>The interviewer will ask you to dig deeper into specific components. Be prepared to discuss:</p>
+
+  <ul>
+    <li>Database schema and indexing</li>
+    <li>API design details</li>
+    <li>Failure handling and edge cases</li>
+    <li>Scaling bottlenecks</li>
+    <li>Trade-offs you made and alternatives</li>
+  </ul>
+
+  <h2>CAP Theorem</h2>
+
+  <p>The CAP theorem states that a distributed system can provide at most <strong>two out of three</strong> guarantees simultaneously:</p>
+
+  <div class="mermaid">
+    <pre>
+graph TD
+  CAP["CAP Theorem"] --> C["Consistency<br/>Every read gets the<br/>most recent write"]
+  CAP --> A["Availability<br/>Every request gets<br/>a response"]
+  CAP --> P["Partition Tolerance<br/>System works despite<br/>network failures"]
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Combination</th><th>Description</th><th>Example Systems</th></tr>
+    <tr><td><strong>CP</strong> (Consistency + Partition Tolerance)</td><td>System may reject requests to maintain consistency during partitions</td><td>MongoDB, HBase, Redis (cluster mode)</td></tr>
+    <tr><td><strong>AP</strong> (Availability + Partition Tolerance)</td><td>System always responds but may return stale data during partitions</td><td>Cassandra, DynamoDB, CouchDB</td></tr>
+    <tr><td><strong>CA</strong> (Consistency + Availability)</td><td>Only possible in non-distributed systems (single node)</td><td>Traditional RDBMS (single node PostgreSQL)</td></tr>
+  </table>
+
+  <div class="warning">
+    <strong>Important:</strong> In practice, network partitions <em>will</em> happen in distributed systems, so you are really choosing between CP and AP. The choice depends on your use case -- banking needs CP; social media feeds can tolerate AP.
+  </div>
+
+  <h2>ACID Properties</h2>
+
+  <p>ACID describes the guarantees provided by traditional relational database transactions:</p>
+
+  <table>
+    <tr><th>Property</th><th>Meaning</th><th>Example</th></tr>
+    <tr><td><strong>Atomicity</strong></td><td>A transaction either fully completes or fully rolls back -- no partial state</td><td>Bank transfer: debit and credit both succeed or both fail</td></tr>
+    <tr><td><strong>Consistency</strong></td><td>A transaction brings the database from one valid state to another, respecting all constraints</td><td>Foreign key constraints are never violated</td></tr>
+    <tr><td><strong>Isolation</strong></td><td>Concurrent transactions don't interfere with each other</td><td>Two users buying the last item -- only one succeeds</td></tr>
+    <tr><td><strong>Durability</strong></td><td>Once a transaction is committed, it survives crashes</td><td>Data written to disk / WAL before acknowledgment</td></tr>
+  </table>
+
+  <h2>BASE Properties</h2>
+
+  <p>BASE is the counterpart to ACID, commonly used in NoSQL and distributed systems that favor availability:</p>
+
+  <table>
+    <tr><th>Property</th><th>Meaning</th></tr>
+    <tr><td><strong>Basically Available</strong></td><td>The system guarantees availability -- it will always return a response, even if the data is stale</td></tr>
+    <tr><td><strong>Soft State</strong></td><td>The state of the system may change over time, even without new input, due to eventual consistency</td></tr>
+    <tr><td><strong>Eventually Consistent</strong></td><td>The system will become consistent over time, given no new updates</td></tr>
+  </table>
+
+  <div class="example">
+    <strong>ACID vs BASE:</strong> A banking system uses ACID to ensure your balance is always accurate. A social media "like" count uses BASE -- it's okay if the count is slightly off for a few seconds as replicas sync.
+  </div>
+
+  <h2>Common Building Blocks</h2>
+
+  <p>System design interviews repeatedly use these core components. Know what each does and when to use it:</p>
+
+  <table>
+    <tr><th>Component</th><th>Purpose</th><th>Examples</th></tr>
+    <tr><td><strong>Load Balancer</strong></td><td>Distribute traffic across servers</td><td>Nginx, HAProxy, AWS ALB/NLB</td></tr>
+    <tr><td><strong>API Gateway</strong></td><td>Single entry point, routing, auth, rate limiting</td><td>Kong, AWS API Gateway</td></tr>
+    <tr><td><strong>Cache</strong></td><td>Store frequently accessed data in memory</td><td>Redis, Memcached</td></tr>
+    <tr><td><strong>CDN</strong></td><td>Serve static content from edge locations</td><td>CloudFront, Cloudflare, Akamai</td></tr>
+    <tr><td><strong>Message Queue</strong></td><td>Async communication, decouple producers/consumers</td><td>Kafka, RabbitMQ, SQS</td></tr>
+    <tr><td><strong>Object Storage</strong></td><td>Store blobs (images, videos, files)</td><td>AWS S3, GCS</td></tr>
+    <tr><td><strong>Search Engine</strong></td><td>Full-text search, fuzzy matching</td><td>Elasticsearch, Solr</td></tr>
+    <tr><td><strong>Database</strong></td><td>Persistent structured data storage</td><td>PostgreSQL, MySQL, MongoDB, Cassandra</td></tr>
+    <tr><td><strong>Notification Service</strong></td><td>Push notifications, email, SMS</td><td>Firebase, SNS, Twilio</td></tr>
+  </table>
+
+  <h2>Communication Patterns</h2>
+
+  <div class="mermaid">
+    <pre>
+graph LR
+  subgraph Synchronous
+    A1["Client"] -->|"HTTP/REST"| B1["Server"]
+    A2["Client"] -->|"gRPC"| B2["Server"]
+  end
+  subgraph Asynchronous
+    A3["Producer"] -->|"publish"| Q["Message Queue"]
+    Q -->|"consume"| B3["Consumer"]
+  end
+    </pre>
+  </div>
+
+  <table>
+    <tr><th>Pattern</th><th>Pros</th><th>Cons</th><th>Use When</th></tr>
+    <tr><td>REST (HTTP)</td><td>Simple, universal, cacheable</td><td>Higher latency, verbose</td><td>Public APIs, CRUD operations</td></tr>
+    <tr><td>gRPC</td><td>Fast (binary), streaming, strict contracts</td><td>Not browser-friendly, harder debugging</td><td>Internal microservice communication</td></tr>
+    <tr><td>WebSocket</td><td>Bidirectional, real-time</td><td>Stateful, harder to scale</td><td>Chat, live updates, gaming</td></tr>
+    <tr><td>Message Queue</td><td>Decoupled, reliable, buffering</td><td>Eventual consistency, added complexity</td><td>Async processing, event-driven systems</td></tr>
+  </table>
+
+  <h2>Key Metrics to Mention in Interviews</h2>
+
+  <table>
+    <tr><th>Metric</th><th>Typical Target</th><th>Why It Matters</th></tr>
+    <tr><td>Latency (p99)</td><td>&lt; 200ms for user-facing</td><td>User experience</td></tr>
+    <tr><td>Availability</td><td>99.99% (four nines)</td><td>52 min downtime/year</td></tr>
+    <tr><td>Throughput</td><td>Depends on system</td><td>Capacity planning</td></tr>
+    <tr><td>Durability</td><td>99.999999999% (eleven nines)</td><td>Data loss prevention</td></tr>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Tip:</strong> Always state your assumptions explicitly. If you assume 100M DAU, say so. Interviewers want to see your reasoning process, not just the final number.
+  </div>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "In the 4-step system design framework, which step typically takes the most time?",
+      "options": ["Requirements gathering", "Back-of-the-envelope estimation", "High-level design", "Deep dive"],
+      "answer": 2,
+      "explanation": "The high-level design phase typically takes about 20 minutes of a 45-minute interview, as it involves drawing the architecture, discussing component choices, and establishing the main data flows."
+    },
+    {
+      "question": "According to the CAP theorem, which combination is NOT achievable in a truly distributed system?",
+      "options": ["CP (Consistency + Partition Tolerance)", "AP (Availability + Partition Tolerance)", "CA (Consistency + Availability)", "All three are achievable in distributed systems"],
+      "answer": 2,
+      "explanation": "CA is not achievable in a truly distributed system because network partitions are inevitable. In practice, you must choose between CP and AP when a partition occurs."
+    },
+    {
+      "question": "Which ACID property ensures that a bank transfer either fully completes (debit and credit) or fully rolls back?",
+      "options": ["Consistency", "Isolation", "Durability", "Atomicity"],
+      "answer": 3,
+      "explanation": "Atomicity ensures a transaction is all-or-nothing. If any part of the transaction fails, the entire transaction is rolled back to its previous state."
+    },
+    {
+      "question": "What does 'Eventually Consistent' mean in the context of BASE properties?",
+      "options": ["Data is always consistent across all nodes", "Data will become consistent over time if no new updates arrive", "Data consistency is guaranteed within a single transaction", "Data is never consistent across distributed nodes"],
+      "answer": 1,
+      "explanation": "Eventually Consistent means that given enough time without new updates, all replicas will converge to the same state. Reads may return stale data temporarily, but the system will eventually synchronize."
+    },
+    {
+      "question": "When would you choose gRPC over REST for service communication?",
+      "options": ["For public-facing browser APIs", "For internal microservice-to-microservice communication requiring low latency", "When you need maximum human readability of messages", "When you want built-in caching via HTTP semantics"],
+      "answer": 1,
+      "explanation": "gRPC uses binary serialization (Protocol Buffers) and HTTP/2, making it significantly faster than REST for internal service communication. REST is better for public APIs due to its simplicity and browser compatibility."
+    },
+    {
+      "question": "What is 'four nines' availability and how much downtime does it allow per year?",
+      "options": ["99.9% -- about 8.7 hours/year", "99.99% -- about 52 minutes/year", "99.999% -- about 5 minutes/year", "99.9999% -- about 31 seconds/year"],
+      "answer": 1,
+      "explanation": "Four nines (99.99%) availability allows approximately 52 minutes of downtime per year. This is a common target for production systems. Five nines (99.999%) allows only about 5 minutes per year."
+    }
+  ]
+  </script>
+</article>

@@ -1,0 +1,451 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Binary Search Trees</h1>
+
+  <p>A Binary Search Tree (BST) is a binary tree where every node's left subtree contains only values less than the node, and every node's right subtree contains only values greater than the node. This ordering property enables efficient search, insertion, and deletion. BSTs are a staple of technical interviews, testing your understanding of tree properties and recursive thinking.</p>
+
+  <h2>BST Property</h2>
+
+  <div class="example">
+    <strong>The BST Invariant:</strong> For every node <code>n</code>:<br>
+    - All values in <code>n.left</code> subtree are <strong>less than</strong> <code>n.val</code><br>
+    - All values in <code>n.right</code> subtree are <strong>greater than</strong> <code>n.val</code><br>
+    - Both left and right subtrees are also BSTs
+  </div>
+
+  <pre>
+//        8
+//       / \
+//      3   10
+//     / \    \
+//    1   6    14
+//       / \   /
+//      4   7 13
+//
+// Inorder traversal: [1, 3, 4, 6, 7, 8, 10, 13, 14]  (sorted!)</pre>
+
+  <h3>BST Operation Complexities</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Operation</th>
+        <th>Average (balanced)</th>
+        <th>Worst (skewed)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Search</td><td>O(log n)</td><td>O(n)</td></tr>
+      <tr><td>Insert</td><td>O(log n)</td><td>O(n)</td></tr>
+      <tr><td>Delete</td><td>O(log n)</td><td>O(n)</td></tr>
+      <tr><td>Find Min/Max</td><td>O(log n)</td><td>O(n)</td></tr>
+      <tr><td>Inorder traversal</td><td>O(n)</td><td>O(n)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Core BST Operations</h2>
+
+  <h3>Search</h3>
+  <pre>
+// JavaScript: O(h) time where h is tree height
+function searchBST(root, target) {
+    if (!root) return null;
+
+    if (target === root.val) return root;
+    if (target &lt; root.val) return searchBST(root.left, target);
+    return searchBST(root.right, target);
+}
+
+// Iterative version
+function searchBSTIterative(root, target) {
+    let current = root;
+    while (current) {
+        if (target === current.val) return current;
+        current = target &lt; current.val ? current.left : current.right;
+    }
+    return null;
+}</pre>
+
+  <h3>Insert</h3>
+  <pre>
+# Python: O(h) time
+def insert_bst(root, val):
+    if not root:
+        return TreeNode(val)
+
+    if val &lt; root.val:
+        root.left = insert_bst(root.left, val)
+    elif val &gt; root.val:
+        root.right = insert_bst(root.right, val)
+
+    return root</pre>
+
+  <h3>Delete</h3>
+  <pre>
+// JavaScript: O(h) time
+// Three cases: leaf node, one child, two children
+function deleteNode(root, key) {
+    if (!root) return null;
+
+    if (key &lt; root.val) {
+        root.left = deleteNode(root.left, key);
+    } else if (key &gt; root.val) {
+        root.right = deleteNode(root.right, key);
+    } else {
+        // Found the node to delete
+
+        // Case 1 &amp; 2: No child or one child
+        if (!root.left) return root.right;
+        if (!root.right) return root.left;
+
+        // Case 3: Two children
+        // Find inorder successor (smallest in right subtree)
+        let successor = root.right;
+        while (successor.left) {
+            successor = successor.left;
+        }
+        root.val = successor.val;
+        root.right = deleteNode(root.right, successor.val);
+    }
+    return root;
+}</pre>
+
+  <div class="example">
+    <strong>Deletion Case 3 Explained:</strong> When the node to delete has two children, we replace its value with its inorder successor (the smallest value in the right subtree), then delete the successor. This maintains the BST property.
+  </div>
+
+  <h2>Problem 1: Validate BST</h2>
+
+  <div class="warning">
+    <strong>Common Mistake:</strong> Simply checking that <code>node.left.val &lt; node.val &lt; node.right.val</code> is NOT sufficient. You must ensure that ALL values in the left subtree are less, and ALL values in the right subtree are greater.
+  </div>
+
+  <pre>
+// JavaScript: O(n) time, O(h) space
+function isValidBST(root, min = -Infinity, max = Infinity) {
+    if (!root) return true;
+
+    if (root.val &lt;= min || root.val &gt;= max) {
+        return false;
+    }
+
+    return isValidBST(root.left, min, root.val) &amp;&amp;
+           isValidBST(root.right, root.val, max);
+}</pre>
+
+  <pre>
+# Python: Using inorder traversal (should be strictly increasing)
+def is_valid_bst(root):
+    prev = [float('-inf')]
+
+    def inorder(node):
+        if not node:
+            return True
+        if not inorder(node.left):
+            return False
+        if node.val &lt;= prev[0]:
+            return False
+        prev[0] = node.val
+        return inorder(node.right)
+
+    return inorder(root)</pre>
+
+  <h2>Problem 2: Kth Smallest Element</h2>
+  <pre>
+# Python: O(H + k) time using inorder traversal
+def kth_smallest(root, k):
+    stack = []
+    current = root
+
+    while current or stack:
+        while current:
+            stack.append(current)
+            current = current.left
+
+        current = stack.pop()
+        k -= 1
+        if k == 0:
+            return current.val
+
+        current = current.right</pre>
+
+  <pre>
+// JavaScript version
+function kthSmallest(root, k) {
+    const stack = [];
+    let current = root;
+
+    while (current || stack.length &gt; 0) {
+        while (current) {
+            stack.push(current);
+            current = current.left;
+        }
+        current = stack.pop();
+        k--;
+        if (k === 0) return current.val;
+        current = current.right;
+    }
+}</pre>
+
+  <h2>Problem 3: Inorder Successor</h2>
+  <pre>
+# Python: O(h) time
+def inorder_successor(root, p):
+    successor = None
+    current = root
+
+    while current:
+        if p.val &lt; current.val:
+            successor = current  # This could be the answer
+            current = current.left
+        else:
+            current = current.right
+
+    return successor
+
+# The inorder successor of a node is the node with the
+# smallest value greater than the given node's value.</pre>
+
+  <h2>Problem 4: Lowest Common Ancestor in BST</h2>
+  <pre>
+// JavaScript: O(h) time - faster than general binary tree LCA
+function lcaBST(root, p, q) {
+    let current = root;
+
+    while (current) {
+        if (p.val &lt; current.val &amp;&amp; q.val &lt; current.val) {
+            current = current.left;   // Both in left subtree
+        } else if (p.val &gt; current.val &amp;&amp; q.val &gt; current.val) {
+            current = current.right;  // Both in right subtree
+        } else {
+            return current;  // Split point = LCA
+        }
+    }
+    return null;
+}</pre>
+
+  <div class="tip">
+    <strong>Key Insight:</strong> Unlike general binary tree LCA (which requires O(n)), BST LCA can be found in O(h) time by leveraging the ordering property. The LCA is the first node where p and q diverge into different subtrees.
+  </div>
+
+  <h2>Problem 5: Convert Sorted Array to BST</h2>
+  <pre>
+# Python: O(n) time, O(log n) space
+def sorted_array_to_bst(nums):
+    def build(left, right):
+        if left &gt; right:
+            return None
+
+        mid = (left + right) // 2
+        node = TreeNode(nums[mid])
+        node.left = build(left, mid - 1)
+        node.right = build(mid + 1, right)
+        return node
+
+    return build(0, len(nums) - 1)
+
+# sorted_array_to_bst([-10, -3, 0, 5, 9])
+# Creates a balanced BST:
+#       0
+#      / \
+#    -3    9
+#    /    /
+#  -10   5</pre>
+
+  <h2>Problem 6: BST Iterator</h2>
+  <pre>
+// JavaScript: next() and hasNext() in O(1) amortized, O(h) space
+class BSTIterator {
+    constructor(root) {
+        this.stack = [];
+        this._pushLeft(root);
+    }
+
+    _pushLeft(node) {
+        while (node) {
+            this.stack.push(node);
+            node = node.left;
+        }
+    }
+
+    next() {
+        const node = this.stack.pop();
+        if (node.right) {
+            this._pushLeft(node.right);
+        }
+        return node.val;
+    }
+
+    hasNext() {
+        return this.stack.length &gt; 0;
+    }
+}
+
+// Usage:
+// const it = new BSTIterator(root);
+// while (it.hasNext()) console.log(it.next());</pre>
+
+  <h2>Problem 7: Recover BST (Two Swapped Nodes)</h2>
+  <pre>
+# Python: O(n) time, O(1) space using Morris traversal concept
+# Find two nodes that are swapped and fix the BST
+def recover_tree(root):
+    first = second = prev = None
+
+    def inorder(node):
+        nonlocal first, second, prev
+        if not node:
+            return
+
+        inorder(node.left)
+
+        if prev and prev.val &gt; node.val:
+            if not first:
+                first = prev  # First violation
+            second = node     # Second violation (may update)
+
+        prev = node
+        inorder(node.right)
+
+    inorder(root)
+    first.val, second.val = second.val, first.val  # Swap values</pre>
+
+  <h2>Problem 8: Trim a BST</h2>
+  <pre>
+// JavaScript: Remove all nodes outside [low, high]
+function trimBST(root, low, high) {
+    if (!root) return null;
+
+    if (root.val &lt; low) return trimBST(root.right, low, high);
+    if (root.val &gt; high) return trimBST(root.left, low, high);
+
+    root.left = trimBST(root.left, low, high);
+    root.right = trimBST(root.right, low, high);
+    return root;
+}</pre>
+
+  <h2>Balanced BSTs</h2>
+
+  <p>To guarantee O(log n) operations, BSTs must remain balanced. Self-balancing BSTs include:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Tree Type</th>
+        <th>Balance Condition</th>
+        <th>Rotation Types</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>AVL Tree</td>
+        <td>Height difference &le; 1 for every node</td>
+        <td>Left, Right, Left-Right, Right-Left</td>
+      </tr>
+      <tr>
+        <td>Red-Black Tree</td>
+        <td>Color properties ensure balance</td>
+        <td>Rotations + recoloring</td>
+      </tr>
+      <tr>
+        <td>Splay Tree</td>
+        <td>Amortized balance through splaying</td>
+        <td>Zig, Zig-Zig, Zig-Zag</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tip">
+    <strong>Interview Note:</strong> You rarely need to implement AVL or Red-Black trees in interviews, but you should understand the concept of rotations and why self-balancing matters. The key takeaway: unbalanced BSTs degrade to O(n), which is why we need balanced variants.
+  </div>
+
+  <h2>BST vs. Hash Map: When to Use Each</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>BST</th>
+        <th>Hash Map</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Lookup</td><td>O(log n)</td><td>O(1) average</td></tr>
+      <tr><td>Ordered iteration</td><td>Yes (inorder)</td><td>No</td></tr>
+      <tr><td>Range queries</td><td>Efficient</td><td>Must scan all</td></tr>
+      <tr><td>Floor/Ceiling</td><td>O(log n)</td><td>Not supported</td></tr>
+      <tr><td>Memory</td><td>Lower (no resize)</td><td>Higher (load factor)</td></tr>
+      <tr><td>Worst case</td><td>O(n) if unbalanced</td><td>O(n) with collisions</td></tr>
+    </tbody>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  {
+    "title": "Binary Search Trees Quiz",
+    "questions": [
+      {
+        "question": "What is the time complexity of searching in a balanced BST?",
+        "options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"],
+        "answer": 1,
+        "explanation": "In a balanced BST, the height is O(log n), and search follows a path from root to leaf, giving O(log n) time."
+      },
+      {
+        "question": "Why is checking only node.left.val < node.val < node.right.val insufficient for BST validation?",
+        "options": [
+          "It's actually sufficient",
+          "It only checks immediate children, not the entire subtree constraint",
+          "BSTs don't have this property",
+          "It's too slow"
+        ],
+        "answer": 1,
+        "explanation": "The BST property requires ALL nodes in the left subtree to be less than the current node, not just the immediate left child. A node deep in the right subtree of the left child could violate this."
+      },
+      {
+        "question": "When deleting a node with two children from a BST, what replaces it?",
+        "options": [
+          "The left child",
+          "The right child",
+          "The inorder successor (smallest node in right subtree)",
+          "The parent node"
+        ],
+        "answer": 2,
+        "explanation": "The inorder successor (smallest value in the right subtree) replaces the deleted node because it's the smallest value larger than all values in the left subtree, maintaining BST property."
+      },
+      {
+        "question": "What is the inorder successor of a node in a BST?",
+        "options": [
+          "The parent node",
+          "The right child",
+          "The node with the smallest value greater than the given node",
+          "The left child of the right child"
+        ],
+        "answer": 2,
+        "explanation": "The inorder successor is the next node in an inorder traversal, which is the node with the smallest value that is still greater than the given node's value."
+      },
+      {
+        "question": "How does BST LCA differ from general binary tree LCA?",
+        "options": [
+          "There is no difference",
+          "BST LCA can use the ordering property for O(h) time instead of O(n)",
+          "BST LCA requires more memory",
+          "BST LCA cannot handle duplicate values"
+        ],
+        "answer": 1,
+        "explanation": "In a BST, we can use the ordering property to decide which subtree to search, finding the LCA in O(h) time. General binary tree LCA must check both subtrees, taking O(n)."
+      }
+    ]
+  }
+  </script>
+</article>

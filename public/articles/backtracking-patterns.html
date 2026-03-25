@@ -1,0 +1,643 @@
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; color: #222; }
+  h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+  h2 { color: #283593; margin-top: 2em; }
+  h3 { color: #3949ab; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #bbb; padding: 8px 12px; text-align: left; }
+  th { background: #c5cae9; color: #1a237e; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  code { background: #eceff1; padding: 2px 6px; border-radius: 3px; font-size: 0.95em; }
+  pre { background: #263238; color: #eeffff; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.95em; line-height: 1.5; }
+  .tip { background: #e8f5e9; padding: 12px 16px; border-left: 4px solid #2e7d32; margin: 1em 0; }
+  .warning { background: #fff3e0; padding: 12px 16px; border-left: 4px solid #e65100; margin: 1em 0; }
+  .example { background: #e3f2fd; padding: 12px 16px; border-left: 4px solid #1565c0; margin: 1em 0; }
+</style>
+<article>
+  <h1>Backtracking Patterns</h1>
+
+  <p>Backtracking is a systematic way to search through all possible configurations of a problem. It builds solutions incrementally, abandoning a candidate ("backtracking") as soon as it determines the candidate cannot lead to a valid solution. Think of it as a pruned DFS on the decision tree.</p>
+
+  <h2>When to Use Backtracking</h2>
+
+  <table>
+    <tr><th>Signal</th><th>Example Problem</th></tr>
+    <tr><td>Generate all permutations</td><td>Permutations, Permutations II</td></tr>
+    <tr><td>Generate all combinations / subsets</td><td>Combinations, Subsets, Combination Sum</td></tr>
+    <tr><td>Place items with constraints</td><td>N-Queens, Sudoku Solver</td></tr>
+    <tr><td>Search for a path/word in a grid</td><td>Word Search</td></tr>
+    <tr><td>Partition with constraints</td><td>Palindrome Partitioning</td></tr>
+  </table>
+
+  <h2>The Backtracking Template</h2>
+
+  <div class="example">
+    <strong>Generic Template:</strong>
+    <pre>
+function backtrack(candidate, state) {
+    if (isComplete(candidate)) {
+        result.add(copy(candidate));
+        return;
+    }
+
+    for (choice of getChoices(state)) {
+        if (isValid(choice, state)) {
+            makeChoice(candidate, choice);
+            backtrack(candidate, newState);
+            undoChoice(candidate, choice);  // BACKTRACK
+        }
+    }
+}
+    </pre>
+  </div>
+
+  <h2>Problem 1: Subsets</h2>
+  <p>Given a set of distinct integers, return all possible subsets (the power set).</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function subsets(nums) {
+    const result = [];
+
+    function backtrack(start, current) {
+        result.push([...current]); // add a copy of current subset
+
+        for (let i = start; i < nums.length; i++) {
+            current.push(nums[i]);       // choose
+            backtrack(i + 1, current);    // explore
+            current.pop();               // un-choose (backtrack)
+        }
+    }
+
+    backtrack(0, []);
+    return result;
+}
+
+// Example
+console.log(subsets([1, 2, 3]));
+// [[], [1], [1,2], [1,2,3], [1,3], [2], [2,3], [3]]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def subsets(nums: list[int]) -> list[list[int]]:
+    result = []
+
+    def backtrack(start: int, current: list[int]):
+        result.append(current[:])  # add a copy
+
+        for i in range(start, len(nums)):
+            current.append(nums[i])
+            backtrack(i + 1, current)
+            current.pop()
+
+    backtrack(0, [])
+    return result
+
+# Example
+print(subsets([1, 2, 3]))
+# [[], [1], [1,2], [1,2,3], [1,3], [2], [2,3], [3]]
+  </pre>
+
+  <h2>Problem 2: Subsets II (With Duplicates)</h2>
+  <p>Given a collection that may contain duplicates, return all possible unique subsets.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function subsetsWithDup(nums) {
+    nums.sort((a, b) => a - b); // sort to group duplicates
+    const result = [];
+
+    function backtrack(start, current) {
+        result.push([...current]);
+
+        for (let i = start; i < nums.length; i++) {
+            // Skip duplicates at the same decision level
+            if (i > start && nums[i] === nums[i - 1]) continue;
+
+            current.push(nums[i]);
+            backtrack(i + 1, current);
+            current.pop();
+        }
+    }
+
+    backtrack(0, []);
+    return result;
+}
+
+// Example
+console.log(subsetsWithDup([1, 2, 2]));
+// [[], [1], [1,2], [1,2,2], [2], [2,2]]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def subsets_with_dup(nums: list[int]) -> list[list[int]]:
+    nums.sort()
+    result = []
+
+    def backtrack(start, current):
+        result.append(current[:])
+
+        for i in range(start, len(nums)):
+            if i > start and nums[i] == nums[i - 1]:
+                continue
+            current.append(nums[i])
+            backtrack(i + 1, current)
+            current.pop()
+
+    backtrack(0, [])
+    return result
+  </pre>
+
+  <div class="tip"><strong>Duplicate Handling Pattern:</strong> Sort the input, then skip an element if it equals the previous one at the same recursion level (<code>i &gt; start</code>). This prevents generating the same subset from different branches.</div>
+
+  <h2>Problem 3: Permutations</h2>
+  <p>Return all possible permutations of a collection of distinct numbers.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function permute(nums) {
+    const result = [];
+
+    function backtrack(current, remaining) {
+        if (remaining.length === 0) {
+            result.push([...current]);
+            return;
+        }
+
+        for (let i = 0; i < remaining.length; i++) {
+            current.push(remaining[i]);
+
+            const newRemaining = [...remaining.slice(0, i), ...remaining.slice(i + 1)];
+            backtrack(current, newRemaining);
+
+            current.pop();
+        }
+    }
+
+    backtrack([], nums);
+    return result;
+}
+
+// Alternative: swap-based (more efficient)
+function permuteSwap(nums) {
+    const result = [];
+
+    function backtrack(start) {
+        if (start === nums.length) {
+            result.push([...nums]);
+            return;
+        }
+
+        for (let i = start; i < nums.length; i++) {
+            [nums[start], nums[i]] = [nums[i], nums[start]]; // swap
+            backtrack(start + 1);
+            [nums[start], nums[i]] = [nums[i], nums[start]]; // swap back
+        }
+    }
+
+    backtrack(0);
+    return result;
+}
+
+// Example
+console.log(permute([1, 2, 3]));
+// [[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def permute(nums: list[int]) -> list[list[int]]:
+    result = []
+
+    def backtrack(current, remaining):
+        if not remaining:
+            result.append(current[:])
+            return
+
+        for i in range(len(remaining)):
+            current.append(remaining[i])
+            backtrack(current, remaining[:i] + remaining[i+1:])
+            current.pop()
+
+    backtrack([], nums)
+    return result
+
+# Swap-based (more efficient)
+def permute_swap(nums: list[int]) -> list[list[int]]:
+    result = []
+
+    def backtrack(start):
+        if start == len(nums):
+            result.append(nums[:])
+            return
+
+        for i in range(start, len(nums)):
+            nums[start], nums[i] = nums[i], nums[start]
+            backtrack(start + 1)
+            nums[start], nums[i] = nums[i], nums[start]
+
+    backtrack(0)
+    return result
+
+# Example
+print(permute([1, 2, 3]))
+  </pre>
+
+  <h2>Problem 4: Combinations (Combination Sum)</h2>
+  <p>Find all unique combinations that sum to a target. Each number may be used unlimited times.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function combinationSum(candidates, target) {
+    const result = [];
+
+    function backtrack(start, current, remaining) {
+        if (remaining === 0) {
+            result.push([...current]);
+            return;
+        }
+        if (remaining < 0) return;
+
+        for (let i = start; i < candidates.length; i++) {
+            current.push(candidates[i]);
+            backtrack(i, current, remaining - candidates[i]); // i, not i+1 (reuse allowed)
+            current.pop();
+        }
+    }
+
+    backtrack(0, [], target);
+    return result;
+}
+
+// Example
+console.log(combinationSum([2, 3, 6, 7], 7));
+// [[2,2,3], [7]]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
+    result = []
+
+    def backtrack(start, current, remaining):
+        if remaining == 0:
+            result.append(current[:])
+            return
+        if remaining < 0:
+            return
+
+        for i in range(start, len(candidates)):
+            current.append(candidates[i])
+            backtrack(i, current, remaining - candidates[i])  # i, not i+1
+            current.pop()
+
+    backtrack(0, [], target)
+    return result
+
+# Example
+print(combination_sum([2, 3, 6, 7], 7))
+# [[2,2,3], [7]]
+  </pre>
+
+  <h2>Problem 5: N-Queens</h2>
+  <p>Place N queens on an NxN chessboard so no two queens attack each other.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function solveNQueens(n) {
+    const result = [];
+    const board = Array.from({ length: n }, () => '.'.repeat(n).split(''));
+    const cols = new Set();
+    const diag1 = new Set(); // row - col
+    const diag2 = new Set(); // row + col
+
+    function backtrack(row) {
+        if (row === n) {
+            result.push(board.map(r => r.join('')));
+            return;
+        }
+
+        for (let col = 0; col < n; col++) {
+            if (cols.has(col) || diag1.has(row - col) || diag2.has(row + col)) {
+                continue; // not valid
+            }
+
+            board[row][col] = 'Q';
+            cols.add(col);
+            diag1.add(row - col);
+            diag2.add(row + col);
+
+            backtrack(row + 1);
+
+            // Backtrack
+            board[row][col] = '.';
+            cols.delete(col);
+            diag1.delete(row - col);
+            diag2.delete(row + col);
+        }
+    }
+
+    backtrack(0);
+    return result;
+}
+
+// Example
+console.log(solveNQueens(4));
+// [[".Q..","...Q","Q...","..Q."],["..Q.","Q...","...Q",".Q.."]]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def solve_n_queens(n: int) -> list[list[str]]:
+    result = []
+    board = [['.' for _ in range(n)] for _ in range(n)]
+    cols = set()
+    diag1 = set()  # row - col
+    diag2 = set()  # row + col
+
+    def backtrack(row):
+        if row == n:
+            result.append([''.join(r) for r in board])
+            return
+
+        for col in range(n):
+            if col in cols or (row - col) in diag1 or (row + col) in diag2:
+                continue
+
+            board[row][col] = 'Q'
+            cols.add(col)
+            diag1.add(row - col)
+            diag2.add(row + col)
+
+            backtrack(row + 1)
+
+            board[row][col] = '.'
+            cols.remove(col)
+            diag1.remove(row - col)
+            diag2.remove(row + col)
+
+    backtrack(0)
+    return result
+
+# Example
+for board in solve_n_queens(4):
+    for row in board:
+        print(row)
+    print()
+  </pre>
+
+  <div class="example"><strong>N-Queens Constraint Tracking:</strong> Use three sets to track occupied columns, main diagonals (row - col is constant), and anti-diagonals (row + col is constant). This gives O(1) conflict checking.</div>
+
+  <h2>Problem 6: Word Search</h2>
+  <p>Given a 2D board and a word, find if the word exists in the grid by connecting adjacent cells.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function exist(board, word) {
+    const rows = board.length;
+    const cols = board[0].length;
+
+    function backtrack(r, c, index) {
+        if (index === word.length) return true;
+
+        if (r < 0 || r >= rows || c < 0 || c >= cols ||
+            board[r][c] !== word[index]) {
+            return false;
+        }
+
+        const temp = board[r][c];
+        board[r][c] = '#'; // mark as visited
+
+        const found = backtrack(r + 1, c, index + 1) ||
+                      backtrack(r - 1, c, index + 1) ||
+                      backtrack(r, c + 1, index + 1) ||
+                      backtrack(r, c - 1, index + 1);
+
+        board[r][c] = temp; // restore (backtrack)
+        return found;
+    }
+
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            if (backtrack(r, c, 0)) return true;
+        }
+    }
+
+    return false;
+}
+
+// Example
+const board = [
+    ['A','B','C','E'],
+    ['S','F','C','S'],
+    ['A','D','E','E']
+];
+console.log(exist(board, "ABCCED")); // true
+console.log(exist(board, "SEE"));     // true
+console.log(exist(board, "ABCB"));    // false
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def exist(board: list[list[str]], word: str) -> bool:
+    rows, cols = len(board), len(board[0])
+
+    def backtrack(r, c, index):
+        if index == len(word):
+            return True
+
+        if (r < 0 or r >= rows or c < 0 or c >= cols or
+                board[r][c] != word[index]):
+            return False
+
+        temp = board[r][c]
+        board[r][c] = '#'  # mark visited
+
+        found = (backtrack(r + 1, c, index + 1) or
+                 backtrack(r - 1, c, index + 1) or
+                 backtrack(r, c + 1, index + 1) or
+                 backtrack(r, c - 1, index + 1))
+
+        board[r][c] = temp  # restore
+        return found
+
+    for r in range(rows):
+        for c in range(cols):
+            if backtrack(r, c, 0):
+                return True
+    return False
+
+# Example
+board = [['A','B','C','E'],['S','F','C','S'],['A','D','E','E']]
+print(exist(board, "ABCCED"))  # True
+print(exist(board, "SEE"))      # True
+  </pre>
+
+  <h2>Problem 7: Palindrome Partitioning</h2>
+  <p>Partition a string such that every substring is a palindrome. Return all possible partitionings.</p>
+
+  <h4>JavaScript</h4>
+  <pre>
+function partition(s) {
+    const result = [];
+
+    function isPalindrome(str, left, right) {
+        while (left < right) {
+            if (str[left] !== str[right]) return false;
+            left++;
+            right--;
+        }
+        return true;
+    }
+
+    function backtrack(start, current) {
+        if (start === s.length) {
+            result.push([...current]);
+            return;
+        }
+
+        for (let end = start; end < s.length; end++) {
+            if (isPalindrome(s, start, end)) {
+                current.push(s.substring(start, end + 1));
+                backtrack(end + 1, current);
+                current.pop();
+            }
+        }
+    }
+
+    backtrack(0, []);
+    return result;
+}
+
+// Example
+console.log(partition("aab"));
+// [["a","a","b"], ["aa","b"]]
+  </pre>
+
+  <h4>Python</h4>
+  <pre>
+def partition(s: str) -> list[list[str]]:
+    result = []
+
+    def is_palindrome(string, left, right):
+        while left < right:
+            if string[left] != string[right]:
+                return False
+            left += 1
+            right -= 1
+        return True
+
+    def backtrack(start, current):
+        if start == len(s):
+            result.append(current[:])
+            return
+
+        for end in range(start, len(s)):
+            if is_palindrome(s, start, end):
+                current.append(s[start:end + 1])
+                backtrack(end + 1, current)
+                current.pop()
+
+    backtrack(0, [])
+    return result
+
+# Example
+print(partition("aab"))
+# [["a","a","b"], ["aa","b"]]
+  </pre>
+
+  <h2>Backtracking Decision Framework</h2>
+
+  <div class="tip">
+    <strong>Subsets vs Permutations vs Combinations:</strong><br><br>
+    <strong>Subsets:</strong> Start from an index, go forward only. Every node in the decision tree is a valid result.<br>
+    <strong>Permutations:</strong> At each level, choose from all remaining elements. Only leaf nodes are valid results.<br>
+    <strong>Combinations:</strong> Like subsets but with a size or sum constraint. Prune when the constraint is violated.<br><br>
+    <strong>With Duplicates:</strong> Sort first, then skip consecutive duplicates at the same decision level (<code>i &gt; start &amp;&amp; nums[i] === nums[i-1]</code>).
+  </div>
+
+  <h2>Complexity Summary</h2>
+
+  <table>
+    <tr><th>Problem</th><th>Time</th><th>Space</th></tr>
+    <tr><td>Subsets</td><td>O(n * 2^n)</td><td>O(n)</td></tr>
+    <tr><td>Permutations</td><td>O(n * n!)</td><td>O(n)</td></tr>
+    <tr><td>Combination Sum</td><td>O(n^(T/M)) T=target, M=min</td><td>O(T/M)</td></tr>
+    <tr><td>N-Queens</td><td>O(n!)</td><td>O(n)</td></tr>
+    <tr><td>Word Search</td><td>O(m*n * 3^L) L=word length</td><td>O(L)</td></tr>
+    <tr><td>Palindrome Partitioning</td><td>O(n * 2^n)</td><td>O(n)</td></tr>
+  </table>
+
+  <script class="quiz-data" type="application/json">
+  [
+    {
+      "question": "What is the fundamental difference between backtracking and brute force?",
+      "options": [
+        "Backtracking is always faster",
+        "Backtracking prunes invalid branches early, avoiding exploration of clearly wrong paths",
+        "Brute force uses recursion while backtracking uses iteration",
+        "They are the same thing"
+      ],
+      "answer": 1,
+      "explanation": "Backtracking abandons a candidate as soon as it detects the candidate cannot lead to a valid solution (pruning), while brute force checks every possibility without pruning."
+    },
+    {
+      "question": "In the Subsets problem, why do we start the loop from 'start' instead of 0?",
+      "options": [
+        "To avoid stack overflow",
+        "To generate subsets in sorted order and avoid duplicates like [1,2] and [2,1]",
+        "Because the array is sorted",
+        "To reduce time complexity"
+      ],
+      "answer": 1,
+      "explanation": "Starting from 'start' ensures we only move forward in the array, which prevents generating the same subset in different orders (e.g., [1,2] and [2,1])."
+    },
+    {
+      "question": "In Combination Sum, why do we pass 'i' instead of 'i + 1' to the recursive call?",
+      "options": [
+        "It is a bug",
+        "Because we want to allow the same element to be used multiple times",
+        "Because the array has duplicates",
+        "To avoid empty combinations"
+      ],
+      "answer": 1,
+      "explanation": "Passing 'i' (not i+1) means the current element can be chosen again in the next recursive call, allowing unlimited reuse of each candidate."
+    },
+    {
+      "question": "In the N-Queens problem, what do the sets for diag1 and diag2 track?",
+      "options": [
+        "Row and column positions",
+        "Main diagonals (row - col) and anti-diagonals (row + col)",
+        "The number of queens placed",
+        "The board dimensions"
+      ],
+      "answer": 1,
+      "explanation": "All cells on the same main diagonal share the same (row - col) value, and all cells on the same anti-diagonal share the same (row + col) value. These sets provide O(1) conflict checking."
+    },
+    {
+      "question": "In the Word Search problem, why do we temporarily mark cells with '#' and then restore them?",
+      "options": [
+        "To improve performance",
+        "To prevent revisiting the same cell within a single path, then allow it for other paths",
+        "Because the board needs to be modified permanently",
+        "To mark the solution"
+      ],
+      "answer": 1,
+      "explanation": "Marking with '#' prevents using the same cell twice in one path. Restoring after the recursive call allows the cell to be used in different paths explored by backtracking."
+    },
+    {
+      "question": "How do you handle duplicate elements in Subsets II to avoid duplicate subsets?",
+      "options": [
+        "Use a hash set to store results",
+        "Sort the array and skip nums[i] if it equals nums[i-1] at the same recursion level (i > start)",
+        "Remove duplicates from the array first",
+        "Use a different algorithm"
+      ],
+      "answer": 1,
+      "explanation": "After sorting, if nums[i] == nums[i-1] and i > start, we skip it because including it would generate the same subset as the previous branch. The condition i > start ensures we only skip at the same decision level."
+    }
+  ]
+  </script>
+</article>
